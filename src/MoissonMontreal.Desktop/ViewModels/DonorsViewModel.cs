@@ -11,7 +11,7 @@ using MoissonMontreal.Desktop.Services;
 namespace MoissonMontreal.Desktop.ViewModels;
 
 /// <summary>
-/// Logic of the temporary donor profile page: opens a donor by its id, creates a donor and edits it.
+/// Logic of the temporary donor profile page, opened from the donor list: shows a donor and edits it, or creates a donor.
 /// Each field refused by the API shows its message under the field.
 /// </summary>
 public partial class DonorsViewModel : ViewModelBase
@@ -22,18 +22,32 @@ public partial class DonorsViewModel : ViewModelBase
     private readonly IApiClient _apiClient;
 
     /// <summary>
-    /// Creates the donor page with an empty form for a new donor.
+    /// Donor to load when the page opens, or null for a new donor.
+    /// </summary>
+    private readonly Guid? _donorId;
+
+    /// <summary>
+    /// Goes back to the donor list.
+    /// </summary>
+    private readonly Action _back;
+
+    /// <summary>
+    /// Creates the donor profile page.
     /// </summary>
     /// <param name="apiClient">Client used to call the API.</param>
-    public DonorsViewModel(IApiClient apiClient)
+    /// <param name="donorId">Donor to load when the page opens, or null for an empty form for a new donor.</param>
+    /// <param name="back">Goes back to the donor list.</param>
+    public DonorsViewModel(IApiClient apiClient, Guid? donorId, Action back)
     {
         _apiClient = apiClient;
+        _donorId = donorId;
+        _back = back;
     }
 
     /// <summary>
-    /// Title shown at the top of the donors page.
+    /// Title shown at the top of the donor profile page.
     /// </summary>
-    public string Title => "Donors";
+    public string Title => "Donor profile";
 
     /// <summary>
     /// Types the user can pick for a donor.
@@ -51,18 +65,6 @@ public partial class DonorsViewModel : ViewModelBase
     /// Heading of the form: new donor, or the id of the donor being edited.
     /// </summary>
     public string FormTitle => CurrentDonorId is { } id ? $"Donor {id}" : "New donor";
-
-    /// <summary>
-    /// Id typed by the user to open a donor.
-    /// </summary>
-    [ObservableProperty]
-    public partial string DonorIdText { get; set; } = string.Empty;
-
-    /// <summary>
-    /// Message under the id field, or null.
-    /// </summary>
-    [ObservableProperty]
-    public partial string? DonorIdError { get; set; }
 
     /// <summary>
     /// Result of the last action, shown to the user.
@@ -203,37 +205,34 @@ public partial class DonorsViewModel : ViewModelBase
     public partial string? BusinessCentralCodeError { get; set; }
 
     /// <summary>
-    /// <c>true</c> while a donor is being opened or saved. Open, New and Save wait for it, so two answers cannot mix in the form.
+    /// <c>true</c> while a donor is being loaded or saved. New and Save wait for it, so two answers cannot mix in the form.
     /// </summary>
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(OpenCommand))]
     [NotifyCanExecuteChangedFor(nameof(NewCommand))]
     [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
     public partial bool IsBusy { get; set; }
 
     /// <summary>
-    /// Tells whether Open, New and Save can run.
+    /// Tells whether New and Save can run.
     /// </summary>
-    /// <returns><c>true</c> when no donor is being opened or saved.</returns>
+    /// <returns><c>true</c> when no donor is being loaded or saved.</returns>
     private bool CanEdit() => !IsBusy;
 
     /// <summary>
-    /// Opens the donor whose id is typed in <see cref="DonorIdText"/>. If it cannot be opened, the form is emptied,
-    /// so the next save cannot change the donor that was open before.
+    /// Loads the donor given to the page, if any. If it cannot be loaded, the form stays empty,
+    /// so a save creates a new donor instead of changing another one.
     /// </summary>
     /// <param name="cancellationToken">Cancelled when the user leaves the page.</param>
-    [RelayCommand(CanExecute = nameof(CanEdit))]
-    private async Task OpenAsync(CancellationToken cancellationToken)
+    [RelayCommand]
+    private async Task LoadAsync(CancellationToken cancellationToken)
     {
-        ClearErrors();
-        StatusMessage = null;
-        if (!Guid.TryParse(DonorIdText.Trim(), out var id))
+        if (_donorId is not { } id)
         {
-            Fill(null);
-            DonorIdError = "Enter the id of a donor, such as 3f2504e0-4f89-11d3-9a0c-0305e82c3301.";
             return;
         }
 
+        ClearErrors();
+        StatusMessage = null;
         IsBusy = true;
         try
         {
@@ -243,13 +242,19 @@ public partial class DonorsViewModel : ViewModelBase
                 Fill(null);
             }
 
-            Show(result, "Donor opened.");
+            Show(result, null);
         }
         finally
         {
             IsBusy = false;
         }
     }
+
+    /// <summary>
+    /// Goes back to the donor list.
+    /// </summary>
+    [RelayCommand]
+    private void Back() => _back();
 
     /// <summary>
     /// Empties the form to create a new donor.
@@ -259,7 +264,6 @@ public partial class DonorsViewModel : ViewModelBase
     {
         ClearErrors();
         Fill(null);
-        DonorIdText = string.Empty;
         StatusMessage = null;
     }
 
@@ -303,14 +307,13 @@ public partial class DonorsViewModel : ViewModelBase
     /// Shows the answer of the API: fills the form on success, or shows why the request failed.
     /// </summary>
     /// <param name="result">Answer of the API.</param>
-    /// <param name="successMessage">Message shown when the request succeeded.</param>
-    private void Show(DonorResult result, string successMessage)
+    /// <param name="successMessage">Message shown when the request succeeded, or null for none.</param>
+    private void Show(DonorResult result, string? successMessage)
     {
         switch (result.Status)
         {
             case DonorResultStatus.Success:
                 Fill(result.Donor);
-                DonorIdText = result.Donor!.Id.ToString();
                 StatusMessage = successMessage;
                 break;
             case DonorResultStatus.Invalid:
@@ -328,7 +331,7 @@ public partial class DonorsViewModel : ViewModelBase
                 StatusMessage = string.Join(" ", otherMessages);
                 break;
             case DonorResultStatus.NotFound:
-                StatusMessage = "No donor has this id.";
+                StatusMessage = "This donor no longer exists. Go back to the list to find it again.";
                 break;
             case DonorResultStatus.Conflict:
                 BusinessCentralCodeError = "Another donor already uses this Business Central code.";
@@ -398,7 +401,6 @@ public partial class DonorsViewModel : ViewModelBase
     /// </summary>
     private void ClearErrors()
     {
-        DonorIdError = null;
         NameError = null;
         TypeError = null;
         AddressError = null;

@@ -1,3 +1,5 @@
+using MoissonMontreal.Core.Donors;
+
 namespace MoissonMontreal.Core.Entities;
 
 /// <summary>
@@ -61,9 +63,33 @@ public class Donor
     public Guid Id { get; set; }
 
     /// <summary>
+    /// Name of the donor, kept here so <see cref="SearchName"/> follows every change.
+    /// </summary>
+    private string _name = string.Empty;
+
+    /// <summary>
     /// Name of the donor: the full name of a person, or the name of an organization.
     /// </summary>
-    public string Name { get; set; } = string.Empty;
+    public string Name
+    {
+        get => _name;
+        set
+        {
+            _name = value;
+            SearchName = DonorSearch.Normalize(value);
+        }
+    }
+
+    /// <summary>
+    /// <see cref="Name"/> in lowercase, without accents and with one space between words, used by the search.
+    /// It changes with the name and is never set directly.
+    /// </summary>
+    public string SearchName { get; private set; } = string.Empty;
+
+    /// <summary>
+    /// <c>false</c> when the donor is deactivated. A deactivated donor is hidden from the donor list by default.
+    /// </summary>
+    public bool IsActive { get; set; } = true;
 
     /// <summary>
     /// Type of donor, one of <see cref="DonorTypes"/>. Organization unless set otherwise.

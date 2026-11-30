@@ -87,11 +87,12 @@ public class MoissonDbContext(DbContextOptions<MoissonDbContext> options) : DbCo
     }
 
     /// <summary>
-    /// Applies every table configuration found in the Configurations folder.
+    /// Applies every table configuration found in the Configurations folder, and adds the pg_trgm extension used by the donor search index.
     /// </summary>
     /// <param name="modelBuilder">Builder used to configure the model.</param>
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.HasPostgresExtension("pg_trgm");
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(MoissonDbContext).Assembly);
     }
 }

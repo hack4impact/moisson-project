@@ -48,4 +48,13 @@ public interface IApiClient
     /// <param name="cancellationToken">Lets the caller stop the request early.</param>
     /// <returns>The saved donor, or the reason it was refused.</returns>
     Task<DonorResult> UpdateDonorAsync(Guid id, DonorRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets one page of the active donors, sorted by name.
+    /// </summary>
+    /// <param name="search">Words to find in the name, or an empty text for every donor.</param>
+    /// <param name="page">Number of the page, starting at 1.</param>
+    /// <param name="cancellationToken">Lets the caller stop the request early.</param>
+    /// <returns>The page of donors, or the reason it could not be read.</returns>
+    Task<DonorListResult> GetDonorsAsync(string search, int page, CancellationToken cancellationToken = default);
 }
