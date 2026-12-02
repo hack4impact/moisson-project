@@ -227,7 +227,7 @@ public class BackupRestoreTests(BackupFixture fixture, ITestOutputHelper output)
 
         var result = await fixture.RestoreAsync(database, storage, [fixture.ReferenceName]);
 
-        AssertFailedAt("target", result, "the target database has 14 tables, add --confirm to replace them");
+        AssertFailedAt("target", result, $"the target database has {await fixture.TableCountAsync("source")} tables, add --confirm to replace them");
         Assert.Equal(changed, await fixture.FingerprintsAsync(database));
     }
 
