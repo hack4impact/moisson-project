@@ -16,6 +16,12 @@ log() {
     echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) $*"
 }
 
+# Prints the seconds since the start, with 3 decimals.
+elapsed() {
+    local milliseconds=$(( ($(date +%s%N) - started) / 1000000 ))
+    printf '%d.%03d' $((milliseconds / 1000)) $((milliseconds % 1000))
+}
+
 fail() {
     log "FAILED step=${step} $*"
     exit 1
@@ -33,7 +39,7 @@ done
 work_dir="$(mktemp -d)"
 trap 'rm -rf "${work_dir}"' EXIT
 trap 'log "FAILED step=${step}"; exit 1' ERR
-started=$(date +%s)
+started=$(date +%s%N)
 
 if [ ! -f "${backup_file}" ]; then
     step="download"
@@ -78,4 +84,4 @@ while IFS=$'\t' read -r table expected; do
 done < "${work_dir}/manifest.tsv"
 [ "${mismatches}" -eq 0 ] || fail "reason=${mismatches} tables do not have the expected number of rows"
 
-log "SUCCESS restored=$(basename "${backup_file}") tables=$(wc -l < "${work_dir}/manifest.tsv") seconds=$(( $(date +%s) - started ))"
+log "SUCCESS restored=$(basename "${backup_file}") tables=$(wc -l < "${work_dir}/manifest.tsv") seconds=$(elapsed)"
