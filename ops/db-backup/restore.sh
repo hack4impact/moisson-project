@@ -2,12 +2,14 @@
 # Restores a backup made by backup.sh into a PostgreSQL database, then checks that every table has the same
 # number of rows as when the backup was made.
 #
-# Usage: restore.sh <backup file .tar.age> [--confirm]
-#   --confirm  allows replacing the tables of a database that is not empty
+# Usage: restore.sh <backup .tar.age> [--confirm]
+#   <backup .tar.age>  a local file, or the name of a backup in Blob Storage if no such file exists
+#   --confirm          allows replacing the tables of a database that is not empty
 #
 # Reads its settings from environment variables, never from this file:
 #   PGHOST, PGPORT, PGUSER, PGPASSWORD, PGDATABASE  connection to the target database (standard PostgreSQL variables)
 #   BACKUP_AGE_IDENTITY                             path of the file holding the private age key
+#   BACKUP_STORAGE_URL, BACKUP_STORAGE_SAS          Blob Storage container and its SAS token, to download a backup
 set -Eeuo pipefail
 
 log() {
@@ -32,6 +34,19 @@ work_dir="$(mktemp -d)"
 trap 'rm -rf "${work_dir}"' EXIT
 trap 'log "FAILED step=${step}"; exit 1' ERR
 started=$(date +%s)
+
+if [ ! -f "${backup_file}" ]; then
+    step="download"
+    [ -n "${BACKUP_STORAGE_URL:-}" ] && [ -n "${BACKUP_STORAGE_SAS:-}" ] \
+        || fail "reason=${backup_file} is not a local file and BACKUP_STORAGE_URL or BACKUP_STORAGE_SAS is not set"
+    blob="$(basename "${backup_file}")"
+    for file in "${blob}" "${blob}.sha256"; do
+        curl --silent --show-error --fail --header "x-ms-version: 2021-08-06" --output "${work_dir}/${file}" \
+            "${BACKUP_STORAGE_URL}/${file}?${BACKUP_STORAGE_SAS}" \
+            || fail "reason=${file} could not be downloaded from the storage"
+    done
+    backup_file="${work_dir}/${blob}"
+fi
 
 step="checksum"
 [ -f "${backup_file}.sha256" ] || fail "reason=checksum file ${backup_file}.sha256 not found"
