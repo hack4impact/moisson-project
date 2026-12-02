@@ -41,6 +41,10 @@ pg_restore --data-only --file=- "${work_dir}/database.dump" \
            /^\\\.$/    { print table "\t" rows; table = ""; next }
            table != "" { rows++ }' \
     > "${work_dir}/manifest.tsv"
+if [ ! -s "${work_dir}/manifest.tsv" ]; then
+    log "FAILED step=manifest reason=no tables found in database ${PGDATABASE}"
+    exit 1
+fi
 
 step="encrypt"
 tar --create --directory="${work_dir}" database.dump manifest.tsv \
