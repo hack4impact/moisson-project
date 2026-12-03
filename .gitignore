@@ -484,3 +484,6 @@ $RECYCLE.BIN/
 # PRD
 PRD*.pdf
 PRD*.docx
+
+# Real Business Central exports contain personal data (Loi 25): never commit them
+data/private/

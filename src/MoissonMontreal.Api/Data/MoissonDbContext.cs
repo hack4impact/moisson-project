@@ -29,6 +29,10 @@ public class MoissonDbContext(DbContextOptions<MoissonDbContext> options) : DbCo
     /// </summary>
     public DbSet<FoodItem> FoodItems => Set<FoodItem>();
 
+    public DbSet<DonationImport> DonationImports => Set<DonationImport>();
+
+    public DbSet<DonationImportError> DonationImportErrors => Set<DonationImportError>();
+
     /// <summary>
     /// Tax receipts given to donors.
     /// </summary>

@@ -65,4 +65,46 @@ public class FoodItem
     /// Date and time the item was added, set by the database.
     /// </summary>
     public DateTimeOffset CreatedAt { get; set; }
+
+    /// <summary>
+    /// Code of the item in Business Central, for a donation imported from Business Central. Empty otherwise.
+    /// </summary>
+    public string? BusinessCentralCode { get; set; }
+
+    /// <summary>
+    /// Price of one unit used to value the donation when it was imported, copied from the price grid so the value can be
+    /// recalculated the same way even if the grid changes later. Empty for a donation that was not valued at import.
+    /// </summary>
+    public decimal? UnitPrice { get; set; }
+
+    /// <summary>
+    /// Date the copied price started to apply in the price grid.
+    /// </summary>
+    public DateOnly? PriceEffectiveDate { get; set; }
+
+    /// <summary>
+    /// Percentage of the price kept for the quality class when the donation was valued, copied like the price.
+    /// </summary>
+    public decimal? QualityPercent { get; set; }
+
+    /// <summary>
+    /// Value of the donation in dollars when it was imported: quantity × unit price × quality percentage, rounded to the cent.
+    /// </summary>
+    public decimal? Value { get; set; }
+
+    /// <summary>
+    /// Import that created this donation, or empty for a donation entered by hand.
+    /// </summary>
+    public Guid? DonationImportId { get; set; }
+
+    /// <summary>
+    /// Import that created this donation.
+    /// </summary>
+    public DonationImport? DonationImport { get; set; }
+
+    /// <summary>
+    /// Identifies the Business Central line this donation comes from, such as COMA-000295/1000112#2. Unique, so importing a
+    /// line twice, from the same file or from two files that overlap, never creates a second donation.
+    /// </summary>
+    public string? SourceKey { get; set; }
 }

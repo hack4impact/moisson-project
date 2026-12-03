@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Identity.Web;
 using MoissonMontreal.Api.Data;
+using MoissonMontreal.Api.Donations;
 using MoissonMontreal.Api.Authorization;
 using MoissonMontreal.Api.Catalog;
 using MoissonMontreal.Api.Pricing;
@@ -45,6 +46,7 @@ builder.Services.AddScoped<CatalogImporter>();
 builder.Services.AddScoped<BcItemMappingService>();
 builder.Services.AddScoped<DonationValueService>();
 builder.Services.AddScoped<ReceiptStatusService>();
+builder.Services.AddScoped<DonationImporter>();
 
 builder.Services.AddControllers();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi

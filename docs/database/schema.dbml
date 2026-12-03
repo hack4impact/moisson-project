@@ -4,7 +4,7 @@
 // 20261107041912_CreateReceipts, 20261110175320_CreateCatalogItemsAndPrices,
 // 20261112060008_CreateQualityClasses, 20261117040905_AddCatalogItemDetails,
 // 20261120031640_MakeCatalogItemQualityClassOptional, 20261124214039_AddBcItemMappings, 20261127052039_AddReceiptStatus
-// 20261127053347_AddReceiptNumbers and 20261128005314_AddDonorProfile.
+// 20261127053347_AddReceiptNumbers, 20261128005314_AddDonorProfile and 20261203043644_AddDonationImports.
 
 Project moisson_montreal {
   database_type: 'PostgreSQL'
@@ -89,6 +89,13 @@ Table food_items {
   quality varchar(1) [not null, note: 'Code of the quality class']
   catalog_item_id uuid [null, note: 'Catalog item of the donation, which gives its price. Empty until it is matched to the catalog']
   created_at timestamptz [not null, default: `now()`, note: 'Stored in UTC']
+  business_central_code varchar(50) [null, note: 'Business Central item code, for an imported donation']
+  unit_price numeric(12,4) [null, note: 'Price of one unit copied from the price grid when the donation was imported']
+  price_effective_date date [null, note: 'Date that price started to apply']
+  quality_percent numeric(5,2) [null, note: 'Percentage of the price kept, copied when the donation was imported']
+  value numeric(12,2) [null, note: 'quantity x unit_price x quality_percent / 100, rounded to the cent']
+  donation_import_id uuid [null, note: 'Import that created the donation, empty for a donation entered by hand']
+  source_key varchar(120) [null, note: 'Business Central line the donation comes from, such as COMA-000295/1000112#2']
 
   indexes {
     id [pk, name: 'pk_food_items']
@@ -96,15 +103,82 @@ Table food_items {
     donor_id [name: 'ix_food_items_donor_id']
     catalog_item_id [name: 'ix_food_items_catalog_item_id']
     quality [name: 'ix_food_items_quality']
+    donation_import_id [name: 'ix_food_items_donation_import_id']
+    source_key [unique, name: 'ix_food_items_source_key']
   }
 
   checks {
     `length(name) > 0` [name: 'ck_food_items_name_not_empty']
     `quantity > 0` [name: 'ck_food_items_quantity_positive']
     `length(unit) > 0` [name: 'ck_food_items_unit_not_empty']
+    `unit_price > 0` [name: 'ck_food_items_unit_price_positive']
+    `quality_percent BETWEEN 0 AND 100` [name: 'ck_food_items_quality_percent_range']
+    `value >= 0` [name: 'ck_food_items_value_not_negative']
+    `(unit_price IS NULL) = (price_effective_date IS NULL) AND (unit_price IS NULL) = (quality_percent IS NULL) AND (unit_price IS NULL) = (value IS NULL)` [name: 'ck_food_items_frozen_value_complete']
+    `(donation_import_id IS NULL) = (source_key IS NULL)` [name: 'ck_food_items_imported_has_source_key']
   }
 
   Note: 'Food donated by a donor, with its date and quality'
+}
+
+Table donation_imports {
+  id uuid [not null, default: `gen_random_uuid()`]
+  file_name varchar(255) [not null]
+  file_sha256 character(64) [not null, note: 'SHA-256 checksum of the file, to detect a second import of the same file']
+  document_number varchar(50) [not null, note: 'Business Central purchase order number, such as COMA-000295']
+  donor_code varchar(50) [not null, note: 'Business Central code of the donor, as entered for the import']
+  donor_id uuid [null, note: 'Donor that has this code, empty when no donor has it']
+  donation_date date [not null]
+  status varchar(30) [not null, note: 'Imported, ImportedWithErrors or NothingImported']
+  rows_read integer [not null]
+  rows_imported integer [not null]
+  rows_rejected integer [not null]
+  rows_already_imported integer [not null, note: 'Lines skipped because an earlier import already created them']
+  total_value numeric(14,2) [not null, note: 'Sum of the values of the imported lines, in dollars']
+  imported_by_user_id integer [not null]
+  imported_at timestamptz [not null, default: `now()`, note: 'Stored in UTC']
+
+  indexes {
+    id [pk, name: 'pk_donation_imports']
+    file_sha256 [name: 'ix_donation_imports_file_sha256']
+    imported_at [name: 'ix_donation_imports_imported_at']
+    donor_id [name: 'ix_donation_imports_donor_id']
+    imported_by_user_id [name: 'ix_donation_imports_imported_by_user_id']
+  }
+
+  checks {
+    `length(file_name) > 0` [name: 'ck_donation_imports_file_name_not_empty']
+    `file_sha256 ~ '^[0-9a-f]{64}$'` [name: 'ck_donation_imports_file_sha256_format']
+    `length(document_number) > 0` [name: 'ck_donation_imports_document_number_not_empty']
+    `length(donor_code) > 0` [name: 'ck_donation_imports_donor_code_not_empty']
+    `status IN ('Imported', 'ImportedWithErrors', 'NothingImported')` [name: 'ck_donation_imports_status_valid']
+    `rows_imported >= 0 AND rows_rejected >= 0 AND rows_already_imported >= 0 AND rows_read = rows_imported + rows_rejected + rows_already_imported` [name: 'ck_donation_imports_counts_add_up']
+    `total_value >= 0` [name: 'ck_donation_imports_total_value_not_negative']
+  }
+
+  Note: 'One row per import of a Business Central export: the file, who imported it, when, and the counts of the report'
+}
+
+Table donation_import_errors {
+  id uuid [not null, default: `gen_random_uuid()`]
+  donation_import_id uuid [not null]
+  row_number integer [not null, note: 'Row of the Excel file']
+  code varchar(30) [not null, note: 'Error code, such as UnmappedItem']
+  message varchar(500) [not null, note: 'What is wrong and how to fix it']
+  business_central_code varchar(50) [null, note: 'Business Central item code of the row, when there is one']
+
+  indexes {
+    id [pk, name: 'pk_donation_import_errors']
+    (donation_import_id, row_number) [name: 'ix_donation_import_errors_donation_import_id_row_number']
+  }
+
+  checks {
+    `row_number >= 1` [name: 'ck_donation_import_errors_row_number_positive']
+    `code IN ('ExcelError', 'NotAnItemLine', 'MissingItemCode', 'MissingQuantity', 'InvalidQuantity', 'NegativeQuantity', 'MissingUnit', 'MissingQuality', 'UnknownQuality', 'UnknownDonor', 'UnmappedItem', 'InactiveCatalogItem', 'UnitMismatch', 'NoPriceOnDate')` [name: 'ck_donation_import_errors_code_valid']
+    `length(message) > 0` [name: 'ck_donation_import_errors_message_not_empty']
+  }
+
+  Note: 'Rows of an import that were rejected, with the reason'
 }
 
 Table quality_classes {
@@ -311,6 +385,14 @@ Table bc_item_mapping_changes {
   Note: 'History of every change made to a mapping, with its author'
 }
 
+Ref fk_food_items_donation_imports_donation_import_id: food_items.donation_import_id > donation_imports.id [delete: restrict]
+
+Ref fk_donation_imports_donors_donor_id: donation_imports.donor_id > donors.id [delete: restrict]
+
+Ref fk_donation_imports_users_imported_by_user_id: donation_imports.imported_by_user_id > users.id [delete: restrict]
+
+Ref fk_donation_import_errors_donation_imports_donation_import_id: donation_import_errors.donation_import_id > donation_imports.id [delete: cascade]
+
 Ref fk_users_roles_role_id: users.role_id > roles.id [delete: restrict]
 
 Ref fk_food_items_donors_donor_id: food_items.donor_id > donors.id [delete: restrict]
@@ -352,6 +434,8 @@ TableGroup donations {
   donors
   food_items
   quality_classes
+  donation_imports
+  donation_import_errors
 }
 
 TableGroup tax_receipts {

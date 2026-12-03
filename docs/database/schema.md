@@ -7,7 +7,7 @@ The database has four parts:
 | Part | Tables | What it holds |
 | --- | --- | --- |
 | Accounts | roles, users | Who can use the app and what each person is allowed to do |
-| Donations | donors, food_items, quality_classes | Who gave food, what they gave, when, and in what condition |
+| Donations | donors, food_items, quality_classes, donation_imports, donation_import_errors | Who gave food, what they gave, when, in what condition, and which Business Central import brought it in |
 | Tax receipts | receipts, receipt_items, receipt_status_changes, receipt_number_counters | The receipts given to donors, the value of each food item on them, every change of their status, and their numbers |
 | Price grid | catalog_items, prices, bc_item_mappings, bc_item_mapping_changes | The types of food the app knows, the price of each one over time, and which Business Central item each one values |
 
@@ -45,7 +45,23 @@ More detail: [Donor profiles](donors.md).
 
 The food given by a donor. Each row holds what the food is, the quantity and its unit (for example 12.50 kg), the date it was received, and its quality class (see quality_classes).
 
-Every food item belongs to one donor and has one quality class. It can also point to its catalog item (see catalog_items), which gives its price. That link stays empty until the donation is matched to the catalog, which is still to come.
+Every food item belongs to one donor and has one quality class. It can also point to its catalog item (see catalog_items), which gives its price. That link stays empty until the donation is matched to the catalog.
+
+A donation imported from Business Central also keeps the price of one unit, the percentage and the value used when it was imported, so its value never changes if the price grid changes later, and the Business Central line it comes from, so the same line is never imported twice.
+
+More detail: [Donation imports from Business Central](donation-imports.md).
+
+### donation_imports
+
+One row per import of a Business Central export: the file name and its checksum, the purchase order number, the donor, the date of the donation, who imported it and when, and the counts of the report (rows read, imported, rejected and already imported) with the total value imported.
+
+More detail: [Donation imports from Business Central](donation-imports.md).
+
+### donation_import_errors
+
+The rows of an import that were rejected, each with its row number in the Excel file, an error code and a message that says what to fix.
+
+More detail: [Donation imports from Business Central](donation-imports.md).
 
 ### quality_classes
 
@@ -165,6 +181,11 @@ The database itself refuses anything that would break these rules, even if there
 - A donor is an individual or an organization.
 - Two donors cannot have the same Business Central code, and a donor's code cannot be empty when it is set.
 
+**Donation imports**
+- A line of a Business Central export can become only one donation, even if the file is imported twice or two files overlap.
+- An imported donation keeps its price, percentage and value together: all of them or none.
+- The counts of an import always add up: rows read = imported + rejected + already imported.
+
 **Receipt numbers**
 - Two receipts cannot have the same number.
 - An issued receipt always has a number, and a receipt that was never issued has none.
@@ -222,6 +243,7 @@ Each table comes from one of these migrations:
 | receipt status, receipt_status_changes | [20261127052039_AddReceiptStatus](../../src/MoissonMontreal.Api/Data/Migrations/20261127052039_AddReceiptStatus.cs) | [0009_add_receipt_status.sql](sql/0009_add_receipt_status.sql) | [receipts.md](receipts.md) |
 | receipt number, receipt_number_counters | [20261127053347_AddReceiptNumbers](../../src/MoissonMontreal.Api/Data/Migrations/20261127053347_AddReceiptNumbers.cs) | [0010_add_receipt_numbers.sql](sql/0010_add_receipt_numbers.sql) | [receipts.md](receipts.md) |
 | donor profile | [20261128005314_AddDonorProfile](../../src/MoissonMontreal.Api/Data/Migrations/20261128005314_AddDonorProfile.cs) | [0011_add_donor_profile.sql](sql/0011_add_donor_profile.sql) | [donors.md](donors.md) |
+| donation_imports, donation_import_errors, frozen value of food_items | [20261203043644_AddDonationImports](../../src/MoissonMontreal.Api/Data/Migrations/20261203043644_AddDonationImports.cs) | [0012_add_donation_imports.sql](sql/0012_add_donation_imports.sql) | [donation-imports.md](donation-imports.md) |
 
 The SQL scripts must be run in order on an empty database.
 

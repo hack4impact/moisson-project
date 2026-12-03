@@ -323,7 +323,7 @@ public class QualityClassesMigrationTests(PostgresFixture postgres) : IClassFixt
         await AssertRollbackStopsAsync(database, "some food items use a quality class other than A, B or C");
 
         await using var context = CreateContext(database);
-        Assert.Equal("S", (await context.FoodItems.Include(f => f.QualityClass).SingleAsync()).QualityClass.Code);
+        Assert.Equal("S", await context.FoodItems.Select(f => f.QualityClass.Code).SingleAsync());
     }
 
     [Theory]
