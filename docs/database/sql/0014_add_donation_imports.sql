@@ -82,7 +82,7 @@ CREATE INDEX ix_donation_imports_imported_by_user_id ON donation_imports (import
 ALTER TABLE food_items ADD CONSTRAINT fk_food_items_donation_imports_donation_import_id FOREIGN KEY (donation_import_id) REFERENCES donation_imports (id) ON DELETE RESTRICT;
 
 INSERT INTO "__EFMigrationsHistory" (migration_id, product_version)
-VALUES ('20261203043644_AddDonationImports', '10.0.13');
+VALUES ('20261204063259_AddDonationImports', '10.0.13');
 
 COMMIT;
 

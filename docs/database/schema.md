@@ -6,7 +6,7 @@ The database has four parts:
 
 | Part | Tables | What it holds |
 | --- | --- | --- |
-| Accounts | roles, users | Who can use the app and what each person is allowed to do |
+| Accounts | roles, users, user_account_changes | Who can use the app, what each person is allowed to do, and every change made to their access |
 | Donations | donors, food_items, quality_classes, donation_imports, donation_import_errors | Who gave food, what they gave, when, in what condition, and which Business Central import brought it in |
 | Tax receipts | receipts, receipt_items, receipt_status_changes, receipt_number_counters | The receipts given to donors, the value of each food item on them, every change of their status, and their numbers |
 | Price grid | catalog_items, prices, bc_item_mappings, bc_item_mapping_changes | The types of food the app knows, the price of each one over time, and which Business Central item each one values |
@@ -35,9 +35,15 @@ One row per employee who has access to the app: their work email, their name, th
 
 More detail: [Users and roles](users-roles.md).
 
+### user_account_changes
+
+The history of every change an administrator made to an account: added, name or email edited, role changed, access removed or given back. Each row keeps who made the change, when, and the values before and after it.
+
+More detail: [Users and roles](users-roles.md).
+
 ### donors
 
-The organizations and people who give food: name, type (individual or organization), street address, city, province, postal code, contact person, email, phone, notes and Business Central code. The name and the address are printed on the tax receipt. Two donors can have the same name, for example two branches of the same grocery chain, but two donors cannot share a Business Central code.
+The organizations and people who give food: name, type (individual or organization), street address, city, province, postal code, contact person, email, phone, notes and Business Central code. The name and the address are printed on the tax receipt. Two donors can have the same name, for example two branches of the same grocery chain, but two donors cannot share a Business Central code. A donor can be deactivated, which hides it from the donor list. Each donor also keeps its name without accents and in lowercase, which the search by name reads.
 
 More detail: [Donor profiles](donors.md).
 
@@ -243,7 +249,9 @@ Each table comes from one of these migrations:
 | receipt status, receipt_status_changes | [20261127052039_AddReceiptStatus](../../src/MoissonMontreal.Api/Data/Migrations/20261127052039_AddReceiptStatus.cs) | [0009_add_receipt_status.sql](sql/0009_add_receipt_status.sql) | [receipts.md](receipts.md) |
 | receipt number, receipt_number_counters | [20261127053347_AddReceiptNumbers](../../src/MoissonMontreal.Api/Data/Migrations/20261127053347_AddReceiptNumbers.cs) | [0010_add_receipt_numbers.sql](sql/0010_add_receipt_numbers.sql) | [receipts.md](receipts.md) |
 | donor profile | [20261128005314_AddDonorProfile](../../src/MoissonMontreal.Api/Data/Migrations/20261128005314_AddDonorProfile.cs) | [0011_add_donor_profile.sql](sql/0011_add_donor_profile.sql) | [donors.md](donors.md) |
-| donation_imports, donation_import_errors, frozen value of food_items | [20261203043644_AddDonationImports](../../src/MoissonMontreal.Api/Data/Migrations/20261203043644_AddDonationImports.cs) | [0012_add_donation_imports.sql](sql/0012_add_donation_imports.sql) | [donation-imports.md](donation-imports.md) |
+| donor list and search | [20261128222105_AddDonorListSearch](../../src/MoissonMontreal.Api/Data/Migrations/20261128222105_AddDonorListSearch.cs) | [0012_add_donor_list_search.sql](sql/0012_add_donor_list_search.sql) | [donors.md](donors.md) |
+| user_account_changes | [20261204061822_AddUserAccountChanges](../../src/MoissonMontreal.Api/Data/Migrations/20261204061822_AddUserAccountChanges.cs) | [0013_add_user_account_changes.sql](sql/0013_add_user_account_changes.sql) | [users-roles.md](users-roles.md) |
+| donation_imports, donation_import_errors, frozen value of food_items | [20261204063259_AddDonationImports](../../src/MoissonMontreal.Api/Data/Migrations/20261204063259_AddDonationImports.cs) | [0014_add_donation_imports.sql](sql/0014_add_donation_imports.sql) | [donation-imports.md](donation-imports.md) |
 
 The SQL scripts must be run in order on an empty database.
 

@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace MoissonMontreal.Api.Data.Migrations
 {
     [DbContext(typeof(MoissonDbContext))]
-    [Migration("20261203043644_AddDonationImports")]
+    [Migration("20261204063259_AddDonationImports")]
     partial class AddDonationImports
     {
         /// <inheritdoc />
@@ -23,6 +23,7 @@ namespace MoissonMontreal.Api.Data.Migrations
                 .HasAnnotation("ProductVersion", "10.0.13")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
+            NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "pg_trgm");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
             modelBuilder.Entity("MoissonMontreal.Core.Entities.BcItemMapping", b =>
@@ -399,6 +400,12 @@ namespace MoissonMontreal.Api.Data.Migrations
                         .HasColumnType("character varying(254)")
                         .HasColumnName("email");
 
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("is_active");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(255)
@@ -424,6 +431,12 @@ namespace MoissonMontreal.Api.Data.Migrations
                         .HasColumnType("character varying(50)")
                         .HasColumnName("province");
 
+                    b.Property<string>("SearchName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("search_name");
+
                     b.Property<string>("Type")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -440,6 +453,12 @@ namespace MoissonMontreal.Api.Data.Migrations
                     b.HasIndex("BusinessCentralCode")
                         .IsUnique()
                         .HasDatabaseName("ix_donors_business_central_code");
+
+                    b.HasIndex("SearchName")
+                        .HasDatabaseName("ix_donors_search_name");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("SearchName"), "gin");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("SearchName"), new[] { "gin_trgm_ops" });
 
                     b.ToTable("donors", null, t =>
                         {
@@ -990,6 +1009,12 @@ namespace MoissonMontreal.Api.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.HasKey("Id")
                         .HasName("pk_users");
 
@@ -1008,6 +1033,88 @@ namespace MoissonMontreal.Api.Data.Migrations
                         {
                             t.HasCheckConstraint("ck_users_email_lowercase", "email = lower(email)");
                         });
+                });
+
+            modelBuilder.Entity("MoissonMontreal.Core.Entities.UserAccountChange", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("action");
+
+                    b.Property<DateTimeOffset>("ChangedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("changed_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<int>("ChangedByUserId")
+                        .HasColumnType("integer")
+                        .HasColumnName("changed_by_user_id");
+
+                    b.Property<string>("NewDisplayName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("new_display_name");
+
+                    b.Property<string>("NewEmail")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("new_email");
+
+                    b.Property<bool?>("NewIsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("new_is_active");
+
+                    b.Property<int?>("NewRoleId")
+                        .HasColumnType("integer")
+                        .HasColumnName("new_role_id");
+
+                    b.Property<string>("OldDisplayName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("old_display_name");
+
+                    b.Property<string>("OldEmail")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("old_email");
+
+                    b.Property<bool?>("OldIsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("old_is_active");
+
+                    b.Property<int?>("OldRoleId")
+                        .HasColumnType("integer")
+                        .HasColumnName("old_role_id");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_user_account_changes");
+
+                    b.HasIndex("ChangedByUserId")
+                        .HasDatabaseName("ix_user_account_changes_changed_by_user_id");
+
+                    b.HasIndex("NewRoleId")
+                        .HasDatabaseName("ix_user_account_changes_new_role_id");
+
+                    b.HasIndex("OldRoleId")
+                        .HasDatabaseName("ix_user_account_changes_old_role_id");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_user_account_changes_user_id");
+
+                    b.ToTable("user_account_changes", (string)null);
                 });
 
             modelBuilder.Entity("MoissonMontreal.Core.Entities.BcItemMapping", b =>
@@ -1213,6 +1320,39 @@ namespace MoissonMontreal.Api.Data.Migrations
                         .HasConstraintName("fk_users_roles_role_id");
 
                     b.Navigation("Role");
+                });
+
+            modelBuilder.Entity("MoissonMontreal.Core.Entities.UserAccountChange", b =>
+                {
+                    b.HasOne("MoissonMontreal.Core.Entities.User", "ChangedBy")
+                        .WithMany()
+                        .HasForeignKey("ChangedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_user_account_changes_users_changed_by_user_id");
+
+                    b.HasOne("MoissonMontreal.Core.Entities.Role", null)
+                        .WithMany()
+                        .HasForeignKey("NewRoleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_user_account_changes_roles_new_role_id");
+
+                    b.HasOne("MoissonMontreal.Core.Entities.Role", null)
+                        .WithMany()
+                        .HasForeignKey("OldRoleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_user_account_changes_roles_old_role_id");
+
+                    b.HasOne("MoissonMontreal.Core.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_user_account_changes_users_user_id");
+
+                    b.Navigation("ChangedBy");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("MoissonMontreal.Core.Entities.CatalogItem", b =>

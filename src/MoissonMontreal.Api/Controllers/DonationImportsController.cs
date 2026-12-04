@@ -154,7 +154,7 @@ public class DonationImportsController(DonationImporter importer, MoissonDbConte
         }
 
         var imports = db.DonationImports.OrderByDescending(i => i.ImportedAt).ThenBy(i => i.Id);
-        return new PagedResult<DonationImportDto>(
+        return Page(
             await imports.Skip((page - 1) * pageSize).Take(pageSize).Select(AsDto).ToListAsync(cancellationToken),
             page,
             pageSize,
@@ -183,7 +183,7 @@ public class DonationImportsController(DonationImporter importer, MoissonDbConte
         }
 
         var errors = db.DonationImportErrors.Where(e => e.DonationImportId == id).OrderBy(e => e.RowNumber).ThenBy(e => e.Id);
-        return new PagedResult<DonationImportErrorDto>(
+        return Page(
             await errors
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
@@ -212,7 +212,7 @@ public class DonationImportsController(DonationImporter importer, MoissonDbConte
         }
 
         var lines = db.FoodItems.Where(f => f.DonationImportId == id).OrderBy(f => f.SourceKey);
-        return new PagedResult<DonationImportLineDto>(
+        return Page(
             await lines
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
@@ -273,6 +273,9 @@ public class DonationImportsController(DonationImporter importer, MoissonDbConte
 
         return errors;
     }
+
+    private static PagedResult<T> Page<T>(IReadOnlyList<T> items, int page, int pageSize, int totalCount) =>
+        new(items, page, pageSize, totalCount, (totalCount + pageSize - 1) / pageSize);
 
     private BadRequestObjectResult? PageProblem(int page, int pageSize) =>
         page < 1 || pageSize < 1 || pageSize > MaxPageSize

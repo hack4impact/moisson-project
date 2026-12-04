@@ -15,7 +15,12 @@ public class DonorConfiguration : IEntityTypeConfiguration<Donor>
     public const string BusinessCentralCodeIndex = "ix_donors_business_central_code";
 
     /// <summary>
-    /// Configures the columns, the allowed types and the unique Business Central code.
+    /// Name of the trigram index on the search name, used by the donor search.
+    /// </summary>
+    public const string SearchNameIndex = "ix_donors_search_name";
+
+    /// <summary>
+    /// Configures the columns, the allowed types, the unique Business Central code and the search index.
     /// </summary>
     /// <param name="builder">Builder used to configure the donor entity.</param>
     public void Configure(EntityTypeBuilder<Donor> builder)
@@ -30,6 +35,15 @@ public class DonorConfiguration : IEntityTypeConfiguration<Donor>
         builder.Property(d => d.Id).HasDefaultValueSql("gen_random_uuid()");
 
         builder.Property(d => d.Name).HasMaxLength(Donor.NameMaxLength);
+
+        builder.Property(d => d.SearchName).HasMaxLength(Donor.NameMaxLength);
+
+        builder.HasIndex(d => d.SearchName)
+            .HasMethod("gin")
+            .HasOperators("gin_trgm_ops")
+            .HasDatabaseName(SearchNameIndex);
+
+        builder.Property(d => d.IsActive).HasDefaultValue(true).HasSentinel(true);
 
         builder.Property(d => d.Type).HasMaxLength(20);
 

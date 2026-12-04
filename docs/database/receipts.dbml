@@ -2,10 +2,10 @@
 // Paste this file into https://dbdiagram.io to render the diagram.
 // Matches the migration 20261107041912_CreateReceipts, with the status added by 20261127052039_AddReceiptStatus
 // and the receipt number added by 20261127053347_AddReceiptNumbers.
-// donors and food_items come from the migration 20261105163138_CreateDonorsAndFoodItems (donor profile columns from 20261128005314_AddDonorProfile),
+// donors and food_items come from the migration 20261105163138_CreateDonorsAndFoodItems (donor profile columns from 20261128005314_AddDonorProfile, active flag and search name from 20261128222105_AddDonorListSearch),
 // catalog_items from 20261110175320_CreateCatalogItemsAndPrices and quality_classes from 20261112060008_CreateQualityClasses.
 // They are shown here because receipts link to them.
-// roles, users and donation_imports (20261103000127_CreateUsersAndRoles and 20261203043644_AddDonationImports)
+// roles, users and donation_imports (20261103000127_CreateUsersAndRoles and 20261204063259_AddDonationImports)
 // are shown because an imported donation links to its import.
 
 Table donors {
@@ -23,10 +23,13 @@ Table donors {
   business_central_code varchar(50) [null, note: 'Unique code used to match the donor in Business Central, empty if none']
   created_at timestamptz [not null, default: `now()`]
   updated_at timestamptz [null, note: 'Stored in UTC, empty if never changed']
+  is_active boolean [not null, default: true, note: 'False when the donor is deactivated, hidden from the donor list by default']
+  search_name varchar(255) [not null, note: 'Name in lowercase, without accents and with one space between words, used by the search']
 
   indexes {
     id [pk, name: 'pk_donors']
     business_central_code [unique, name: 'ix_donors_business_central_code']
+    search_name [name: 'ix_donors_search_name', note: 'Trigram index (GIN, gin_trgm_ops) used by the search by name']
   }
 
   checks {

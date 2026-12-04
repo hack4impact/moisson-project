@@ -186,11 +186,11 @@ A real export can contain personal data, such as the name and address of a donor
 
 | Item | Location |
 | --- | --- |
-| Entity Framework migration | [20261203043644_AddDonationImports](../../src/MoissonMontreal.Api/Data/Migrations/20261203043644_AddDonationImports.cs) |
-| Equivalent SQL script | [0012_add_donation_imports.sql](sql/0012_add_donation_imports.sql) |
+| Entity Framework migration | [20261204063259_AddDonationImports](../../src/MoissonMontreal.Api/Data/Migrations/20261204063259_AddDonationImports.cs) |
+| Equivalent SQL script | [0014_add_donation_imports.sql](sql/0014_add_donation_imports.sql) |
 | Code | [DonationExportReader.cs](../../src/MoissonMontreal.Api/Donations/DonationExportReader.cs), [DonationImporter.cs](../../src/MoissonMontreal.Api/Donations/DonationImporter.cs) and [DonationImportsController.cs](../../src/MoissonMontreal.Api/Controllers/DonationImportsController.cs) |
 
-The SQL script is generated with `dotnet ef migrations script AddDonorProfile AddDonationImports --project src/MoissonMontreal.Api --output docs/database/sql/0012_add_donation_imports.sql`, and its byte order mark is removed. Donations that existed before the migration keep empty values in the new columns.
+The SQL script is generated with `dotnet ef migrations script AddUserAccountChanges AddDonationImports --project src/MoissonMontreal.Api --output docs/database/sql/0014_add_donation_imports.sql`, and its byte order mark is removed. Donations that existed before the migration keep empty values in the new columns.
 
 ## Open points
 
