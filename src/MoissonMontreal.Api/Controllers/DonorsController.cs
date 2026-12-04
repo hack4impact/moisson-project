@@ -6,6 +6,7 @@ using MoissonMontreal.Api.Data;
 using MoissonMontreal.Api.Data.Configurations;
 using MoissonMontreal.Api.Donors;
 using MoissonMontreal.Core.Authorization;
+using MoissonMontreal.Core.Donors;
 using MoissonMontreal.Core.Dtos;
 using MoissonMontreal.Core.Entities;
 using Npgsql;
@@ -13,14 +14,37 @@ using Npgsql;
 namespace MoissonMontreal.Api.Controllers;
 
 /// <summary>
-/// Creates, shows and edits donor profiles.
-/// Any signed-in employee can view a donor. Creating and editing a donor requires <see cref="Permissions.ManageDonors"/>.
+/// Lists, searches, creates, shows and edits donor profiles.
+/// Any signed-in employee can list and view donors. Creating and editing a donor requires <see cref="Permissions.ManageDonors"/>.
 /// </summary>
 /// <param name="db">Database context of the request.</param>
 [ApiController]
 [Route("api/donors")]
 public class DonorsController(MoissonDbContext db) : ControllerBase
 {
+    /// <summary>
+    /// Number of donors in a page when the request does not give one.
+    /// </summary>
+    public const int DefaultPageSize = 25;
+
+    /// <summary>
+    /// Largest number of donors in a page. A larger page size is lowered to this one.
+    /// </summary>
+    public const int MaxPageSize = 100;
+
+    /// <summary>
+    /// Sort orders accepted by the list: by name or by date added, a leading minus sign meaning descending.
+    /// </summary>
+    public static IReadOnlyList<string> Sorts { get; } = ["name", "-name", "createdAt", "-createdAt"];
+
+    private static readonly Expression<Func<Donor, DonorSummaryDto>> AsSummary = donor => new DonorSummaryDto(
+        donor.Id,
+        donor.Name,
+        donor.Type,
+        donor.City,
+        donor.BusinessCentralCode,
+        donor.IsActive);
+
     private static readonly Expression<Func<Donor, DonorDto>> AsDto = donor => new DonorDto(
         donor.Id,
         donor.Name,
@@ -38,6 +62,70 @@ public class DonorsController(MoissonDbContext db) : ControllerBase
         donor.UpdatedAt);
 
     private static readonly Func<Donor, DonorDto> ToDto = AsDto.Compile();
+
+    /// <summary>
+    /// Returns one page of donors, searched by name and sorted. Deactivated donors are left out unless asked for.
+    /// A page past the end returns no donors, with the totals of the whole list.
+    /// </summary>
+    /// <param name="q">Words to search in the name, in any order, without regard to case or accents. Every word must match.</param>
+    /// <param name="page">Number of the page, starting at 1.</param>
+    /// <param name="pageSize">Number of donors in a page, lowered to <see cref="MaxPageSize"/> when larger.</param>
+    /// <param name="sort">One of <see cref="Sorts"/>. By name when not given.</param>
+    /// <param name="includeInactive"><c>true</c> to also list deactivated donors.</param>
+    /// <param name="cancellationToken">Stops the query when the request is cancelled.</param>
+    [HttpGet]
+    public async Task<ActionResult<PagedResult<DonorSummaryDto>>> List(
+        [FromQuery] string? q,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = DefaultPageSize,
+        [FromQuery] string? sort = null,
+        [FromQuery] bool includeInactive = false,
+        CancellationToken cancellationToken = default)
+    {
+        sort ??= Sorts[0];
+        var errors = new Dictionary<string, string[]>();
+        if (page < 1)
+        {
+            errors[nameof(page)] = ["page must be 1 or more."];
+        }
+
+        if (pageSize < 1)
+        {
+            errors[nameof(pageSize)] = ["pageSize must be 1 or more."];
+        }
+
+        if (!Sorts.Contains(sort))
+        {
+            errors[nameof(sort)] = [$"sort must be one of: {string.Join(", ", Sorts)}."];
+        }
+
+        if (errors.Count > 0)
+        {
+            return ValidationProblem(new ValidationProblemDetails(errors));
+        }
+
+        pageSize = Math.Min(pageSize, MaxPageSize);
+        var query = db.Donors.AsNoTracking();
+        if (!includeInactive)
+        {
+            query = query.Where(donor => donor.IsActive);
+        }
+
+        foreach (var word in DonorSearch.Words(q))
+        {
+            var pattern = $"%{EscapeLike(word)}%";
+            query = query.Where(donor => EF.Functions.Like(donor.SearchName, pattern, LikeEscape));
+        }
+
+        var totalCount = await query.CountAsync(cancellationToken);
+        var totalPages = (totalCount + pageSize - 1) / pageSize;
+        var skip = (long)(page - 1) * pageSize;
+        var items = skip >= totalCount
+            ? []
+            : await Sorted(query, sort).Skip((int)skip).Take(pageSize).Select(AsSummary).ToListAsync(cancellationToken);
+
+        return new PagedResult<DonorSummaryDto>(items, page, pageSize, totalCount, totalPages);
+    }
 
     /// <summary>
     /// Returns one donor, or 404 if no donor has this id.
@@ -112,6 +200,35 @@ public class DonorsController(MoissonDbContext db) : ControllerBase
 
         return ToDto(donor);
     }
+
+    /// <summary>
+    /// Character that makes the next character of a LIKE pattern literal.
+    /// </summary>
+    private const string LikeEscape = "\\";
+
+    /// <summary>
+    /// Makes %, _ and the escape character literal in a search word, so they match themselves instead of any text.
+    /// </summary>
+    /// <param name="word">Word of the search.</param>
+    /// <returns>The word, safe to put inside a LIKE pattern.</returns>
+    private static string EscapeLike(string word) => word
+        .Replace(LikeEscape, LikeEscape + LikeEscape)
+        .Replace("%", LikeEscape + "%")
+        .Replace("_", LikeEscape + "_");
+
+    /// <summary>
+    /// Sorts the donors. The id breaks ties, so the order never changes between two pages and no donor is repeated or skipped.
+    /// </summary>
+    /// <param name="query">Donors to sort.</param>
+    /// <param name="sort">One of <see cref="Sorts"/>.</param>
+    /// <returns>The sorted donors.</returns>
+    private static IQueryable<Donor> Sorted(IQueryable<Donor> query, string sort) => sort switch
+    {
+        "-name" => query.OrderByDescending(donor => donor.Name).ThenBy(donor => donor.Id),
+        "createdAt" => query.OrderBy(donor => donor.CreatedAt).ThenBy(donor => donor.Id),
+        "-createdAt" => query.OrderByDescending(donor => donor.CreatedAt).ThenBy(donor => donor.Id),
+        _ => query.OrderBy(donor => donor.Name).ThenBy(donor => donor.Id),
+    };
 
     private static void Apply(Donor donor, DonorFields fields)
     {

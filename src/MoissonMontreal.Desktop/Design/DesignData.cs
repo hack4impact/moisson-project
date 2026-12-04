@@ -28,7 +28,12 @@ public static class DesignData
     public static AccountsViewModel Accounts { get; } = new(new FakeApiClient(), "preview@example.org");
 
     /// <summary>
-    /// Donors page ViewModel backed by a <see cref="FakeApiClient"/>.
+    /// Donor profile page ViewModel backed by a <see cref="FakeApiClient"/>, with an empty form.
     /// </summary>
-    public static DonorsViewModel Donors { get; } = new(new FakeApiClient());
+    public static DonorsViewModel Donors { get; } = new(new FakeApiClient(), null, () => { });
+
+    /// <summary>
+    /// Donor list page ViewModel backed by a <see cref="FakeApiClient"/>.
+    /// </summary>
+    public static DonorListViewModel DonorList { get; } = new(new FakeApiClient(), _ => { });
 }

@@ -20,6 +20,7 @@ namespace MoissonMontreal.Api.Data.Migrations
                 .HasAnnotation("ProductVersion", "10.0.13")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
+            NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "pg_trgm");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
             modelBuilder.Entity("MoissonMontreal.Core.Entities.BcItemMapping", b =>
@@ -236,6 +237,12 @@ namespace MoissonMontreal.Api.Data.Migrations
                         .HasColumnType("character varying(254)")
                         .HasColumnName("email");
 
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("is_active");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(255)
@@ -261,6 +268,12 @@ namespace MoissonMontreal.Api.Data.Migrations
                         .HasColumnType("character varying(50)")
                         .HasColumnName("province");
 
+                    b.Property<string>("SearchName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("search_name");
+
                     b.Property<string>("Type")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -277,6 +290,12 @@ namespace MoissonMontreal.Api.Data.Migrations
                     b.HasIndex("BusinessCentralCode")
                         .IsUnique()
                         .HasDatabaseName("ix_donors_business_central_code");
+
+                    b.HasIndex("SearchName")
+                        .HasDatabaseName("ix_donors_search_name");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("SearchName"), "gin");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("SearchName"), new[] { "gin_trgm_ops" });
 
                     b.ToTable("donors", null, t =>
                         {

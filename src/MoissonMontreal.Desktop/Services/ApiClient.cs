@@ -178,6 +178,39 @@ public class ApiClient : IApiClient
     public Task<DonorResult> UpdateDonorAsync(Guid id, DonorRequest request, CancellationToken cancellationToken = default) =>
         SendDonorAsync(() => _httpClient.PutAsJsonAsync($"api/donors/{id}", request, cancellationToken), cancellationToken);
 
+    /// <inheritdoc/>
+    public async Task<DonorListResult> GetDonorsAsync(string search, int page, CancellationToken cancellationToken = default)
+    {
+        var url = $"api/donors?page={page}";
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            url += $"&q={Uri.EscapeDataString(search.Trim())}";
+        }
+
+        try
+        {
+            using var response = await _httpClient.GetAsync(url, cancellationToken);
+            switch (response.StatusCode)
+            {
+                case HttpStatusCode.OK:
+                    var donors = await response.Content.ReadFromJsonAsync<PagedResult<DonorSummaryDto>>(cancellationToken);
+                    return donors is null
+                        ? DonorListResult.Of(DonorResultStatus.Unavailable)
+                        : new DonorListResult(DonorResultStatus.Success, donors);
+                case HttpStatusCode.Unauthorized:
+                    return DonorListResult.Of(DonorResultStatus.Unauthorized);
+                case HttpStatusCode.Forbidden:
+                    return DonorListResult.Of(DonorResultStatus.Forbidden);
+                default:
+                    return DonorListResult.Of(DonorResultStatus.Unavailable);
+            }
+        }
+        catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException or JsonException or NotSupportedException)
+        {
+            return DonorListResult.Of(DonorResultStatus.Unavailable);
+        }
+    }
+
     /// <summary>
     /// Sends a donor request and turns the answer into a <see cref="DonorResult"/>. Network errors and unexpected answers give <see cref="DonorResultStatus.Unavailable"/>.
     /// </summary>

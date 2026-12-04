@@ -113,10 +113,10 @@ The SQL script is generated from the migration with `dotnet ef migrations script
 
 | Item | Location |
 | --- | --- |
-| Entity Framework migration | [20261128080800_AddUserAccountChanges](../../src/MoissonMontreal.Api/Data/Migrations/20261128080800_AddUserAccountChanges.cs) |
-| Equivalent SQL script | [0012_add_user_account_changes.sql](sql/0012_add_user_account_changes.sql) |
+| Entity Framework migration | [20261204061822_AddUserAccountChanges](../../src/MoissonMontreal.Api/Data/Migrations/20261204061822_AddUserAccountChanges.cs) |
+| Equivalent SQL script | [0013_add_user_account_changes.sql](sql/0013_add_user_account_changes.sql) |
 | Table settings | [UserAccountChangeConfiguration.cs](../../src/MoissonMontreal.Api/Data/Configurations/UserAccountChangeConfiguration.cs) |
 
 This migration adds the user_account_changes table. The version of users uses the system column `xmin`, so the SQL script adds no column to users.
 
-The SQL script is generated from the migration with `dotnet ef migrations script AddDonorProfile AddUserAccountChanges --project src/MoissonMontreal.Api --output docs/database/sql/0012_add_user_account_changes.sql`, and the byte order mark (BOM) at the start of the generated file is removed. It must be run after [0011_add_donor_profile.sql](sql/0011_add_donor_profile.sql).
+The SQL script is generated from the migration with `dotnet ef migrations script AddDonorListSearch AddUserAccountChanges --project src/MoissonMontreal.Api --output docs/database/sql/0013_add_user_account_changes.sql`, and the byte order mark (BOM) at the start of the generated file is removed. It must be run after [0012_add_donor_list_search.sql](sql/0012_add_donor_list_search.sql).

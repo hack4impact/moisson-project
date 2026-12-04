@@ -4,7 +4,8 @@
 // 20261107041912_CreateReceipts, 20261110175320_CreateCatalogItemsAndPrices,
 // 20261112060008_CreateQualityClasses, 20261117040905_AddCatalogItemDetails,
 // 20261120031640_MakeCatalogItemQualityClassOptional, 20261124214039_AddBcItemMappings, 20261127052039_AddReceiptStatus,
-// 20261127053347_AddReceiptNumbers, 20261128005314_AddDonorProfile and 20261128080800_AddUserAccountChanges.
+// 20261127053347_AddReceiptNumbers, 20261128005314_AddDonorProfile, 20261128222105_AddDonorListSearch
+// and 20261204061822_AddUserAccountChanges.
 
 Project moisson_montreal {
   database_type: 'PostgreSQL'
@@ -90,10 +91,13 @@ Table donors {
   business_central_code varchar(50) [null, note: 'Unique code used to match the donor in Business Central, empty if none']
   created_at timestamptz [not null, default: `now()`, note: 'Stored in UTC']
   updated_at timestamptz [null, note: 'Stored in UTC, empty if never changed']
+  is_active boolean [not null, default: true, note: 'False when the donor is deactivated, hidden from the donor list by default']
+  search_name varchar(255) [not null, note: 'Name in lowercase, without accents and with one space between words, used by the search']
 
   indexes {
     id [pk, name: 'pk_donors']
     business_central_code [unique, name: 'ix_donors_business_central_code']
+    search_name [name: 'ix_donors_search_name', note: 'Trigram index (GIN, gin_trgm_ops) used by the search by name']
   }
 
   checks {

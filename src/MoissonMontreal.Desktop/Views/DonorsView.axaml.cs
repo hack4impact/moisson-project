@@ -5,7 +5,7 @@ using MoissonMontreal.Desktop.ViewModels;
 namespace MoissonMontreal.Desktop.Views;
 
 /// <summary>
-/// Donors page screen.
+/// Donor profile page screen.
 /// </summary>
 public partial class DonorsView : UserControl
 {
@@ -18,6 +18,19 @@ public partial class DonorsView : UserControl
     }
 
     /// <summary>
+    /// Loads the donor once the page is shown on screen.
+    /// </summary>
+    /// <param name="e">Data of the event.</param>
+    protected override void OnLoaded(RoutedEventArgs e)
+    {
+        base.OnLoaded(e);
+        if (DataContext is DonorsViewModel viewModel)
+        {
+            viewModel.LoadCommand.Execute(null);
+        }
+    }
+
+    /// <summary>
     /// Stops the request in progress when the user leaves the page.
     /// </summary>
     /// <param name="e">Data of the event.</param>
@@ -26,7 +39,7 @@ public partial class DonorsView : UserControl
         base.OnUnloaded(e);
         if (DataContext is DonorsViewModel viewModel)
         {
-            viewModel.OpenCommand.Cancel();
+            viewModel.LoadCommand.Cancel();
             viewModel.SaveCommand.Cancel();
         }
     }

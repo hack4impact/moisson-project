@@ -89,6 +89,18 @@ public class FakeApiClient : IApiClient
     }
 
     /// <inheritdoc/>
+    public Task<DonorListResult> GetDonorsAsync(string search, int page, CancellationToken cancellationToken = default)
+    {
+        DonorSummaryDto[] donors =
+        [
+            new(Guid.NewGuid(), "Boulangerie Saint-Laurent", "organization", "Montréal", "C-100", true),
+            new(Guid.NewGuid(), "Hélène Roy", "individual", "Laval", null, true),
+            new(Guid.NewGuid(), "Marché Jean-Talon", "organization", "Montréal", "C-200", true),
+        ];
+        return Task.FromResult(new DonorListResult(DonorResultStatus.Success, new PagedResult<DonorSummaryDto>(donors, page, 25, 53, 3)));
+    }
+
+    /// <inheritdoc/>
     public Task<DonorResult> CreateDonorAsync(DonorRequest request, CancellationToken cancellationToken = default)
     {
         return Task.FromResult(Saved(Guid.NewGuid(), request, null));
