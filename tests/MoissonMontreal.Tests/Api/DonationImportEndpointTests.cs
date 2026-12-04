@@ -132,7 +132,7 @@ public class DonationImportEndpointTests(PermissionsApiFactory factory) : IClass
     public async Task Import_RejectsTheInvalidRows_WithTheirRowNumberAndReason_AndImportsTheOthers()
     {
         var scenario = await SeedAsync(("Citron lime", 12.50m), ("Brocoli", 14.00m), ("Kiwi", 5.00m), ("Ancien", 4.00m));
-        await SetUnitAsync(scenario.CatalogItemIds[1], "KG");
+        await SetUnitAsync(scenario.CatalogItemIds[1], "CA");
         await AddPriceAsync(scenario.CatalogItemIds[2], 5.00m, new DateOnly(2026, 12, 1), replace: true);
         await DeactivateAsync(scenario.CatalogItemIds[3]);
         var unmapped = "UNMAPPED-" + Guid.NewGuid().ToString("N")[..8];
@@ -164,6 +164,22 @@ public class DonationImportEndpointTests(PermissionsApiFactory factory) : IClass
             ],
             errors.Items.Select(e => (e.RowNumber, e.Code)));
         Assert.All(errors.Items, e => Assert.False(string.IsNullOrWhiteSpace(e.Message)));
+    }
+
+    [Fact]
+    public async Task Import_RejectsALineThatIsNotInKg_EvenWhenTheCatalogItemUsesTheSameUnit()
+    {
+        var scenario = await SeedAsync(("Poivron", 18.75m));
+        await SetUnitAsync(scenario.CatalogItemIds[0], "CA");
+
+        var report = await ImportReportAsync(Export(Line(scenario.Code(0), "Poivron", 100, "Bon", unit: "CA")), scenario);
+
+        Assert.Equal(
+            (DonationImportStatus.NothingImported, 0, 1, 0m),
+            (report.Import.Status, report.Import.RowsImported, report.Import.RowsRejected, report.Import.TotalValue));
+        var error = Assert.Single((await GetAsync<PagedResult<DonationImportErrorDto>>($"{Route}/{report.Import.Id}/errors")).Items);
+        Assert.Equal((2, DonationImportErrorCode.UnitMismatch), (error.RowNumber, error.Code));
+        Assert.Equal(0, await DonationCountAsync(scenario.DocumentNumber));
     }
 
     [Fact]
@@ -373,7 +389,7 @@ public class DonationImportEndpointTests(PermissionsApiFactory factory) : IClass
             Name = item.Name,
             Category = "Fruits et légumes",
             BusinessCentralCode = $"{item.Name[..3]}-{suffix}-{Guid.NewGuid():N}"[..30],
-            Unit = "CA",
+            Unit = "KG",
             QualityClassCode = "A",
             Prices = [new Price { UnitPrice = item.Price, EffectiveDate = new DateOnly(2026, 11, 1) }],
         }).ToList();
@@ -483,8 +499,8 @@ public class DonationImportEndpointTests(PermissionsApiFactory factory) : IClass
         return content;
     }
 
-    private static object[] Line(string code, string name, object quantity, string quality) =>
-        ["Article", code, "", name, "CDL", quantity, "CA", quality];
+    private static object[] Line(string code, string name, object quantity, string quality, string unit = "KG") =>
+        ["Article", code, "", name, "CDL", quantity, unit, quality];
 
     private static MemoryStream Export(params object[][] rows)
     {

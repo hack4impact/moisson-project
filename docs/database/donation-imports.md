@@ -46,6 +46,7 @@ This correspondence is still to confirm with Moisson Montréal. It is written in
 | A negative or zero quantity, such as a return | Rejected with `NegativeQuantity`. A return is not a donation |
 | The same item on several lines, such as 8 lines of Poivron | Each line is a separate donation |
 | A cell with an Excel error, such as `#DIV/0!` | Rejected with `ExcelError` |
+| A line that is not in kg, such as `CA` | Rejected with `UnitMismatch`. Prices are per kg (issue #28), and how to turn a case into kg is still open |
 | Total rows | None in the real export. A total row would have an empty or non-article type and be rejected |
 
 ### Uniqueness key of a line
@@ -95,7 +96,7 @@ Valid lines are imported and invalid lines are rejected with their reason. If an
 | UnknownDonor | No donor has the Business Central code entered |
 | UnmappedItem | The item code has no confirmed mapping to a catalog item |
 | InactiveCatalogItem | The item is mapped to a catalog item that is no longer in the price grid |
-| UnitMismatch | The unit of the line differs from the unit of the catalog item's price |
+| UnitMismatch | The line is not in kg, the unit of every price, or its unit differs from the unit of the catalog item |
 | NoPriceOnDate | The catalog item has no price on the donation date |
 
 ### The report and its endpoints
@@ -118,15 +119,15 @@ The import stores the SHA-256 checksum of each file. If the same file is importe
 
 These values were calculated by hand and are checked by `Import_ValuesEachLineAsCheckedByHand_AndFreezesThePriceAndPercentage`. Prices are in effect from 2026-11-01, and the donation date is 2026-11-15.
 
-| Item | Quantity | Price of one unit | Quality | Calculation | Value |
+| Item | Quantity | Price per kg | Quality | Calculation | Value |
 | --- | --- | --- | --- | --- | --- |
-| Citron lime | 48 CA | $12.50 | Bon, A 100 % | 48 × 12.50 × 1 = 600.00 | $600.00 |
-| Poivron | 100 CA | $18.75 | Moyen, B 50 % | 100 × 18.75 × 0.5 = 937.50 | $937.50 |
-| Tomate | 56 CA | $9.99 | Bon, A 100 % | 56 × 9.99 × 1 = 559.44 | $559.44 |
-| Brocoli | 32 CA | $14.333 | Moyen, B 50 % | 32 × 14.333 × 0.5 = 229.328 | $229.33 |
-| Fruits et Légumes variés | 46 CA | $7.1235 | Bon, A 100 % | 46 × 7.1235 × 1 = 327.681 | $327.68 |
-| Pomme | 1 CA | $0.45 | Moyen, B 50 % | 1 × 0.45 × 0.5 = 0.225, halfway rounded up | $0.23 |
-| Laitue | 20 CA | $3.00 | Mauvais, C 0 % | 20 × 3.00 × 0 = 0 | $0.00 |
+| Citron lime | 48 KG | $12.50 | Bon, A 100 % | 48 × 12.50 × 1 = 600.00 | $600.00 |
+| Poivron | 100 KG | $18.75 | Moyen, B 50 % | 100 × 18.75 × 0.5 = 937.50 | $937.50 |
+| Tomate | 56 KG | $9.99 | Bon, A 100 % | 56 × 9.99 × 1 = 559.44 | $559.44 |
+| Brocoli | 32 KG | $14.333 | Moyen, B 50 % | 32 × 14.333 × 0.5 = 229.328 | $229.33 |
+| Fruits et Légumes variés | 46 KG | $7.1235 | Bon, A 100 % | 46 × 7.1235 × 1 = 327.681 | $327.68 |
+| Pomme | 1 KG | $0.45 | Moyen, B 50 % | 1 × 0.45 × 0.5 = 0.225, halfway rounded up | $0.23 |
+| Laitue | 20 KG | $3.00 | Mauvais, C 0 % | 20 × 3.00 × 0 = 0 | $0.00 |
 | Total | | | | | $2,654.18 |
 
 ## Tables
@@ -197,5 +198,6 @@ To confirm with Moisson Montréal:
 
 - That the purchase order lines are the export to use for every donation, and whether it can include the line number (`N° ligne`).
 - The correspondence between `Qualité du test` and the quality classes, and how a class B percentage other than the default is chosen.
+- How to turn a line counted in cases (`CA`) into kg, so it can be valued. Until then it is rejected.
 - Whether a single invalid row should cancel the whole import. For now the valid rows are imported and the others are rejected, which is the usual practice.
 - Whether an unknown donor should be created automatically. For now the lines are rejected and the donor is listed in the report, to avoid duplicate donors.

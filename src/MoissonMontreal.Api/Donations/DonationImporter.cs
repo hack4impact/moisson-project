@@ -18,6 +18,12 @@ namespace MoissonMontreal.Api.Donations;
 public class DonationImporter(MoissonDbContext db, UserLookupService users, BcItemMappingService mappings)
 {
     /// <summary>
+    /// Unit of every price in the grid (issue #28). A line counted in another unit, such as CA (case), cannot be valued
+    /// until we know how to turn it into kg, so it is rejected instead of being valued with a price per kg.
+    /// </summary>
+    public const string PriceUnit = "KG";
+
+    /// <summary>
     /// Turns the valid lines of a Business Central export into donations and records the import with its errors.
     /// Each line is resolved through its confirmed mapping and valued with <see cref="DonationValue"/> at the price in effect
     /// on the donation date; the price and percentage used are copied into the line. A line that is already imported (same
@@ -158,6 +164,11 @@ public class DonationImporter(MoissonDbContext db, UserLookupService users, BcIt
         if (!catalogItem.IsActive)
         {
             return Error(line, DonationImportErrorCode.InactiveCatalogItem, $"The Business Central item {line.ItemCode} is matched to {catalogItem.Name}, which is no longer in the price grid. Review its mapping.");
+        }
+
+        if (!string.Equals(line.Unit.Trim(), PriceUnit, StringComparison.OrdinalIgnoreCase))
+        {
+            return Error(line, DonationImportErrorCode.UnitMismatch, $"The line is in {line.Unit}, but prices are per kg. A line in another unit cannot be valued yet.");
         }
 
         if (!string.Equals(line.Unit.Trim(), catalogItem.Unit.Trim(), StringComparison.OrdinalIgnoreCase))
