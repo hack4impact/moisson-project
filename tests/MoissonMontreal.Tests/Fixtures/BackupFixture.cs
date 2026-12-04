@@ -171,19 +171,23 @@ public sealed class BackupFixture : IAsyncLifetime
     /// <summary>
     /// Writes a file inside the container that runs the scripts, so restore.sh can read it as a local backup. The
     /// folder is created first by the user of the image, so the scripts can also write next to the file.
+    /// The folder is cut at the last '/' instead of using Path.GetDirectoryName, which gives a Windows path with
+    /// backslashes when the tests run on Windows.
     /// </summary>
     public async Task WriteFileAsync(string path, byte[] content)
     {
-        await ShellAsync($"mkdir -p {Path.GetDirectoryName(path)}");
+        await ShellAsync($"mkdir -p {path[..path.LastIndexOf('/')]}");
         await _scripts.CopyAsync(content, path);
     }
 
     /// <summary>
     /// Runs a shell command inside the container that runs the scripts, and fails if it does not succeed.
+    /// Line endings are turned into \n first: on a Windows checkout, a multi-line command written in a test file has
+    /// \r\n line endings, and bash refuses the \r.
     /// </summary>
     public async Task ShellAsync(string command)
     {
-        var result = await _scripts.ExecAsync(["bash", "-c", command]);
+        var result = await _scripts.ExecAsync(["bash", "-c", command.ReplaceLineEndings("\n")]);
         if (result.ExitCode != 0)
         {
             throw new InvalidOperationException($"{command}\n{result.Stdout}{result.Stderr}");
