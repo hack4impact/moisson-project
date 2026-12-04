@@ -101,6 +101,10 @@ export async function getIssue(owner, repo, number) {
   return gh(`/repos/${owner}/${repo}/issues/${number}`)
 }
 
+export async function getPullRequest(owner, repo, number) {
+  return gh(`/repos/${owner}/${repo}/pulls/${number}`)
+}
+
 /** Issues that must close before this one can start (GitHub's native dependencies). */
 export async function nativeBlockedBy(owner, repo, number) {
   const data = await gh(

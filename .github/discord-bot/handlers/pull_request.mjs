@@ -1,5 +1,37 @@
 import { COLORS, clamp, sendDiscord } from '../discord.mjs'
 import { mention } from '../config.mjs'
+import { getPullRequest } from '../github.mjs'
+
+// Reviewers picked when a PR is created each fire their own review_requested event,
+// at the same time as `opened`. Requests made this soon after the PR was created are
+// left to the "opened" message, which names every reviewer in one message.
+const OPENING_WINDOW_MS = 60_000
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+
+/**
+ * The reviewers at the end of the opening window. `gh pr create --reviewer` asks for
+ * them a few seconds after the PR exists, so the `opened` payload can miss them.
+ */
+async function reviewersAfterOpening(pr, repository) {
+  const wait =
+    Date.parse(pr.created_at) + OPENING_WINDOW_MS + 5_000 - Date.now()
+  if (wait > 0) await sleep(wait)
+
+  try {
+    const fresh = await getPullRequest(
+      repository.owner.login,
+      repository.name,
+      pr.number,
+    )
+    if (fresh) return fresh
+  } catch (err) {
+    console.warn(
+      `[notify] could not re-read the reviewers of #${pr.number}: ${err.message}`,
+    )
+  }
+  return pr
+}
 
 function prEmbed(pr, repository, color, extraFields = []) {
   return {
@@ -50,10 +82,16 @@ async function onOpened(payload) {
   }
 
   const author = pr.user?.login
-  const reviewers = (pr.requested_reviewers ?? [])
+  const current =
+    payload.action === 'opened'
+      ? await reviewersAfterOpening(pr, repository)
+      : pr
+  const reviewers = (current.requested_reviewers ?? [])
     .map((r) => r.login)
     .filter(Boolean)
-  const teams = (pr.requested_teams ?? []).map((t) => t.name).filter(Boolean)
+  const teams = (current.requested_teams ?? [])
+    .map((t) => t.name)
+    .filter(Boolean)
   const closes = closesIssues(pr)
 
   const asked = [...reviewers.map(mention), ...teams.map((t) => `**@${t}**`)]
@@ -91,6 +129,17 @@ async function onReviewRequested(payload) {
   const reviewer = payload.requested_reviewer?.login
   const team = payload.requested_team?.name
   const author = pr.user?.login ?? 'someone'
+
+  // A draft gets no "opened" message, so its review requests are still announced.
+  if (
+    !pr.draft &&
+    Date.now() - Date.parse(pr.created_at) < OPENING_WINDOW_MS
+  ) {
+    console.log(
+      `[notify] #${pr.number}: review request made with the opening — the "opened" message names ${reviewer ?? team}`,
+    )
+    return
+  }
 
   await sendDiscord({
     review: true,
