@@ -54,9 +54,6 @@ export function dueState(milestone, now = Date.now()) {
   }
 }
 
-export const isOverdue = (milestone, now = Date.now()) =>
-  dueState(milestone, now).overdue
-
 /**
  * The sprint the team is in right now.
  *

@@ -7,12 +7,6 @@ on:
     - cron: '0 13 * * 3,6'
   # Lets you post a check-in on demand from the Actions tab.
   workflow_dispatch:
-    inputs:
-      mode:
-        description: 'progress (% complete) or overdue (who is late)'
-        type: choice
-        options: [progress, overdue]
-        default: progress
 
 permissions:
   issues: read
@@ -36,6 +30,5 @@ jobs:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           DISCORD_USER_MAP: ${{ secrets.DISCORD_USER_MAP }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          MODE: ${{ inputs.mode || 'progress' }}
           # Set to false to name each teammate instead of firing a real @everyone.
           ALLOW_EVERYONE: 'true'
