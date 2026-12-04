@@ -102,12 +102,17 @@ public partial class MainViewModel : ViewModelBase
     }
 
     /// <summary>
-    /// Shows the donors page with a new API client.
+    /// Shows the donor list with a new API client. A donor opened from the list comes back to the same list,
+    /// with its search and its page.
     /// </summary>
     [RelayCommand]
     private void ShowDonors()
     {
-        CurrentPage = new DonorsViewModel(_createApiClient());
+        DonorListViewModel? list = null;
+        list = new DonorListViewModel(
+            _createApiClient(),
+            donorId => CurrentPage = new DonorsViewModel(_createApiClient(), donorId, () => CurrentPage = list!));
+        CurrentPage = list;
     }
 
     /// <summary>

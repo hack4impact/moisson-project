@@ -1,7 +1,7 @@
 // Donor profiles
 // Paste this file into https://dbdiagram.io to render the diagram.
-// Matches the migration 20261128005314_AddDonorProfile.
-// The donors table was created by 20261105163138_CreateDonorsAndFoodItems; this migration adds the profile columns.
+// Matches the migrations 20261128005314_AddDonorProfile and 20261128222105_AddDonorListSearch.
+// The donors table was created by 20261105163138_CreateDonorsAndFoodItems; these migrations add the profile, the active flag and the search name.
 
 Table donors {
   id uuid [not null, default: `gen_random_uuid()`]
@@ -18,10 +18,13 @@ Table donors {
   business_central_code varchar(50) [null, note: 'Unique code used to match the donor in Business Central, empty if none']
   created_at timestamptz [not null, default: `now()`, note: 'Stored in UTC']
   updated_at timestamptz [null, note: 'Stored in UTC, empty if never changed']
+  is_active boolean [not null, default: true, note: 'False when the donor is deactivated, hidden from the donor list by default']
+  search_name varchar(255) [not null, note: 'Name in lowercase, without accents and with one space between words, used by the search']
 
   indexes {
     id [pk, name: 'pk_donors']
     business_central_code [unique, name: 'ix_donors_business_central_code']
+    search_name [name: 'ix_donors_search_name', note: 'Trigram index (GIN, gin_trgm_ops) used by the search by name']
   }
 
   checks {

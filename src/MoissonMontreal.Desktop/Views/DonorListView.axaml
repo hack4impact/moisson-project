@@ -1,0 +1,71 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:MoissonMontreal.Desktop.ViewModels"
+             xmlns:dto="using:MoissonMontreal.Core.Dtos"
+             xmlns:design="using:MoissonMontreal.Desktop.Design"
+             x:Class="MoissonMontreal.Desktop.Views.DonorListView"
+             x:DataType="vm:DonorListViewModel"
+             x:Name="Root"
+             Design.DataContext="{x:Static design:DesignData.DonorList}">
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.error">
+            <Setter Property="Foreground" Value="Firebrick" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style Selector="TextBlock.header">
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+    </UserControl.Styles>
+
+    <DockPanel Margin="16" MaxWidth="900">
+        <StackPanel DockPanel.Dock="Top" Spacing="8">
+            <TextBlock Text="{Binding Title}" FontSize="20" />
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="New donor" Command="{Binding NewCommand}" Margin="8,0,0,0" />
+                <TextBox Text="{Binding SearchText}" PlaceholderText="Search by name, such as tremblay jean" />
+            </DockPanel>
+            <TextBlock Text="Loading..." IsVisible="{Binding IsLoading}" />
+            <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <TextBlock Classes="error" Text="{Binding ErrorMessage}" VerticalAlignment="Center" />
+                <Button Content="Retry" Command="{Binding LoadCommand}" />
+            </StackPanel>
+            <TextBlock Text="{Binding EmptyMessage}" TextWrapping="Wrap" IsVisible="{Binding EmptyMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <Grid ColumnDefinitions="3*,2*,2*,2*" Margin="8,8,8,0" IsVisible="{Binding HasDonors}">
+                <TextBlock Grid.Column="0" Classes="header" Text="Name" />
+                <TextBlock Grid.Column="1" Classes="header" Text="Type" />
+                <TextBlock Grid.Column="2" Classes="header" Text="City" />
+                <TextBlock Grid.Column="3" Classes="header" Text="Business Central code" />
+            </Grid>
+        </StackPanel>
+
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="8" Margin="0,8,0,0" IsVisible="{Binding HasDonors}">
+            <Button Content="Previous" Command="{Binding PreviousPageCommand}" />
+            <Button Content="Next" Command="{Binding NextPageCommand}" />
+            <TextBlock Text="{Binding PageText}" VerticalAlignment="Center" />
+        </StackPanel>
+
+        <ScrollViewer>
+            <ItemsControl ItemsSource="{Binding Donors}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="dto:DonorSummaryDto">
+                        <Button HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Stretch"
+                                Background="Transparent"
+                                Command="{Binding #Root.((vm:DonorListViewModel)DataContext).OpenCommand}"
+                                CommandParameter="{Binding}"
+                                AutomationProperties.Name="{Binding Name}">
+                            <Grid ColumnDefinitions="3*,2*,2*,2*">
+                                <TextBlock Grid.Column="0" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Grid.Column="1" Text="{Binding Type}" />
+                                <TextBlock Grid.Column="2" Text="{Binding City}" />
+                                <TextBlock Grid.Column="3" Text="{Binding BusinessCentralCode}" />
+                            </Grid>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </DockPanel>
+
+</UserControl>
