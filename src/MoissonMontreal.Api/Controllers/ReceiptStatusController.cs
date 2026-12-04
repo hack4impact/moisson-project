@@ -80,6 +80,10 @@ public class ReceiptStatusController(ReceiptStatusService statuses) : Controller
         {
             return StatusCode(StatusCodes.Status403Forbidden, CreateProblem(StatusCodes.Status403Forbidden, "Cannot approve your own receipt", e.Message));
         }
+        catch (ReceiptDataMissingException e)
+        {
+            return UnprocessableEntity(ReceiptProblems.DataMissing(ProblemDetailsFactory, HttpContext, e));
+        }
     }
 
     private ProblemDetails CreateProblem(int status, string title, string detail) =>

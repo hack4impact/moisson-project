@@ -1,24 +1,29 @@
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using MoissonMontreal.Api.Authorization;
 using MoissonMontreal.Api.Data;
 using MoissonMontreal.Core.Entities;
+using MoissonMontreal.Core.Pricing;
 using MoissonMontreal.Core.Receipts;
 
 namespace MoissonMontreal.Api.Receipts;
 
-public class ReceiptStatusService(MoissonDbContext db, UserLookupService users)
+public class ReceiptStatusService(MoissonDbContext db, UserLookupService users, IOptionsSnapshot<ReceiptIssuer> issuer)
 {
     /// <summary>
     /// Applies an action to a receipt: checks it against <see cref="ReceiptStateMachine"/>, then changes the status and
     /// records who made the change in one transaction. The receipt row is locked before its status and its submitter are
     /// read, so an action on the same receipt at the same time waits, then is checked against the new status and submitter.
-    /// When the receipt is issued, it also takes the next receipt number in that same transaction.
+    /// When the receipt is issued, it checks that everything required on a tax receipt is there, freezes the donor's name and
+    /// address and the description and date of each food item on the receipt, and takes the next receipt number, all in that
+    /// same transaction.
     /// </summary>
     /// <exception cref="ReceiptNotFoundException">The receipt does not exist.</exception>
     /// <exception cref="InvalidReceiptTransitionException">The action is not allowed from the current status.</exception>
     /// <exception cref="InvalidReceiptReasonException">The reason is missing, empty or too long.</exception>
     /// <exception cref="SubmitterCannotApproveException">The employee submitted the receipt and tries to approve it.</exception>
+    /// <exception cref="ReceiptDataMissingException">The receipt is issued but a value required on it is missing.</exception>
     public async Task<AppliedReceiptAction> ApplyAsync(
         Guid receiptId,
         ReceiptAction action,
@@ -26,39 +31,120 @@ public class ReceiptStatusService(MoissonDbContext db, UserLookupService users)
         ClaimsPrincipal employee,
         CancellationToken cancellationToken = default)
     {
-        var user = await users.FindActiveUserAsync(employee, cancellationToken)
-            ?? throw new InvalidOperationException("Only an employee with an active account can change the status of a receipt.");
+        var user = await FindUserAsync(employee, cancellationToken);
 
         await using var dbTransaction = await db.Database.BeginTransactionAsync(cancellationToken);
 
-        var receipt = (await db.Receipts
+        var receipt = await LockReceiptAsync(receiptId, cancellationToken);
+        var applied = await ApplyLockedAsync(receipt, action, reason, user, cancellationToken);
+
+        await dbTransaction.CommitAsync(cancellationToken);
+        return applied;
+    }
+
+    /// <summary>
+    /// Cancels an issued receipt and creates its replacement in one transaction. The cancelled receipt keeps its number and
+    /// stays readable. The replacement starts in Draft with a copy of the food items and their values, refers to the cancelled
+    /// receipt, and goes through approval again before it is issued with a new number.
+    /// </summary>
+    /// <exception cref="ReceiptNotFoundException">The receipt does not exist.</exception>
+    /// <exception cref="ReceiptNotReplaceableException">The receipt is not issued.</exception>
+    /// <exception cref="InvalidReceiptReasonException">The reason is missing, empty or too long.</exception>
+    public async Task<(AppliedReceiptAction Cancellation, Receipt Replacement)> ReplaceAsync(
+        Guid receiptId,
+        string? reason,
+        ClaimsPrincipal employee,
+        CancellationToken cancellationToken = default)
+    {
+        var user = await FindUserAsync(employee, cancellationToken);
+
+        await using var dbTransaction = await db.Database.BeginTransactionAsync(cancellationToken);
+
+        var original = await LockReceiptAsync(receiptId, cancellationToken);
+        if (original.Status != ReceiptStatus.Issued)
+        {
+            throw new ReceiptNotReplaceableException(receiptId, original.Status);
+        }
+
+        var lines = await db.ReceiptItems.AsNoTracking().Where(i => i.ReceiptId == receiptId).ToListAsync(cancellationToken);
+        var cancellation = await ApplyLockedAsync(original, ReceiptAction.Cancel, reason, user, cancellationToken);
+
+        var replacement = new Receipt
+        {
+            DonorId = original.DonorId,
+            TotalAmount = original.TotalAmount,
+            AdvantageAmount = original.AdvantageAmount,
+            ReplacesReceiptId = original.Id,
+            Items = [.. lines.Select(line => new ReceiptItem
+            {
+                FoodItemId = line.FoodItemId,
+                DonorId = line.DonorId,
+                Quantity = line.Quantity,
+                Unit = line.Unit,
+                UnitPrice = line.UnitPrice,
+                QualityPercent = line.QualityPercent,
+            })],
+        };
+        db.Receipts.Add(replacement);
+        await db.SaveChangesAsync(cancellationToken);
+        await dbTransaction.CommitAsync(cancellationToken);
+
+        return (cancellation, replacement);
+    }
+
+    private async Task<User> FindUserAsync(ClaimsPrincipal employee, CancellationToken cancellationToken) =>
+        await users.FindActiveUserAsync(employee, cancellationToken)
+        ?? throw new InvalidOperationException("Only an employee with an active account can change the status of a receipt.");
+
+    private async Task<Receipt> LockReceiptAsync(Guid receiptId, CancellationToken cancellationToken) =>
+        (await db.Receipts
             .FromSql($"SELECT * FROM receipts WHERE id = {receiptId} FOR UPDATE")
             .AsNoTracking()
             .ToListAsync(cancellationToken))
             .SingleOrDefault()
             ?? throw new ReceiptNotFoundException(receiptId);
 
+    /// <summary>
+    /// Applies an action to a receipt already locked by the current transaction. The caller commits.
+    /// </summary>
+    private async Task<AppliedReceiptAction> ApplyLockedAsync(
+        Receipt receipt,
+        ReceiptAction action,
+        string? reason,
+        User user,
+        CancellationToken cancellationToken)
+    {
         var transition = ReceiptStateMachine.GetTransition(receipt.Status, action);
         var savedReason = ReadReason(transition, reason);
 
-        if (transition.ForbiddenToSubmitter && await FindSubmitterIdAsync(receiptId, cancellationToken) == user.Id)
+        if (transition.ForbiddenToSubmitter && await FindSubmitterIdAsync(receipt.Id, cancellationToken) == user.Id)
         {
-            throw new SubmitterCannotApproveException(receiptId, action);
+            throw new SubmitterCannotApproveException(receipt.Id, action);
         }
 
-        var newNumber = transition.To == ReceiptStatus.Issued
+        var frozen = transition.To == ReceiptStatus.Issued
+            ? await FreezeIssueDetailsAsync(receipt, cancellationToken)
+            : null;
+
+        var newNumber = frozen is not null
             ? ReceiptNumber.Format(await TakeNextReceiptSequenceAsync(cancellationToken))
             : null;
 
         await db.Receipts
-            .Where(r => r.Id == receiptId)
+            .Where(r => r.Id == receipt.Id)
             .ExecuteUpdateAsync(
                 setters =>
                 {
                     setters.SetProperty(r => r.Status, transition.To);
-                    if (newNumber is not null)
+                    if (newNumber is not null && frozen is not null)
                     {
                         setters.SetProperty(r => r.ReceiptNumber, newNumber);
+                        setters.SetProperty(r => r.IssuedAt, DateTimeOffset.UtcNow);
+                        setters.SetProperty(r => r.DonorName, frozen.Name);
+                        setters.SetProperty(r => r.DonorAddress, frozen.Address);
+                        setters.SetProperty(r => r.DonorCity, frozen.City);
+                        setters.SetProperty(r => r.DonorProvince, frozen.Province);
+                        setters.SetProperty(r => r.DonorPostalCode, frozen.PostalCode);
                     }
                 },
                 cancellationToken);
@@ -66,13 +152,13 @@ public class ReceiptStatusService(MoissonDbContext db, UserLookupService users)
         if (transition.To == ReceiptStatus.Cancelled)
         {
             await db.ReceiptItems
-                .Where(i => i.ReceiptId == receiptId)
+                .Where(i => i.ReceiptId == receipt.Id)
                 .ExecuteUpdateAsync(i => i.SetProperty(x => x.ReceiptCancelled, true), cancellationToken);
         }
 
         var change = new ReceiptStatusChange
         {
-            ReceiptId = receiptId,
+            ReceiptId = receipt.Id,
             FromStatus = transition.From,
             ToStatus = transition.To,
             ChangedBy = user,
@@ -80,9 +166,84 @@ public class ReceiptStatusService(MoissonDbContext db, UserLookupService users)
         };
         db.ReceiptStatusChanges.Add(change);
         await db.SaveChangesAsync(cancellationToken);
-        await dbTransaction.CommitAsync(cancellationToken);
 
         return new AppliedReceiptAction(change, newNumber ?? receipt.ReceiptNumber);
+    }
+
+    /// <summary>
+    /// Checks that the receipt has everything a tax receipt needs, then copies the description and donation date of each food
+    /// item onto its line. Returns the donor's name and address to freeze on the receipt. The lines are written before the
+    /// receipt gets its number, because the database refuses any change to the lines of a numbered receipt.
+    /// </summary>
+    /// <exception cref="ReceiptDataMissingException">A value required on the receipt is missing.</exception>
+    private async Task<ReceiptDonor> FreezeIssueDetailsAsync(Receipt receipt, CancellationToken cancellationToken)
+    {
+        var donor = await db.Donors
+            .AsNoTracking()
+            .Where(d => d.Id == receipt.DonorId)
+            .Select(d => new ReceiptDonor(d.Name, d.Address, d.City, d.Province, d.PostalCode))
+            .SingleAsync(cancellationToken);
+        donor = new ReceiptDonor(donor.Name?.Trim(), donor.Address?.Trim(), donor.City?.Trim(), donor.Province?.Trim(), donor.PostalCode?.Trim());
+
+        var lines = (await db.ReceiptItems
+            .AsNoTracking()
+            .Where(i => i.ReceiptId == receipt.Id && !i.ReceiptCancelled)
+            .Select(i => new { i.FoodItem.Name, i.FoodItem.DonationDate, i.Quantity, i.Unit, i.UnitPrice, i.QualityPercent })
+            .ToListAsync(cancellationToken))
+            .Select(i => new ReceiptDocumentLine(
+                i.Name,
+                i.DonationDate,
+                i.Quantity,
+                i.Unit,
+                i.UnitPrice,
+                i.QualityPercent,
+                DonationValue.CalculateLine(i.Quantity, i.UnitPrice, i.QualityPercent)))
+            .ToList();
+
+        var problems = ReceiptIssueCheck.FindProblems(issuer.Value, donor, lines, receipt.TotalAmount, receipt.AdvantageAmount);
+        if (problems.Count > 0)
+        {
+            throw new ReceiptDataMissingException(receipt.Id, problems);
+        }
+
+        EnsurePrintable(receipt, donor, lines);
+
+        await db.Database.ExecuteSqlAsync(
+            $"""
+            UPDATE receipt_items AS i
+            SET description = f.name, donation_date = f.donation_date
+            FROM food_items AS f
+            WHERE f.id = i.food_item_id AND i.receipt_id = {receipt.Id}
+            """,
+            cancellationToken);
+
+        return donor;
+    }
+
+    /// <summary>
+    /// Draws the receipt once before it is issued, so a receipt that cannot be printed, for example because the donor's name
+    /// has an emoji, is refused now instead of being frozen and never printable.
+    /// </summary>
+    /// <exception cref="ReceiptDataMissingException">A text of the receipt cannot be printed.</exception>
+    private void EnsurePrintable(Receipt receipt, ReceiptDonor donor, List<ReceiptDocumentLine> lines)
+    {
+        try
+        {
+            ReceiptPdfRenderer.Render(new ReceiptDocument(
+                ReceiptDocumentKind.Official,
+                issuer.Value,
+                ReceiptNumber.Format(1),
+                ReceiptDocumentService.ToMontrealDate(DateTimeOffset.UtcNow),
+                donor,
+                lines,
+                receipt.TotalAmount,
+                receipt.AdvantageAmount,
+                null));
+        }
+        catch (ReceiptTextNotPrintableException e)
+        {
+            throw new ReceiptDataMissingException(receipt.Id, [e.Message]);
+        }
     }
 
     private static string? ReadReason(ReceiptTransition transition, string? reason)

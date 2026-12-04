@@ -381,7 +381,7 @@ public class ReceiptStatusEndpointTests(PermissionsApiFactory factory) : IClassF
     private async Task<(Guid ReceiptId, Guid DonorId, Guid FoodItemId)> CreateReceiptWithAFoodItemAsync()
     {
         await using var context = factory.CreateDbContext();
-        var donor = new Donor { Name = "Boulangerie Saint-Laurent" };
+        var donor = TestDonors.Complete();
         var bread = new FoodItem
         {
             Donor = donor,
@@ -408,14 +408,7 @@ public class ReceiptStatusEndpointTests(PermissionsApiFactory factory) : IClassF
         QualityPercent = 75m,
     };
 
-    private async Task<Guid> CreateReceiptAsync()
-    {
-        await using var context = factory.CreateDbContext();
-        var receipt = new Receipt { Donor = new Donor { Name = "Boulangerie Saint-Laurent" }, TotalAmount = 44.97m };
-        context.Receipts.Add(receipt);
-        await context.SaveChangesAsync();
-        return receipt.Id;
-    }
+    private async Task<Guid> CreateReceiptAsync() => (await CreateReceiptWithAFoodItemAsync()).ReceiptId;
 
     private async Task<ReceiptStatus> StatusOfAsync(Guid receiptId)
     {

@@ -99,6 +99,10 @@ Each action has its own endpoint:
 | The receipt does not exist | 404 |
 | The employee is not signed in | 401 |
 
+Issuing a receipt also checks that everything a tax receipt needs is there: the settings of the organization, the full name and address of the donor, at least one food item, and a total that matches its lines. If something is missing, the API answers 422 with one message per problem in `problems`, such as "The donor profile is incomplete: the postal code is missing.", and the receipt stays Approved without a number. When the receipt is issued, the name and address of the donor and the description and date of each food item are frozen on it. See [the tax receipt PDF](../receipts/tax-receipt-pdf.md).
+
+To correct an issued receipt, call `POST /api/receipts/{id}/replace` with `{ "reason": "..." }`. It cancels the receipt and creates its replacement in Draft in one transaction. The replacement goes through approval again and gets a new number when it is issued.
+
 ## For developers
 
 | Piece | Location | Role |
