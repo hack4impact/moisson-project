@@ -40,6 +40,8 @@ public class ReceiptItemConfiguration : IEntityTypeConfiguration<ReceiptItem>
 
         builder.Property(i => i.QualityPercent).HasPrecision(5, 2);
 
+        builder.Property(i => i.Description).HasMaxLength(255);
+
         builder.HasOne(i => i.Receipt)
             .WithMany(r => r.Items)
             .HasForeignKey(i => new { i.ReceiptId, i.DonorId })

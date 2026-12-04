@@ -10,6 +10,7 @@ using MoissonMontreal.Api.Catalog;
 using MoissonMontreal.Api.Pricing;
 using MoissonMontreal.Api.Receipts;
 using MoissonMontreal.Core.Authorization;
+using MoissonMontreal.Core.Receipts;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -53,6 +54,8 @@ builder.Services.AddScoped<AccountService>();
 builder.Services.AddScoped<DonationValueService>();
 builder.Services.AddScoped<ReceiptStatusService>();
 builder.Services.AddScoped<DonationImporter>();
+builder.Services.AddScoped<ReceiptDocumentService>();
+builder.Services.Configure<ReceiptIssuer>(builder.Configuration.GetSection(ReceiptIssuer.SectionName));
 
 builder.Services.AddControllers();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
