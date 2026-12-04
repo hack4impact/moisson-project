@@ -199,6 +199,166 @@ namespace MoissonMontreal.Api.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("MoissonMontreal.Core.Entities.DonationImport", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<string>("DocumentNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("document_number");
+
+                    b.Property<DateOnly>("DonationDate")
+                        .HasColumnType("date")
+                        .HasColumnName("donation_date");
+
+                    b.Property<string>("DonorCode")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("donor_code");
+
+                    b.Property<Guid?>("DonorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("donor_id");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("file_name");
+
+                    b.Property<string>("FileSha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character(64)")
+                        .HasColumnName("file_sha256")
+                        .IsFixedLength();
+
+                    b.Property<DateTimeOffset>("ImportedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("imported_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<int>("ImportedByUserId")
+                        .HasColumnType("integer")
+                        .HasColumnName("imported_by_user_id");
+
+                    b.Property<int>("RowsAlreadyImported")
+                        .HasColumnType("integer")
+                        .HasColumnName("rows_already_imported");
+
+                    b.Property<int>("RowsImported")
+                        .HasColumnType("integer")
+                        .HasColumnName("rows_imported");
+
+                    b.Property<int>("RowsRead")
+                        .HasColumnType("integer")
+                        .HasColumnName("rows_read");
+
+                    b.Property<int>("RowsRejected")
+                        .HasColumnType("integer")
+                        .HasColumnName("rows_rejected");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("status");
+
+                    b.Property<decimal>("TotalValue")
+                        .HasPrecision(14, 2)
+                        .HasColumnType("numeric(14,2)")
+                        .HasColumnName("total_value");
+
+                    b.HasKey("Id")
+                        .HasName("pk_donation_imports");
+
+                    b.HasIndex("DonorId")
+                        .HasDatabaseName("ix_donation_imports_donor_id");
+
+                    b.HasIndex("FileSha256")
+                        .HasDatabaseName("ix_donation_imports_file_sha256");
+
+                    b.HasIndex("ImportedAt")
+                        .HasDatabaseName("ix_donation_imports_imported_at");
+
+                    b.HasIndex("ImportedByUserId")
+                        .HasDatabaseName("ix_donation_imports_imported_by_user_id");
+
+                    b.ToTable("donation_imports", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_donation_imports_counts_add_up", "rows_imported >= 0 AND rows_rejected >= 0 AND rows_already_imported >= 0 AND rows_read = rows_imported + rows_rejected + rows_already_imported");
+
+                            t.HasCheckConstraint("ck_donation_imports_document_number_not_empty", "length(document_number) > 0");
+
+                            t.HasCheckConstraint("ck_donation_imports_donor_code_not_empty", "length(donor_code) > 0");
+
+                            t.HasCheckConstraint("ck_donation_imports_file_name_not_empty", "length(file_name) > 0");
+
+                            t.HasCheckConstraint("ck_donation_imports_file_sha256_format", "file_sha256 ~ '^[0-9a-f]{64}$'");
+
+                            t.HasCheckConstraint("ck_donation_imports_status_valid", "status IN ('Imported', 'ImportedWithErrors', 'NothingImported')");
+
+                            t.HasCheckConstraint("ck_donation_imports_total_value_not_negative", "total_value >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("MoissonMontreal.Core.Entities.DonationImportError", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<string>("BusinessCentralCode")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("business_central_code");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("code");
+
+                    b.Property<Guid>("DonationImportId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("donation_import_id");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("message");
+
+                    b.Property<int>("RowNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("row_number");
+
+                    b.HasKey("Id")
+                        .HasName("pk_donation_import_errors");
+
+                    b.HasIndex("DonationImportId", "RowNumber")
+                        .HasDatabaseName("ix_donation_import_errors_donation_import_id_row_number");
+
+                    b.ToTable("donation_import_errors", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_donation_import_errors_code_valid", "code IN ('ExcelError', 'NotAnItemLine', 'MissingItemCode', 'MissingQuantity', 'InvalidQuantity', 'NegativeQuantity', 'MissingUnit', 'MissingQuality', 'UnknownQuality', 'UnknownDonor', 'UnmappedItem', 'InactiveCatalogItem', 'UnitMismatch', 'NoPriceOnDate')");
+
+                            t.HasCheckConstraint("ck_donation_import_errors_message_not_empty", "length(message) > 0");
+
+                            t.HasCheckConstraint("ck_donation_import_errors_row_number_positive", "row_number >= 1");
+                        });
+                });
+
             modelBuilder.Entity("MoissonMontreal.Core.Entities.Donor", b =>
                 {
                     b.Property<Guid>("Id")
@@ -315,6 +475,11 @@ namespace MoissonMontreal.Api.Data.Migrations
                         .HasColumnName("id")
                         .HasDefaultValueSql("gen_random_uuid()");
 
+                    b.Property<string>("BusinessCentralCode")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("business_central_code");
+
                     b.Property<Guid?>("CatalogItemId")
                         .HasColumnType("uuid")
                         .HasColumnName("catalog_item_id");
@@ -329,6 +494,10 @@ namespace MoissonMontreal.Api.Data.Migrations
                         .HasColumnType("date")
                         .HasColumnName("donation_date");
 
+                    b.Property<Guid?>("DonationImportId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("donation_import_id");
+
                     b.Property<Guid>("DonorId")
                         .HasColumnType("uuid")
                         .HasColumnName("donor_id");
@@ -339,22 +508,46 @@ namespace MoissonMontreal.Api.Data.Migrations
                         .HasColumnType("character varying(255)")
                         .HasColumnName("name");
 
+                    b.Property<DateOnly?>("PriceEffectiveDate")
+                        .HasColumnType("date")
+                        .HasColumnName("price_effective_date");
+
                     b.Property<string>("Quality")
                         .IsRequired()
                         .HasMaxLength(1)
                         .HasColumnType("character varying(1)")
                         .HasColumnName("quality");
 
+                    b.Property<decimal?>("QualityPercent")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)")
+                        .HasColumnName("quality_percent");
+
                     b.Property<decimal>("Quantity")
                         .HasPrecision(12, 2)
                         .HasColumnType("numeric(12,2)")
                         .HasColumnName("quantity");
+
+                    b.Property<string>("SourceKey")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("source_key");
 
                     b.Property<string>("Unit")
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")
                         .HasColumnName("unit");
+
+                    b.Property<decimal?>("UnitPrice")
+                        .HasPrecision(12, 4)
+                        .HasColumnType("numeric(12,4)")
+                        .HasColumnName("unit_price");
+
+                    b.Property<decimal?>("Value")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasColumnName("value");
 
                     b.HasKey("Id")
                         .HasName("pk_food_items");
@@ -365,19 +558,36 @@ namespace MoissonMontreal.Api.Data.Migrations
                     b.HasIndex("CatalogItemId")
                         .HasDatabaseName("ix_food_items_catalog_item_id");
 
+                    b.HasIndex("DonationImportId")
+                        .HasDatabaseName("ix_food_items_donation_import_id");
+
                     b.HasIndex("DonorId")
                         .HasDatabaseName("ix_food_items_donor_id");
 
                     b.HasIndex("Quality")
                         .HasDatabaseName("ix_food_items_quality");
 
+                    b.HasIndex("SourceKey")
+                        .IsUnique()
+                        .HasDatabaseName("ix_food_items_source_key");
+
                     b.ToTable("food_items", null, t =>
                         {
+                            t.HasCheckConstraint("ck_food_items_frozen_value_complete", "(unit_price IS NULL) = (price_effective_date IS NULL) AND (unit_price IS NULL) = (quality_percent IS NULL) AND (unit_price IS NULL) = (value IS NULL)");
+
+                            t.HasCheckConstraint("ck_food_items_imported_has_source_key", "(donation_import_id IS NULL) = (source_key IS NULL)");
+
                             t.HasCheckConstraint("ck_food_items_name_not_empty", "length(name) > 0");
+
+                            t.HasCheckConstraint("ck_food_items_quality_percent_range", "quality_percent BETWEEN 0 AND 100");
 
                             t.HasCheckConstraint("ck_food_items_quantity_positive", "quantity > 0");
 
                             t.HasCheckConstraint("ck_food_items_unit_not_empty", "length(unit) > 0");
+
+                            t.HasCheckConstraint("ck_food_items_unit_price_positive", "unit_price > 0");
+
+                            t.HasCheckConstraint("ck_food_items_value_not_negative", "value >= 0");
                         });
                 });
 
@@ -960,6 +1170,38 @@ namespace MoissonMontreal.Api.Data.Migrations
                     b.Navigation("QualityClass");
                 });
 
+            modelBuilder.Entity("MoissonMontreal.Core.Entities.DonationImport", b =>
+                {
+                    b.HasOne("MoissonMontreal.Core.Entities.Donor", "Donor")
+                        .WithMany()
+                        .HasForeignKey("DonorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_donation_imports_donors_donor_id");
+
+                    b.HasOne("MoissonMontreal.Core.Entities.User", "ImportedBy")
+                        .WithMany()
+                        .HasForeignKey("ImportedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_donation_imports_users_imported_by_user_id");
+
+                    b.Navigation("Donor");
+
+                    b.Navigation("ImportedBy");
+                });
+
+            modelBuilder.Entity("MoissonMontreal.Core.Entities.DonationImportError", b =>
+                {
+                    b.HasOne("MoissonMontreal.Core.Entities.DonationImport", "DonationImport")
+                        .WithMany("Errors")
+                        .HasForeignKey("DonationImportId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_donation_import_errors_donation_imports_donation_import_id");
+
+                    b.Navigation("DonationImport");
+                });
+
             modelBuilder.Entity("MoissonMontreal.Core.Entities.FoodItem", b =>
                 {
                     b.HasOne("MoissonMontreal.Core.Entities.CatalogItem", "CatalogItem")
@@ -967,6 +1209,12 @@ namespace MoissonMontreal.Api.Data.Migrations
                         .HasForeignKey("CatalogItemId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_food_items_catalog_items_catalog_item_id");
+
+                    b.HasOne("MoissonMontreal.Core.Entities.DonationImport", "DonationImport")
+                        .WithMany("FoodItems")
+                        .HasForeignKey("DonationImportId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_food_items_donation_imports_donation_import_id");
 
                     b.HasOne("MoissonMontreal.Core.Entities.Donor", "Donor")
                         .WithMany("FoodItems")
@@ -983,6 +1231,8 @@ namespace MoissonMontreal.Api.Data.Migrations
                         .HasConstraintName("fk_food_items_quality_classes_quality");
 
                     b.Navigation("CatalogItem");
+
+                    b.Navigation("DonationImport");
 
                     b.Navigation("Donor");
 
@@ -1105,6 +1355,13 @@ namespace MoissonMontreal.Api.Data.Migrations
             modelBuilder.Entity("MoissonMontreal.Core.Entities.CatalogItem", b =>
                 {
                     b.Navigation("Prices");
+                });
+
+            modelBuilder.Entity("MoissonMontreal.Core.Entities.DonationImport", b =>
+                {
+                    b.Navigation("Errors");
+
+                    b.Navigation("FoodItems");
                 });
 
             modelBuilder.Entity("MoissonMontreal.Core.Entities.Donor", b =>

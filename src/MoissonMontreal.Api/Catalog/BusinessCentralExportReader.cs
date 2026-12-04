@@ -58,14 +58,14 @@ public static class BusinessCentralExportReader
     /// <exception cref="BusinessCentralExportException">The file is not an Excel file, has no Articles sheet, or misses a required column.</exception>
     public static BusinessCentralExport Read(Stream file)
     {
-        using var workbook = OpenWorkbook(file);
-
-        if (!workbook.TryGetWorksheet(SheetName, out var sheet))
-        {
-            throw new BusinessCentralExportException($"The file does not have a sheet named {SheetName}.");
-        }
-
-        var columns = FindColumns(sheet.Row(1));
+        using var workbook = BusinessCentralWorkbook.Open(file);
+        var sheet = BusinessCentralWorkbook.Sheet(workbook, SheetName);
+        var positions = BusinessCentralWorkbook.FindColumns(sheet, [TypeHeader, CodeHeader, NameHeader, UnitHeader]);
+        var columns = new ExportColumns(
+            Type: positions[TypeHeader],
+            Code: positions[CodeHeader],
+            Name: positions[NameHeader],
+            Unit: positions[UnitHeader]);
         var rows = new List<CatalogImportRow>();
         var errors = new List<CatalogImportError>();
         var lastRow = sheet.LastRowUsed()?.RowNumber() ?? 1;
@@ -81,7 +81,7 @@ public static class BusinessCentralExportReader
             var excelErrors = FindExcelErrors(line, columns);
             if (excelErrors.Count > 0)
             {
-                var shownCode = SavedValue(line.Cell(columns.Code)).IsError ? string.Empty : code;
+                var shownCode = BusinessCentralWorkbook.SavedValue(line.Cell(columns.Code)).IsError ? string.Empty : code;
                 errors.Add(new CatalogImportError(rowNumber, shownCode, string.Join(" ", excelErrors)));
                 continue;
             }
@@ -106,74 +106,7 @@ public static class BusinessCentralExportReader
         return new BusinessCentralExport(rows, errors);
     }
 
-    /// <summary>
-    /// Opens the stream as an Excel workbook.
-    /// </summary>
-    /// <param name="file">Content of the file.</param>
-    /// <returns>The opened workbook. The caller disposes it.</returns>
-    /// <exception cref="BusinessCentralExportException">The file is not a valid .xlsx file.</exception>
-    private static XLWorkbook OpenWorkbook(Stream file)
-    {
-        try
-        {
-            return new XLWorkbook(file);
-        }
-        // ClosedXML throws several exception types for a damaged or non-Excel file, so they are all turned into one clear message.
-        catch (Exception exception) when (exception is not OperationCanceledException)
-        {
-            throw new BusinessCentralExportException("The file is not a valid Excel (.xlsx) file.", exception);
-        }
-    }
-
-    /// <summary>
-    /// Finds the position of each required column in the header row.
-    /// </summary>
-    /// <param name="header">First row of the sheet.</param>
-    /// <returns>The column number of each required column.</returns>
-    /// <exception cref="BusinessCentralExportException">One or more required columns are missing.</exception>
-    private static ExportColumns FindColumns(IXLRow header)
-    {
-        var positions = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-        foreach (var cell in header.CellsUsed())
-        {
-            positions.TryAdd(NormalizeHeader(ReadText(cell)), cell.Address.ColumnNumber);
-        }
-
-        string[] required = [TypeHeader, CodeHeader, NameHeader, UnitHeader];
-        var missing = required.Where(name => !positions.ContainsKey(NormalizeHeader(name))).ToList();
-        if (missing.Count > 0)
-        {
-            throw new BusinessCentralExportException($"The {SheetName} sheet is missing these columns: {string.Join(", ", missing)}.");
-        }
-
-        return new ExportColumns(
-            Type: positions[NormalizeHeader(TypeHeader)],
-            Code: positions[NormalizeHeader(CodeHeader)],
-            Name: positions[NormalizeHeader(NameHeader)],
-            Unit: positions[NormalizeHeader(UnitHeader)]);
-    }
-
-    /// <summary>
-    /// Makes two spellings of the same header equal. Business Central writes some headers with a curly apostrophe (’) and others with a straight one (').
-    /// </summary>
-    /// <param name="header">Header as written in the file.</param>
-    /// <returns>The header without surrounding spaces and with straight apostrophes.</returns>
-    private static string NormalizeHeader(string header) => header.Replace('’', '\'').Trim();
-
-    /// <summary>
-    /// Reads a cell as text. For a formula cell, the value saved in the file is read and the formula is never calculated.
-    /// </summary>
-    /// <param name="cell">Cell to read.</param>
-    /// <returns>The text of the cell without surrounding spaces, or an empty string for an empty cell.</returns>
-    private static string ReadText(IXLCell cell) =>
-        SavedValue(cell).ToString(CultureInfo.InvariantCulture).Trim();
-
-    /// <summary>
-    /// Returns the value saved in a cell. For a formula cell, it is the result Excel saved with the file, and the formula is never calculated.
-    /// </summary>
-    /// <param name="cell">Cell to read.</param>
-    /// <returns>The saved value, which can be text, a number, a date, empty or an Excel error.</returns>
-    private static XLCellValue SavedValue(IXLCell cell) => cell.HasFormula ? cell.CachedValue : cell.Value;
+    private static string ReadText(IXLCell cell) => BusinessCentralWorkbook.ReadText(cell);
 
     /// <summary>
     /// Lists the required cells of a line that contain an Excel error, such as #REF! or #N/A, so the line is reported instead of
@@ -193,19 +126,11 @@ public static class BusinessCentralExportReader
         ];
 
         return requiredCells
-            .Select(cell => (cell.Header, Value: SavedValue(line.Cell(cell.Column))))
-            .Where(cell => cell.Value.IsError)
-            .Select(cell => $"The {cell.Header} cell contains the Excel error {cell.Value.ToString(CultureInfo.InvariantCulture)}.")
+            .Select(cell => BusinessCentralWorkbook.ExcelError(line.Cell(cell.Column), cell.Header))
+            .OfType<string>()
             .ToList();
     }
 
-    /// <summary>
-    /// Column number of each required column in the sheet.
-    /// </summary>
-    /// <param name="Type">Column of the line type.</param>
-    /// <param name="Code">Column of the Business Central code.</param>
-    /// <param name="Name">Column of the item name.</param>
-    /// <param name="Unit">Column of the unit.</param>
     private readonly record struct ExportColumns(int Type, int Code, int Name, int Unit);
 }
 

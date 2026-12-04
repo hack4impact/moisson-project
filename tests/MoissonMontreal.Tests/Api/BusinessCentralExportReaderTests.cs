@@ -1,9 +1,8 @@
-using System.IO.Compression;
-
 using ClosedXML.Excel;
 
 using MoissonMontreal.Api.Catalog;
 using MoissonMontreal.Core.Dtos;
+using MoissonMontreal.Tests.Fixtures;
 
 namespace MoissonMontreal.Tests.Api;
 
@@ -116,7 +115,7 @@ public class BusinessCentralExportReaderTests
         using var saved = Save(workbook);
 
         // The saved value differs from what the formula gives, so reading "Citron lime" would mean the formula was calculated.
-        using var file = WithSavedFormulaValue(saved, "D2", "Nom enregistré");
+        using var file = ExcelTestFiles.WithSavedFormulaValue(saved, "D2", "Nom enregistré");
 
         var row = Assert.Single(BusinessCentralExportReader.Read(file).Rows);
 
@@ -162,7 +161,7 @@ public class BusinessCentralExportReaderTests
         sheet.Cell(2, 4).FormulaA1 = "VLOOKUP(B2, Articles!A:B, 2, FALSE)";
         sheet.Cell(2, 7).Value = "CA";
         using var saved = Save(workbook);
-        using var file = WithSavedFormulaValue(saved, "D2", "#N/A", valueType: "e");
+        using var file = ExcelTestFiles.WithSavedFormulaValue(saved, "D2", "#N/A", valueType: "e");
 
         var export = BusinessCentralExportReader.Read(file);
 
@@ -251,36 +250,5 @@ public class BusinessCentralExportReaderTests
         workbook.SaveAs(stream);
         stream.Position = 0;
         return stream;
-    }
-
-    // ClosedXML saves a formula without its result, so the result Excel would have saved is written into the sheet XML by hand.
-    private static MemoryStream WithSavedFormulaValue(MemoryStream workbook, string cell, string savedValue, string valueType = "str")
-    {
-        var copy = new MemoryStream();
-        workbook.CopyTo(copy);
-
-        using (var zip = new ZipArchive(copy, ZipArchiveMode.Update, leaveOpen: true))
-        {
-            var entry = zip.GetEntry("xl/worksheets/sheet1.xml")!;
-            string xml;
-            using (var reader = new StreamReader(entry.Open()))
-            {
-                xml = reader.ReadToEnd();
-            }
-
-            var cellStart = $"<x:c r=\"{cell}\" s=\"0\">";
-            Assert.Contains(cellStart, xml);
-            var cellIndex = xml.IndexOf(cellStart, StringComparison.Ordinal);
-            var formulaEnd = xml.IndexOf("</x:f>", cellIndex, StringComparison.Ordinal) + "</x:f>".Length;
-            xml = xml[..formulaEnd] + $"<x:v>{savedValue}</x:v>" + xml[formulaEnd..];
-            xml = xml.Replace(cellStart, $"<x:c r=\"{cell}\" s=\"0\" t=\"{valueType}\">");
-
-            entry.Delete();
-            using var writer = new StreamWriter(zip.CreateEntry("xl/worksheets/sheet1.xml").Open());
-            writer.Write(xml);
-        }
-
-        copy.Position = 0;
-        return copy;
     }
 }
