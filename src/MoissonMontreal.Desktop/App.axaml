@@ -8,7 +8,21 @@
         <local:ViewLocator />
     </Application.DataTemplates>
 
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceInclude Source="avares://MoissonMontreal.Desktop/Styles/Tokens.axaml" />
+                <ResourceInclude Source="avares://MoissonMontreal.Desktop/Styles/FluentOverrides.axaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Application.Resources>
+
     <Application.Styles>
-        <FluentTheme />
+        <FluentTheme>
+            <FluentTheme.Palettes>
+                <ColorPaletteResources x:Key="Light" Accent="{StaticResource Color.Primary}" />
+            </FluentTheme.Palettes>
+        </FluentTheme>
+        <StyleInclude Source="avares://MoissonMontreal.Desktop/Styles/Components.axaml" />
     </Application.Styles>
 </Application>

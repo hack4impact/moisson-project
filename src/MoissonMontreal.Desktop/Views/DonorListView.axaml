@@ -2,70 +2,77 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:MoissonMontreal.Desktop.ViewModels"
              xmlns:dto="using:MoissonMontreal.Core.Dtos"
+             xmlns:ui="using:MoissonMontreal.Desktop.Controls"
              xmlns:design="using:MoissonMontreal.Desktop.Design"
              x:Class="MoissonMontreal.Desktop.Views.DonorListView"
              x:DataType="vm:DonorListViewModel"
              x:Name="Root"
              Design.DataContext="{x:Static design:DesignData.DonorList}">
 
-    <UserControl.Styles>
-        <Style Selector="TextBlock.error">
-            <Setter Property="Foreground" Value="Firebrick" />
-            <Setter Property="TextWrapping" Value="Wrap" />
-        </Style>
-        <Style Selector="TextBlock.header">
-            <Setter Property="FontWeight" Value="SemiBold" />
-        </Style>
-    </UserControl.Styles>
-
-    <DockPanel Margin="16" MaxWidth="900">
-        <StackPanel DockPanel.Dock="Top" Spacing="8">
-            <TextBlock Text="{Binding Title}" FontSize="20" />
+    <DockPanel Margin="{StaticResource Padding.Page}" MaxWidth="960">
+        <StackPanel DockPanel.Dock="Top" Spacing="{StaticResource Space.L}" Margin="0,0,0,16">
             <DockPanel>
-                <Button DockPanel.Dock="Right" Content="New donor" Command="{Binding NewCommand}" Margin="8,0,0,0" />
-                <TextBox Text="{Binding SearchText}" PlaceholderText="Search by name, such as tremblay jean" />
+                <Button DockPanel.Dock="Right" Classes="primary" Content="New donor" Command="{Binding NewCommand}" />
+                <TextBlock Classes="h1" Text="{Binding Title}" VerticalAlignment="Center" />
             </DockPanel>
-            <TextBlock Text="Loading..." IsVisible="{Binding IsLoading}" />
-            <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}">
-                <TextBlock Classes="error" Text="{Binding ErrorMessage}" VerticalAlignment="Center" />
-                <Button Content="Retry" Command="{Binding LoadCommand}" />
+            <ui:FormField Label="Search by name" HelpText="Accents and capitals do not matter, and the words can be in any order.">
+                <TextBox Text="{Binding SearchText}" PlaceholderText="Such as tremblay jean" />
+            </ui:FormField>
+            <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space.S}" IsVisible="{Binding IsLoading}">
+                <ui:Spinner />
+                <TextBlock Text="Loading..." />
             </StackPanel>
-            <TextBlock Text="{Binding EmptyMessage}" TextWrapping="Wrap" IsVisible="{Binding EmptyMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
-            <Grid ColumnDefinitions="3*,2*,2*,2*" Margin="8,8,8,0" IsVisible="{Binding HasDonors}">
-                <TextBlock Grid.Column="0" Classes="header" Text="Name" />
-                <TextBlock Grid.Column="1" Classes="header" Text="Type" />
-                <TextBlock Grid.Column="2" Classes="header" Text="City" />
-                <TextBlock Grid.Column="3" Classes="header" Text="Business Central code" />
-            </Grid>
+            <ui:Alert Severity="Error"
+                      Message="{Binding ErrorMessage}"
+                      IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <Button Content="Retry" Command="{Binding LoadCommand}" />
+            </ui:Alert>
+            <Border Classes="table" Padding="{StaticResource Padding.Card}"
+                    IsVisible="{Binding EmptyMessage, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <TextBlock Classes="muted" Text="{Binding EmptyMessage}" TextWrapping="Wrap" />
+            </Border>
         </StackPanel>
 
-        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="8" Margin="0,8,0,0" IsVisible="{Binding HasDonors}">
-            <Button Content="Previous" Command="{Binding PreviousPageCommand}" />
-            <Button Content="Next" Command="{Binding NextPageCommand}" />
-            <TextBlock Text="{Binding PageText}" VerticalAlignment="Center" />
-        </StackPanel>
+        <ui:Pagination DockPanel.Dock="Bottom"
+                       Margin="0,16,0,0"
+                       IsVisible="{Binding HasDonors}"
+                       Page="{Binding Page}"
+                       TotalPages="{Binding TotalPages}"
+                       Summary="{Binding CountText}"
+                       PreviousCommand="{Binding PreviousPageCommand}"
+                       NextCommand="{Binding NextPageCommand}" />
 
-        <ScrollViewer>
-            <ItemsControl ItemsSource="{Binding Donors}">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="dto:DonorSummaryDto">
-                        <Button HorizontalAlignment="Stretch"
-                                HorizontalContentAlignment="Stretch"
-                                Background="Transparent"
-                                Command="{Binding #Root.((vm:DonorListViewModel)DataContext).OpenCommand}"
-                                CommandParameter="{Binding}"
-                                AutomationProperties.Name="{Binding Name}">
-                            <Grid ColumnDefinitions="3*,2*,2*,2*">
-                                <TextBlock Grid.Column="0" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
-                                <TextBlock Grid.Column="1" Text="{Binding Type}" />
-                                <TextBlock Grid.Column="2" Text="{Binding City}" />
-                                <TextBlock Grid.Column="3" Text="{Binding BusinessCentralCode}" />
-                            </Grid>
-                        </Button>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-        </ScrollViewer>
+        <Border Classes="table" IsVisible="{Binding HasDonors}">
+            <DockPanel>
+                <Border DockPanel.Dock="Top" Classes="table-header">
+                    <Grid ColumnDefinitions="3*,2*,2*,2*">
+                        <TextBlock Grid.Column="0" Text="Name" />
+                        <TextBlock Grid.Column="1" Text="Type" />
+                        <TextBlock Grid.Column="2" Text="City" />
+                        <TextBlock Grid.Column="3" Text="Business Central code" />
+                    </Grid>
+                </Border>
+                <ScrollViewer>
+                    <ItemsControl ItemsSource="{Binding Donors}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="dto:DonorSummaryDto">
+                                <Button Classes="table-row"
+                                        Command="{Binding #Root.((vm:DonorListViewModel)DataContext).OpenCommand}"
+                                        CommandParameter="{Binding}"
+                                        AutomationProperties.Name="{Binding Name}">
+                                    <Grid ColumnDefinitions="3*,2*,2*,2*">
+                                        <TextBlock Grid.Column="0" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Grid.Column="1" Text="{Binding Type}" />
+                                        <TextBlock Grid.Column="2" Text="{Binding City}" />
+                                        <TextBlock Grid.Column="3" Text="{Binding BusinessCentralCode}" />
+                                    </Grid>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
     </DockPanel>
 
 </UserControl>

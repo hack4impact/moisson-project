@@ -72,7 +72,6 @@ public partial class DonorListViewModel : ViewModelBase
     /// Number of the current page, starting at 1.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(PageText))]
     [NotifyCanExecuteChangedFor(nameof(PreviousPageCommand))]
     [NotifyCanExecuteChangedFor(nameof(NextPageCommand))]
     public partial int Page { get; set; } = 1;
@@ -81,7 +80,6 @@ public partial class DonorListViewModel : ViewModelBase
     /// Number of pages in the whole list.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(PageText))]
     [NotifyCanExecuteChangedFor(nameof(NextPageCommand))]
     public partial int TotalPages { get; set; }
 
@@ -89,7 +87,7 @@ public partial class DonorListViewModel : ViewModelBase
     /// Number of donors in the whole list.
     /// </summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(PageText))]
+    [NotifyPropertyChangedFor(nameof(CountText))]
     [NotifyPropertyChangedFor(nameof(HasDonors))]
     public partial int TotalCount { get; set; }
 
@@ -117,11 +115,11 @@ public partial class DonorListViewModel : ViewModelBase
     public partial string? EmptyMessage { get; set; }
 
     /// <summary>
-    /// Position in the list, such as "Page 2 of 3, 53 donors". Empty when the list is empty.
+    /// Number of donors in the whole list, such as "53 donors", shown next to the page. Empty when the list is empty.
     /// </summary>
-    public string PageText => TotalCount == 0
+    public string CountText => TotalCount == 0
         ? string.Empty
-        : $"Page {Page} of {TotalPages}, {TotalCount} {(TotalCount == 1 ? "donor" : "donors")}";
+        : $"{TotalCount} {(TotalCount == 1 ? "donor" : "donors")}";
 
     /// <summary>
     /// Waits <see cref="SearchDelay"/> after each key, then loads the first page of the search.
