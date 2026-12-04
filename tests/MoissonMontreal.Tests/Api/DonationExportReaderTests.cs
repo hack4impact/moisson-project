@@ -99,6 +99,23 @@ public class DonationExportReaderTests
     }
 
     [Fact]
+    public void Read_KeepsTheKeyOfTheNextLines_WhenARejectedRowOfTheSameItemIsFixed()
+    {
+        using var withRejectedRow = BuildExport(
+            ["Article", "1000112", "", "Poivron", "CDL", 100, "CA", ""],
+            ["Article", "1000112", "", "Poivron", "CDL", 90, "CA", "Bon"]);
+        using var withFixedRow = BuildExport(
+            ["Article", "1000112", "", "Poivron", "CDL", 100, "CA", "Moyen"],
+            ["Article", "1000112", "", "Poivron", "CDL", 90, "CA", "Bon"]);
+
+        var before = DonationExportReader.Read(withRejectedRow);
+        var after = DonationExportReader.Read(withFixedRow);
+
+        Assert.Equal(["1000112#2"], before.Lines.Select(l => l.LineKey));
+        Assert.Equal(["1000112#1", "1000112#2"], after.Lines.Select(l => l.LineKey));
+    }
+
+    [Fact]
     public void Read_ReportsEveryInvalidRow_WithItsRowNumberAndCode_AndKeepsTheValidRows()
     {
         using var file = BuildExport(

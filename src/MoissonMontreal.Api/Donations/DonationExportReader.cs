@@ -62,6 +62,10 @@ public static class DonationExportReader
 
             rowsRead++;
             var code = Text(row, columns[CodeHeader]);
+
+            // Counted before the checks, so a rejected row keeps its place: once it is fixed and the file imported again,
+            // the rows of the same item after it keep the key they had.
+            var position = occurrences[code] = occurrences.GetValueOrDefault(code) + 1;
             var excelErrors = columns
                 .Select(column => BusinessCentralWorkbook.ExcelError(row.Cell(column.Value), column.Key))
                 .OfType<string>()
@@ -87,10 +91,9 @@ public static class DonationExportReader
                 continue;
             }
 
-            occurrences[code] = occurrences.GetValueOrDefault(code) + 1;
             var lineKey = lineNumberColumn is { } column && Text(row, column) is { Length: > 0 } lineNumber
                 ? $"line-{lineNumber}"
-                : $"{code}#{occurrences[code]}";
+                : $"{code}#{position}";
 
             lines.Add(new DonationExportLine(
                 rowNumber,
@@ -199,7 +202,8 @@ public static class DonationExportReader
 public record DonationExport(int RowsRead, IReadOnlyList<DonationExportLine> Lines, IReadOnlyList<DonationImportErrorDto> Errors);
 
 /// <param name="LineKey">Identifies the line within its purchase order: the Business Central line number when the export
-/// has one, otherwise the item code and its position among the lines with that code (1000112#2 is the second Poivron line).</param>
+/// has one, otherwise the item code and its position among the rows with that code, rejected rows included (1000112#2 is
+/// the second Poivron row).</param>
 public record DonationExportLine(
     int RowNumber,
     string LineKey,

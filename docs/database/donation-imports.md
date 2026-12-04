@@ -53,7 +53,7 @@ This correspondence is still to confirm with Moisson Montréal. It is written in
 Each line gets a key, stored in `food_items.source_key`, that never changes when the same purchase order is exported again:
 
 - `COMA-000295/line-20000` when the export has the Business Central line number (`N° ligne`), which is the safest key;
-- otherwise `COMA-000295/1000112#2`: the purchase order number, the item code and the position of the line among the lines of that item (the second Poivron line). Comment lines do not change it.
+- otherwise `COMA-000295/1000112#2`: the purchase order number, the item code and the position of the row among the rows of that item (the second Poivron row). Rejected rows count too, so when a rejected row is fixed and the file imported again, the rows after it keep their key. Comment lines do not change it.
 
 The key is unique in the database, so a line can become only one donation.
 
