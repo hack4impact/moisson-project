@@ -65,7 +65,7 @@ More detail: [Donation imports from Business Central](donation-imports.md).
 
 ### donation_import_errors
 
-The rows of an import that were rejected, each with its row number in the Excel file, an error code and a message that says what to fix.
+The rows of an import that were rejected, each with its row number in the Excel file, an error code and a message that says what to fix. When the row could be read, the item code, description and unit are kept too, so the items that still need a mapping can be listed with their label.
 
 More detail: [Donation imports from Business Central](donation-imports.md).
 
@@ -252,6 +252,7 @@ Each table comes from one of these migrations:
 | donor list and search | [20261128222105_AddDonorListSearch](../../src/MoissonMontreal.Api/Data/Migrations/20261128222105_AddDonorListSearch.cs) | [0012_add_donor_list_search.sql](sql/0012_add_donor_list_search.sql) | [donors.md](donors.md) |
 | user_account_changes | [20261204061822_AddUserAccountChanges](../../src/MoissonMontreal.Api/Data/Migrations/20261204061822_AddUserAccountChanges.cs) | [0013_add_user_account_changes.sql](sql/0013_add_user_account_changes.sql) | [users-roles.md](users-roles.md) |
 | donation_imports, donation_import_errors, frozen value of food_items | [20261204063259_AddDonationImports](../../src/MoissonMontreal.Api/Data/Migrations/20261204063259_AddDonationImports.cs) | [0014_add_donation_imports.sql](sql/0014_add_donation_imports.sql) | [donation-imports.md](donation-imports.md) |
+| Item description and unit of donation_import_errors | [20261204164838_AddImportErrorItemDetails](../../src/MoissonMontreal.Api/Data/Migrations/20261204164838_AddImportErrorItemDetails.cs) | [0015_add_import_error_item_details.sql](sql/0015_add_import_error_item_details.sql) | [donation-imports.md](donation-imports.md) |
 
 The SQL scripts must be run in order on an empty database.
 

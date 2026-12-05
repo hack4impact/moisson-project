@@ -115,6 +115,51 @@ A file problem returns 400 with a clear message. A role that cannot manage donat
 
 The import stores the SHA-256 checksum of each file. If the same file is imported again, the API answers 409 with the date and the author of the first import, and asks for `confirmDuplicate=true`. Even then, a line already imported is skipped and counted as already imported, never recorded twice. Two files that overlap, such as the same purchase order exported again with one more line, only import the new line.
 
+## Matching the items that have no mapping
+
+An item whose code has no mapping is rejected with `UnmappedItem` (see [catalog.md](catalog.md)). Matching hundreds of codes by hand would be slow, so the API proposes catalog items. A proposal is never saved: a person confirms it with `POST api/bc-item-mappings`, because similar names can hide another unit or size, such as Lait 1 L and Lait 4 L.
+
+| Level | Rule | Score |
+| --- | --- | --- |
+| ExactCode | The catalog item has the same Business Central code, spaces and case ignored | 100 |
+| SameName | The names are the same once normalized: lower case, no accents, no punctuation, single spaces. `Citron-Lime (Bio)` and `citron lime bio` match | 100 |
+| SimilarName | The trigram similarity of the normalized names is 0.3 or more | The similarity × 100, at most 99 |
+
+The trigram similarity is the one of PostgreSQL `pg_trgm`: each word is padded with two spaces before and one after, cut into groups of 3 characters, and the score is the number of shared groups divided by the number of different groups. For example, `word` and `two words` share 4 of 11 groups, so their score is 36. 0.3 is the default threshold of `pg_trgm`.
+
+At most 5 active catalog items are proposed, the surest level first, then the highest score. Each proposal shows the unit and category of the catalog item, and two warnings:
+
+- `unitDiffers`: the catalog item is priced in another unit than the Business Central line.
+- `sizeDiffers`: the names hold different numbers, such as 1 L and 4 L.
+
+| Endpoint | Returns |
+| --- | --- |
+| `GET api/bc-item-reconciliation/unmatched?page=1&pageSize=50` | The codes rejected with `UnmappedItem` that still have no mapping, with their latest description and unit and the number of rejected rows, the most frequent first. `totalCount` is the counter of items to match |
+| `GET api/bc-item-reconciliation/suggestions?code=&description=&unit=` | At most 5 proposals. Nothing is saved |
+
+The code is in [BcItemSuggestions.cs](../../src/MoissonMontreal.Core/Catalog/BcItemSuggestions.cs), and each level is tested in [BcItemSuggestionsTests.cs](../../tests/MoissonMontreal.Tests/Catalog/BcItemSuggestionsTests.cs).
+
+## Checking the calculation
+
+| Endpoint | Returns |
+| --- | --- |
+| `GET api/donation-lines?donorId=&importId=&page=1&pageSize=50` | The imported lines, newest donation first, with the quantity, unit, frozen unit price and its date, quality class, percentage and value, optionally for one donor or one import |
+| `GET api/donation-lines/totals?donorId=&importId=` | The total per donor and the grand total, with the same filters. Each line is already rounded to the cent, so a total is the sum of the values shown |
+
+These endpoints, and the ones above, require the permission to manage donations.
+
+## Temporary screens
+
+Until the screens built with the component library (#75) exist, the Donations button of the desktop app opens three temporary tabs, in French, so the team and Moisson Montréal can try the whole flow:
+
+| Tab | Does |
+| --- | --- |
+| Importer | Sends an export with the donor code, the purchase order number and the donation date, warns when the file was already imported, and shows the report with each rejected row, its row number and a message in French |
+| À associer | Lists the items to match with their counter, shows the proposals with their score, unit, category and warnings, and saves a mapping only after a second click that confirms it |
+| Calcul | Shows the imported lines with filters by donor and import, the totals per donor and the grand total, and the formula of a chosen line with its real numbers |
+
+The screens only call the API and format its numbers in Canadian French, such as `1 537,50 $`. They do no calculation. They live in `ViewModels/Temporary` and `Views/Temporary` of the desktop project, so they can be removed in one go.
+
 ## Hand-checked values
 
 These values were calculated by hand and are checked by `Import_ValuesEachLineAsCheckedByHand_AndFreezesThePriceAndPercentage`. Prices are in effect from 2026-11-01, and the donation date is 2026-11-15.
@@ -151,7 +196,7 @@ These values were calculated by hand and are checked by `Import_ValuesEachLineAs
 
 ### donation_import_errors
 
-One row per rejected row: the import, the row number, the error code, the message and the item code when there is one. The errors are deleted with their import.
+One row per rejected row: the import, the row number, the error code, the message, and the item code, description and unit when the row could be read. The description and unit let the items to match be listed with their label. The errors are deleted with their import.
 
 ### New columns of food_items
 
@@ -188,6 +233,7 @@ A real export can contain personal data, such as the name and address of a donor
 | --- | --- |
 | Entity Framework migration | [20261204063259_AddDonationImports](../../src/MoissonMontreal.Api/Data/Migrations/20261204063259_AddDonationImports.cs) |
 | Equivalent SQL script | [0014_add_donation_imports.sql](sql/0014_add_donation_imports.sql) |
+| Description and unit of the rejected rows | [20261204164838_AddImportErrorItemDetails](../../src/MoissonMontreal.Api/Data/Migrations/20261204164838_AddImportErrorItemDetails.cs) and [0015_add_import_error_item_details.sql](sql/0015_add_import_error_item_details.sql) |
 | Code | [DonationExportReader.cs](../../src/MoissonMontreal.Api/Donations/DonationExportReader.cs), [DonationImporter.cs](../../src/MoissonMontreal.Api/Donations/DonationImporter.cs) and [DonationImportsController.cs](../../src/MoissonMontreal.Api/Controllers/DonationImportsController.cs) |
 
 The SQL script is generated with `dotnet ef migrations script AddUserAccountChanges AddDonationImports --project src/MoissonMontreal.Api --output docs/database/sql/0014_add_donation_imports.sql`, and its byte order mark is removed. Donations that existed before the migration keep empty values in the new columns.

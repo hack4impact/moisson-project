@@ -5,6 +5,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using MoissonMontreal.Desktop.Services;
 using MoissonMontreal.Core.Authorization;
+using MoissonMontreal.Core.Catalog;
+using MoissonMontreal.Core.Donations;
 using MoissonMontreal.Core.Dtos;
 
 namespace MoissonMontreal.Desktop.Design;
@@ -111,6 +113,85 @@ public class FakeApiClient : IApiClient
     {
         return Task.FromResult(Saved(id, request, DateTimeOffset.UtcNow));
     }
+
+    /// <summary>
+    /// Sample donor of the import, the lines and the totals.
+    /// </summary>
+    private static readonly Guid SampleDonorId = Guid.Parse("11111111-0000-0000-0000-000000000001");
+
+    /// <summary>
+    /// Sample import shown in the previewer.
+    /// </summary>
+    private static readonly DonationImportDto SampleImport = new(
+        Guid.Parse("22222222-0000-0000-0000-000000000001"), "COMA-000295.xlsx", "COMA-000295", "F-0042", "Ferme Bio",
+        new DateOnly(2026, 11, 15), DonationImportStatus.ImportedWithErrors, 3, 2, 1, 0, 1537.50m, "Preview User", DateTimeOffset.UtcNow);
+
+    /// <inheritdoc/>
+    public Task<DonationImportResult> ImportDonationsAsync(
+        string filePath,
+        string donorCode,
+        string documentNumber,
+        DateOnly donationDate,
+        bool confirmDuplicate,
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult(new DonationImportResult(
+            DonationImportOutcome.Imported, new DonationImportReport(SampleImport, ["1000999"], []), null, null, null, 201));
+
+    /// <inheritdoc/>
+    public Task<ApiResult<PagedResult<DonationImportErrorDto>>> GetDonationImportErrorsAsync(Guid importId, int page, CancellationToken cancellationToken = default) =>
+        Ok(Page<DonationImportErrorDto>([new(4, DonationImportErrorCode.UnmappedItem, "Not matched.", "1000999", "Poivron rouge", "KG")]));
+
+    /// <inheritdoc/>
+    public Task<ApiResult<PagedResult<DonationImportDto>>> GetDonationImportsAsync(int page, CancellationToken cancellationToken = default) =>
+        Ok(Page([SampleImport]));
+
+    /// <inheritdoc/>
+    public Task<ApiResult<PagedResult<UnmatchedBcItemDto>>> GetUnmatchedItemsAsync(int page, CancellationToken cancellationToken = default) =>
+        Ok(Page<UnmatchedBcItemDto>([new("1000999", "Poivron rouge", "KG", 2, DateTimeOffset.UtcNow), new("1000600", "Lait 1 L", "KG", 1, DateTimeOffset.UtcNow)]));
+
+    /// <inheritdoc/>
+    public Task<ApiResult<List<BcItemSuggestionDto>>> GetSuggestionsAsync(
+        string code,
+        string? description,
+        string? unit,
+        CancellationToken cancellationToken = default) =>
+        Ok(new List<BcItemSuggestionDto>
+        {
+            new(Guid.NewGuid(), "Poivron rouge", "1000998", "KG", "Fruits et légumes", "A", BcItemSuggestionLevel.SameName, 100, false, false),
+            new(Guid.NewGuid(), "Poivrons rouges 4 kg", "1000997", "CA", "Fruits et légumes", "A", BcItemSuggestionLevel.SimilarName, 62, true, true),
+        });
+
+    /// <inheritdoc/>
+    public Task<ApiResult<BcItemMappingDto>> ConfirmMappingAsync(string code, Guid catalogItemId, CancellationToken cancellationToken = default) =>
+        Ok(new BcItemMappingDto(Guid.NewGuid(), code, catalogItemId, "Poivron rouge", "KG", "Fruits et légumes", "A", false, 1, "Preview User", DateTimeOffset.UtcNow));
+
+    /// <inheritdoc/>
+    public Task<ApiResult<PagedResult<DonationLineDto>>> GetDonationLinesAsync(
+        Guid? donorId,
+        Guid? importId,
+        int page,
+        CancellationToken cancellationToken = default) =>
+        Ok(Page<DonationLineDto>(
+        [
+            new(Guid.NewGuid(), SampleImport.Id, "COMA-000295", new DateOnly(2026, 11, 15), SampleDonorId, "Ferme Bio", "1000094", "Citron lime", "Citron lime",
+                48m, "KG", 12.50m, new DateOnly(2026, 11, 1), "A", 100m, 600.00m),
+            new(Guid.NewGuid(), SampleImport.Id, "COMA-000295", new DateOnly(2026, 11, 15), SampleDonorId, "Ferme Bio", "1000112", "Poivron", "Poivron",
+                100m, "KG", 18.75m, new DateOnly(2026, 11, 1), "B", 50m, 937.50m),
+        ]));
+
+    /// <inheritdoc/>
+    public Task<ApiResult<DonationTotalsDto>> GetDonationTotalsAsync(Guid? donorId, Guid? importId, CancellationToken cancellationToken = default) =>
+        Ok(new DonationTotalsDto([new DonorTotalDto(SampleDonorId, "Ferme Bio", 2, 1537.50m)], 2, 1537.50m));
+
+    /// <summary>
+    /// Wraps a value in a successful result.
+    /// </summary>
+    private static Task<ApiResult<T>> Ok<T>(T value) => Task.FromResult(ApiResult<T>.Ok(value, HttpStatusCode.OK));
+
+    /// <summary>
+    /// Builds a single page holding every item.
+    /// </summary>
+    private static PagedResult<T> Page<T>(IReadOnlyList<T> items) => new(items, 1, 50, items.Count, 1);
 
     /// <summary>
     /// Returns the request as if the API had saved it.

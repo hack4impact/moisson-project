@@ -24,6 +24,10 @@ public class DonationImportErrorConfiguration : IEntityTypeConfiguration<Donatio
 
         builder.Property(e => e.BusinessCentralCode).HasMaxLength(50);
 
+        builder.Property(e => e.Description).HasMaxLength(DonationImportError.DescriptionMaxLength);
+
+        builder.Property(e => e.Unit).HasMaxLength(DonationImportError.UnitMaxLength);
+
         builder.HasIndex(e => new { e.DonationImportId, e.RowNumber });
 
         builder.HasOne(e => e.DonationImport)
