@@ -1,0 +1,119 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:MoissonMontreal.Desktop.ViewModels.Temporary"
+             x:Class="MoissonMontreal.Desktop.Views.Temporary.CalculationView"
+             x:DataType="vm:CalculationViewModel">
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style Selector="TextBlock.title">
+            <Setter Property="FontSize" Value="18" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="TextBlock.header">
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="TextBlock.amount">
+            <Setter Property="TextAlignment" Value="Right" />
+        </Style>
+        <Style Selector="TextBlock.error">
+            <Setter Property="Foreground" Value="Firebrick" />
+        </Style>
+        <Style Selector="Border.box">
+            <Setter Property="BorderBrush" Value="Black" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="12" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid ColumnDefinitions="3*,16,2*" Margin="16">
+        <DockPanel Grid.Column="0">
+            <StackPanel DockPanel.Dock="Top" Spacing="8">
+                <TextBlock Classes="title" Text="Calcul des dons importés" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <ComboBox ItemsSource="{Binding DonorOptions}" SelectedItem="{Binding SelectedDonor}" Width="240">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:FilterOption">
+                                <TextBlock Text="{Binding Label}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <ComboBox ItemsSource="{Binding ImportOptions}" SelectedItem="{Binding SelectedImport}" Width="320">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:FilterOption">
+                                <TextBlock Text="{Binding Label}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <Button Content="Actualiser" Command="{Binding LoadCommand}" />
+                </StackPanel>
+                <TextBlock Text="Chargement…" IsVisible="{Binding IsLoading}" />
+                <TextBlock Classes="error" Text="{Binding ErrorMessage}" IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <TextBlock Text="Aucune ligne importée pour ces filtres." IsVisible="{Binding !HasLines}" />
+                <Grid ColumnDefinitions="2*,3*,*,*,Auto,*,*" Margin="12,0,12,0" IsVisible="{Binding HasLines}">
+                    <TextBlock Grid.Column="0" Classes="header" Text="Donateur" />
+                    <TextBlock Grid.Column="1" Classes="header" Text="Article" />
+                    <TextBlock Grid.Column="2" Classes="header amount" Text="Quantité" />
+                    <TextBlock Grid.Column="3" Classes="header amount" Text="Prix unitaire" />
+                    <TextBlock Grid.Column="4" Classes="header" Text="Classe" Margin="12,0,0,0" />
+                    <TextBlock Grid.Column="5" Classes="header amount" Text="%" />
+                    <TextBlock Grid.Column="6" Classes="header amount" Text="Valeur" />
+                </Grid>
+            </StackPanel>
+            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
+                <Button Content="Précédent" Command="{Binding PreviousPageCommand}" />
+                <Button Content="Suivant" Command="{Binding NextPageCommand}" />
+                <TextBlock Text="{Binding PageText}" VerticalAlignment="Center" />
+            </StackPanel>
+            <ListBox ItemsSource="{Binding Lines}" SelectedItem="{Binding SelectedLine}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:LineRow">
+                        <Grid ColumnDefinitions="2*,3*,*,*,Auto,*,*">
+                            <TextBlock Grid.Column="0" Text="{Binding Donor}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                            <TextBlock Grid.Column="1" Text="{Binding Item}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                            <TextBlock Grid.Column="2" Classes="amount" Text="{Binding Quantity}" />
+                            <TextBlock Grid.Column="3" Classes="amount" Text="{Binding UnitPrice}" />
+                            <TextBlock Grid.Column="4" Text="{Binding QualityClass}" Margin="12,0,0,0" MinWidth="40" />
+                            <TextBlock Grid.Column="5" Classes="amount" Text="{Binding Percent}" />
+                            <TextBlock Grid.Column="6" Classes="amount" Text="{Binding Value}" />
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </DockPanel>
+
+        <ScrollViewer Grid.Column="2">
+            <StackPanel Spacing="12">
+                <Border Classes="box">
+                    <StackPanel Spacing="6">
+                        <TextBlock Classes="title" Text="Détail du calcul" />
+                        <TextBlock Text="Choisissez une ligne pour voir sa formule avec les vrais nombres." IsVisible="{Binding !HasSelectedLine}" />
+                        <TextBlock Text="{Binding Formula}" FontSize="16" FontWeight="SemiBold" IsVisible="{Binding HasSelectedLine}" />
+                        <TextBlock Text="{Binding FormulaDetails}" IsVisible="{Binding HasSelectedLine}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Classes="box">
+                    <StackPanel Spacing="6">
+                        <TextBlock Classes="title" Text="Totaux par donateur" />
+                        <ItemsControl ItemsSource="{Binding DonorTotals}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:DonorTotalRow">
+                                    <Grid ColumnDefinitions="*,Auto,120">
+                                        <TextBlock Grid.Column="0" Text="{Binding Donor}" />
+                                        <TextBlock Grid.Column="1" Text="{Binding Lines}" Margin="8,0" />
+                                        <TextBlock Grid.Column="2" Classes="amount" Text="{Binding Total}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Text="{Binding GrandTotal}" FontWeight="SemiBold" Margin="0,6,0,0" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+
+</UserControl>

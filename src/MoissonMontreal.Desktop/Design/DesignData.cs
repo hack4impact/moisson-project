@@ -1,4 +1,5 @@
 using MoissonMontreal.Desktop.ViewModels;
+using MoissonMontreal.Desktop.ViewModels.Temporary;
 
 namespace MoissonMontreal.Desktop.Design;
 
@@ -36,4 +37,9 @@ public static class DesignData
     /// Donor list page ViewModel backed by a <see cref="FakeApiClient"/>.
     /// </summary>
     public static DonorListViewModel DonorList { get; } = new(new FakeApiClient(), _ => { });
+
+    /// <summary>
+    /// Temporary donations area backed by a <see cref="FakeApiClient"/>.
+    /// </summary>
+    public static TemporaryDonationsViewModel TemporaryDonations { get; } = new(new FakeApiClient());
 }

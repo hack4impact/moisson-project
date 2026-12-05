@@ -116,4 +116,69 @@ public interface IApiClient
     /// <param name="cancellationToken">Lets the caller stop the request early.</param>
     /// <returns>The page of donors, or the reason it could not be read.</returns>
     Task<DonorListResult> GetDonorsAsync(string search, int page, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Sends a Business Central export to be imported.
+    /// </summary>
+    /// <param name="filePath">Path of the .xlsx file on this computer.</param>
+    /// <param name="donorCode">Business Central code of the donor.</param>
+    /// <param name="documentNumber">Business Central document number, such as COMA-000295.</param>
+    /// <param name="donationDate">Day the food was received.</param>
+    /// <param name="confirmDuplicate">True to import a file that was already imported. Lines already imported are still skipped.</param>
+    /// <param name="cancellationToken">Lets the caller stop the request early.</param>
+    /// <returns>The report, the previous import of the same file, or the reason it was refused.</returns>
+    Task<DonationImportResult> ImportDonationsAsync(
+        string filePath,
+        string donorCode,
+        string documentNumber,
+        DateOnly donationDate,
+        bool confirmDuplicate,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets one page of the rows rejected by an import, by row number.
+    /// </summary>
+    Task<ApiResult<PagedResult<DonationImportErrorDto>>> GetDonationImportErrorsAsync(Guid importId, int page, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets one page of the imports, newest first.
+    /// </summary>
+    Task<ApiResult<PagedResult<DonationImportDto>>> GetDonationImportsAsync(int page, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets one page of the Business Central items that imports could not value because they have no mapping.
+    /// </summary>
+    Task<ApiResult<PagedResult<UnmatchedBcItemDto>>> GetUnmatchedItemsAsync(int page, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets at most 5 catalog items proposed for a Business Central item. Nothing is saved.
+    /// </summary>
+    Task<ApiResult<List<BcItemSuggestionDto>>> GetSuggestionsAsync(
+        string code,
+        string? description,
+        string? unit,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Saves the mapping of a Business Central code to a catalog item, confirmed by the signed-in employee.
+    /// </summary>
+    Task<ApiResult<BcItemMappingDto>> ConfirmMappingAsync(string code, Guid catalogItemId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets one page of the imported donation lines, with every number used to value them.
+    /// </summary>
+    /// <param name="donorId">Only the lines of this donor, or null for every donor.</param>
+    /// <param name="importId">Only the lines of this import, or null for every import.</param>
+    /// <param name="page">Number of the page, starting at 1.</param>
+    /// <param name="cancellationToken">Lets the caller stop the request early.</param>
+    Task<ApiResult<PagedResult<DonationLineDto>>> GetDonationLinesAsync(
+        Guid? donorId,
+        Guid? importId,
+        int page,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets the totals of the imported donation lines per donor and in all, with the same filters as the lines.
+    /// </summary>
+    Task<ApiResult<DonationTotalsDto>> GetDonationTotalsAsync(Guid? donorId, Guid? importId, CancellationToken cancellationToken = default);
 }

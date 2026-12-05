@@ -1,7 +1,10 @@
 using System.Collections.Generic;
 using System.Linq;
 using System;
+using System.Globalization;
+using System.IO;
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -249,6 +252,122 @@ public class ApiClient : IApiClient
             return DonorResult.Of(DonorResultStatus.Unavailable);
         }
     }
+
+    /// <inheritdoc/>
+    public async Task<DonationImportResult> ImportDonationsAsync(
+        string filePath,
+        string donorCode,
+        string documentNumber,
+        DateOnly donationDate,
+        bool confirmDuplicate,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            await using var file = File.OpenRead(filePath);
+            var fileContent = new StreamContent(file);
+            fileContent.Headers.ContentType = new MediaTypeHeaderValue("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+            using var form = new MultipartFormDataContent
+            {
+                { fileContent, "file", Path.GetFileName(filePath) },
+                { new StringContent(donorCode), "donorCode" },
+                { new StringContent(documentNumber), "documentNumber" },
+                { new StringContent(donationDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)), "donationDate" },
+                { new StringContent(confirmDuplicate ? "true" : "false"), "confirmDuplicate" },
+            };
+
+            using var response = await _httpClient.PostAsync("api/donation-imports", form, cancellationToken);
+            var status = (int)response.StatusCode;
+            if (response.StatusCode == HttpStatusCode.Created)
+            {
+                var report = await response.Content.ReadFromJsonAsync<DonationImportReport>(cancellationToken);
+                return report is null
+                    ? new DonationImportResult(DonationImportOutcome.Refused, null, null, null, "The server sent an empty answer.", status)
+                    : new DonationImportResult(DonationImportOutcome.Imported, report, null, null, null, status);
+            }
+
+            if (response.StatusCode == HttpStatusCode.Conflict)
+            {
+                var conflict = await response.Content.ReadFromJsonAsync<DuplicateImportProblem>(cancellationToken);
+                if (conflict?.PreviousImportId is not null)
+                {
+                    return new DonationImportResult(DonationImportOutcome.AlreadyImported, null, conflict.ImportedAt, conflict.ImportedBy, conflict.Detail, status);
+                }
+
+                return new DonationImportResult(DonationImportOutcome.Refused, null, null, null, conflict?.Detail, status);
+            }
+
+            return new DonationImportResult(DonationImportOutcome.Refused, null, null, null, await ReadErrorAsync(response, cancellationToken), status);
+        }
+        catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException or JsonException or NotSupportedException)
+        {
+            return new DonationImportResult(DonationImportOutcome.Refused, null, null, null, ServerUnavailableMessage, null);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return new DonationImportResult(DonationImportOutcome.Refused, null, null, null, $"The file cannot be read: {exception.Message}", null);
+        }
+    }
+
+    /// <inheritdoc/>
+    public Task<ApiResult<PagedResult<DonationImportErrorDto>>> GetDonationImportErrorsAsync(Guid importId, int page, CancellationToken cancellationToken = default) =>
+        SendAsync<PagedResult<DonationImportErrorDto>>(HttpMethod.Get, $"api/donation-imports/{importId}/errors?page={page}&pageSize=50", null, cancellationToken);
+
+    /// <inheritdoc/>
+    public Task<ApiResult<PagedResult<DonationImportDto>>> GetDonationImportsAsync(int page, CancellationToken cancellationToken = default) =>
+        SendAsync<PagedResult<DonationImportDto>>(HttpMethod.Get, $"api/donation-imports?page={page}&pageSize=100", null, cancellationToken);
+
+    /// <inheritdoc/>
+    public Task<ApiResult<PagedResult<UnmatchedBcItemDto>>> GetUnmatchedItemsAsync(int page, CancellationToken cancellationToken = default) =>
+        SendAsync<PagedResult<UnmatchedBcItemDto>>(HttpMethod.Get, $"api/bc-item-reconciliation/unmatched?page={page}&pageSize=50", null, cancellationToken);
+
+    /// <inheritdoc/>
+    public Task<ApiResult<List<BcItemSuggestionDto>>> GetSuggestionsAsync(
+        string code,
+        string? description,
+        string? unit,
+        CancellationToken cancellationToken = default)
+    {
+        var url = $"api/bc-item-reconciliation/suggestions?code={Uri.EscapeDataString(code)}";
+        if (!string.IsNullOrWhiteSpace(description))
+        {
+            url += $"&description={Uri.EscapeDataString(description)}";
+        }
+
+        if (!string.IsNullOrWhiteSpace(unit))
+        {
+            url += $"&unit={Uri.EscapeDataString(unit)}";
+        }
+
+        return SendAsync<List<BcItemSuggestionDto>>(HttpMethod.Get, url, null, cancellationToken);
+    }
+
+    /// <inheritdoc/>
+    public Task<ApiResult<BcItemMappingDto>> ConfirmMappingAsync(string code, Guid catalogItemId, CancellationToken cancellationToken = default) =>
+        SendAsync<BcItemMappingDto>(HttpMethod.Post, "api/bc-item-mappings", new BcItemMappingCreateRequest(code, catalogItemId), cancellationToken);
+
+    /// <inheritdoc/>
+    public Task<ApiResult<PagedResult<DonationLineDto>>> GetDonationLinesAsync(
+        Guid? donorId,
+        Guid? importId,
+        int page,
+        CancellationToken cancellationToken = default) =>
+        SendAsync<PagedResult<DonationLineDto>>(HttpMethod.Get, $"api/donation-lines?page={page}&pageSize=50{Filters(donorId, importId)}", null, cancellationToken);
+
+    /// <inheritdoc/>
+    public Task<ApiResult<DonationTotalsDto>> GetDonationTotalsAsync(Guid? donorId, Guid? importId, CancellationToken cancellationToken = default) =>
+        SendAsync<DonationTotalsDto>(HttpMethod.Get, $"api/donation-lines/totals?{Filters(donorId, importId).TrimStart('&')}", null, cancellationToken);
+
+    /// <summary>
+    /// Builds the donor and import filters of a donation lines request, each starting with &amp;.
+    /// </summary>
+    private static string Filters(Guid? donorId, Guid? importId) =>
+        (donorId is { } donor ? $"&donorId={donor}" : string.Empty) + (importId is { } import ? $"&importId={import}" : string.Empty);
+
+    /// <summary>
+    /// 409 answer of the API when the same file was already imported.
+    /// </summary>
+    private sealed record DuplicateImportProblem(string? Detail, Guid? PreviousImportId, DateTimeOffset? ImportedAt, string? ImportedBy);
 
     /// <summary>
     /// Field errors of a 400 answer from the API.

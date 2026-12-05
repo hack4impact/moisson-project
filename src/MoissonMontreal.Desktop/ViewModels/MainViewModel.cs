@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Net;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -6,6 +7,7 @@ using CommunityToolkit.Mvvm.Input;
 using MoissonMontreal.Core.Authorization;
 using MoissonMontreal.Core.Dtos;
 using MoissonMontreal.Desktop.Services;
+using MoissonMontreal.Desktop.ViewModels.Temporary;
 
 namespace MoissonMontreal.Desktop.ViewModels;
 
@@ -54,6 +56,12 @@ public partial class MainViewModel : ViewModelBase
     public partial bool IsAdmin { get; set; }
 
     /// <summary>
+    /// <c>true</c> when the role of the signed-in employee can import donations. Shows the Donations button; the API checks it again on every request.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool CanManageDonations { get; set; }
+
+    /// <summary>
     /// Creates the main ViewModel and shows the login page.
     /// </summary>
     /// <param name="createApiClient">Function that returns a new API client on each call.</param>
@@ -86,6 +94,7 @@ public partial class MainViewModel : ViewModelBase
 
         _currentUser = me.Value;
         IsAdmin = me.Value?.Role == RoleCodes.Admin;
+        CanManageDonations = me.Value?.Role is { } role && Permissions.AllowedRoles[Permissions.ManageDonations].Contains(role);
         IsSignedIn = true;
         ShowHome();
     }
@@ -123,12 +132,15 @@ public partial class MainViewModel : ViewModelBase
     }
 
     /// <summary>
-    /// Shows the donations page.
+    /// Shows the temporary donations area: import, items to match and calculation. Only offered to roles that manage donations.
     /// </summary>
     [RelayCommand]
     private void ShowDonations()
     {
-        CurrentPage = new DonationsViewModel();
+        if (CanManageDonations)
+        {
+            CurrentPage = new TemporaryDonationsViewModel(_createApiClient());
+        }
     }
 
     /// <summary>
@@ -183,6 +195,7 @@ public partial class MainViewModel : ViewModelBase
 
         _currentUser = null;
         IsAdmin = false;
+        CanManageDonations = false;
         IsSignedIn = false;
         CurrentPage = loginPage;
     }
