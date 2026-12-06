@@ -1,0 +1,316 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:MoissonMontreal.Desktop.ViewModels"
+             xmlns:views="using:MoissonMontreal.Desktop.Views"
+             xmlns:dto="using:MoissonMontreal.Core.Dtos"
+             xmlns:ui="using:MoissonMontreal.Desktop.Controls"
+             x:Class="MoissonMontreal.Desktop.Views.ComponentsView"
+             x:DataType="vm:ComponentsViewModel"
+             x:Name="Root">
+
+    <Design.DataContext>
+        <vm:ComponentsViewModel />
+    </Design.DataContext>
+
+    <UserControl.Styles>
+        <Style Selector="StackPanel.section">
+            <Setter Property="Spacing" Value="{StaticResource Space.M}" />
+            <Setter Property="Margin" Value="0,0,0,32" />
+        </Style>
+        <Style Selector="WrapPanel.examples > :is(Control)">
+            <Setter Property="Margin" Value="0,0,16,16" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid>
+        <ScrollViewer>
+            <StackPanel Margin="{StaticResource Padding.Page}" MaxWidth="960" HorizontalAlignment="Left">
+
+                <StackPanel Classes="section">
+                    <TextBlock Classes="h1" Text="{Binding Title}" />
+                    <ui:Alert Severity="Warning"
+                              Message="The colors and the typography are placeholders. They will be replaced once the color palette and the fonts are chosen, in Styles/Tokens.axaml only." />
+                    <TextBlock Classes="muted" TextWrapping="Wrap"
+                               Text="Every component of the library with its variants and states. Use Tab to move through the page, Enter or Space to press, and Escape to close the dialog." />
+                    <TextBlock AutomationProperties.LiveSetting="Polite">
+                        <Run Text="Last action:" FontWeight="SemiBold" />
+                        <Run Text="{Binding LastAction}" />
+                    </TextBlock>
+                </StackPanel>
+
+                <StackPanel Classes="section">
+                    <TextBlock Classes="h2" Text="Colors" />
+                    <ItemsControl x:Name="ColorList">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="views:ColorToken">
+                                <StackPanel Width="150" Margin="0,0,12,12" Spacing="4">
+                                    <Border Height="40" CornerRadius="{StaticResource Radius.S}"
+                                            BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1"
+                                            Background="{Binding Brush}" />
+                                    <TextBlock Classes="caption" Text="{Binding Name}" FontWeight="SemiBold" />
+                                    <TextBlock Classes="caption muted" Text="{Binding Hex}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <StackPanel Classes="section">
+                    <TextBlock Classes="h2" Text="Typography" />
+                    <TextBlock Classes="h1" Text="Page title (h1)" />
+                    <TextBlock Classes="h2" Text="Section title (h2)" />
+                    <TextBlock Classes="h3" Text="Subtitle (h3)" />
+                    <TextBlock Text="Body text, used for everything else." />
+                    <TextBlock Classes="muted" Text="Muted text, for secondary information." />
+                    <TextBlock Classes="caption" Text="Caption, for help texts and table notes." />
+                </StackPanel>
+
+                <StackPanel Classes="section">
+                    <TextBlock Classes="h2" Text="Spacing and radii" />
+                    <StackPanel Spacing="6">
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <TextBlock Classes="caption" Text="XS 4" Width="60" />
+                            <Border Width="{StaticResource Space.XS}" Height="12" Background="{DynamicResource Brush.Primary}" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <TextBlock Classes="caption" Text="S 8" Width="60" />
+                            <Border Width="{StaticResource Space.S}" Height="12" Background="{DynamicResource Brush.Primary}" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <TextBlock Classes="caption" Text="M 12" Width="60" />
+                            <Border Width="{StaticResource Space.M}" Height="12" Background="{DynamicResource Brush.Primary}" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <TextBlock Classes="caption" Text="L 16" Width="60" />
+                            <Border Width="{StaticResource Space.L}" Height="12" Background="{DynamicResource Brush.Primary}" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <TextBlock Classes="caption" Text="XL 24" Width="60" />
+                            <Border Width="{StaticResource Space.XL}" Height="12" Background="{DynamicResource Brush.Primary}" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <TextBlock Classes="caption" Text="XXL 32" Width="60" />
+                            <Border Width="{StaticResource Space.XXL}" Height="12" Background="{DynamicResource Brush.Primary}" />
+                        </StackPanel>
+                    </StackPanel>
+                    <WrapPanel Classes="examples">
+                        <Border Width="80" Height="48" CornerRadius="{StaticResource Radius.S}" Background="{DynamicResource Brush.SurfaceAlt}">
+                            <TextBlock Classes="caption" Text="S 4" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <Border Width="80" Height="48" CornerRadius="{StaticResource Radius.M}" Background="{DynamicResource Brush.SurfaceAlt}">
+                            <TextBlock Classes="caption" Text="M 6" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <Border Width="80" Height="48" CornerRadius="{StaticResource Radius.L}" Background="{DynamicResource Brush.SurfaceAlt}">
+                            <TextBlock Classes="caption" Text="L 8" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <Border Width="80" Height="48" CornerRadius="{StaticResource Radius.Full}" Background="{DynamicResource Brush.SurfaceAlt}">
+                            <TextBlock Classes="caption" Text="Full" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                    </WrapPanel>
+                </StackPanel>
+
+                <StackPanel Classes="section">
+                    <TextBlock Classes="h2" Text="Buttons" />
+                    <TextBlock Classes="muted" TextWrapping="Wrap"
+                               Text="Primary for the main action of a page, secondary (no class) for the others, danger for an action that removes or refuses. Disabled while an action is not possible. Loading: disabled, with a spinner and a verb such as Saving." />
+                    <WrapPanel Classes="examples">
+                        <Button Classes="primary" Content="Primary" Command="{Binding PressCommand}" CommandParameter="Primary" />
+                        <Button Content="Secondary" Command="{Binding PressCommand}" CommandParameter="Secondary" />
+                        <Button Classes="danger" Content="Danger" Command="{Binding PressCommand}" CommandParameter="Danger" />
+                    </WrapPanel>
+                    <WrapPanel Classes="examples">
+                        <Button Classes="primary" Content="Primary disabled" IsEnabled="False" />
+                        <Button Content="Secondary disabled" IsEnabled="False" />
+                        <Button Classes="danger" Content="Danger disabled" IsEnabled="False" />
+                    </WrapPanel>
+                    <WrapPanel Classes="examples">
+                        <Button Classes="primary" IsEnabled="False">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <ui:Spinner />
+                                <TextBlock Text="Saving..." />
+                            </StackPanel>
+                        </Button>
+                        <Button IsEnabled="False">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <ui:Spinner />
+                                <TextBlock Text="Loading..." />
+                            </StackPanel>
+                        </Button>
+                    </WrapPanel>
+                </StackPanel>
+
+                <StackPanel Classes="section">
+                    <TextBlock Classes="h2" Text="Fields" />
+                    <WrapPanel Classes="examples">
+                        <ui:FormField Label="Name" HelpText="As it appears on the receipt." Width="260">
+                            <TextBox Text="{Binding SampleText}" />
+                        </ui:FormField>
+                        <ui:FormField Label="Postal code" IsRequired="True" Width="260">
+                            <TextBox PlaceholderText="H2X 1Y4" />
+                        </ui:FormField>
+                        <ui:FormField Label="Email" ErrorText="Enter a valid email address, such as name@example.org." Width="260">
+                            <TextBox Text="name@" />
+                        </ui:FormField>
+                        <ui:FormField Label="Business Central code" HelpText="Set by the import." Width="260">
+                            <TextBox Text="C-100" IsEnabled="False" />
+                        </ui:FormField>
+                    </WrapPanel>
+                </StackPanel>
+
+                <StackPanel Classes="section">
+                    <TextBlock Classes="h2" Text="Select" />
+                    <WrapPanel Classes="examples">
+                        <ui:FormField Label="Role" IsRequired="True" Width="260">
+                            <ComboBox ItemsSource="{Binding SampleRoles}" SelectedItem="{Binding SelectedRole}" HorizontalAlignment="Stretch" />
+                        </ui:FormField>
+                        <ui:FormField Label="Type" IsRequired="True" ErrorText="Choose a type." Width="260">
+                            <ComboBox ItemsSource="{Binding SampleRoles}" PlaceholderText="Choose..." HorizontalAlignment="Stretch" />
+                        </ui:FormField>
+                        <ui:FormField Label="Province" Width="260">
+                            <ComboBox ItemsSource="{Binding SampleRoles}" SelectedIndex="0" IsEnabled="False" HorizontalAlignment="Stretch" />
+                        </ui:FormField>
+                    </WrapPanel>
+                </StackPanel>
+
+                <StackPanel Classes="section">
+                    <TextBlock Classes="h2" Text="Table" />
+                    <TextBlock Classes="muted" TextWrapping="Wrap"
+                               Text="Rows that open something are buttons: Tab moves from row to row, Enter opens. Rows that are selected are a list: the arrows move the selection." />
+                    <Border Classes="table">
+                        <StackPanel>
+                            <Border Classes="table-header">
+                                <Grid ColumnDefinitions="3*,2*,2*,2*">
+                                    <TextBlock Grid.Column="0" Text="Name" />
+                                    <TextBlock Grid.Column="1" Text="Type" />
+                                    <TextBlock Grid.Column="2" Text="City" />
+                                    <TextBlock Grid.Column="3" Text="Business Central code" />
+                                </Grid>
+                            </Border>
+                            <ItemsControl ItemsSource="{Binding SampleDonors}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="dto:DonorSummaryDto">
+                                        <Button Classes="table-row"
+                                                Command="{Binding #Root.((vm:ComponentsViewModel)DataContext).OpenRowCommand}"
+                                                CommandParameter="{Binding}"
+                                                AutomationProperties.Name="{Binding Name}">
+                                            <Grid ColumnDefinitions="3*,2*,2*,2*">
+                                                <TextBlock Grid.Column="0" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Grid.Column="1" Text="{Binding Type}" />
+                                                <TextBlock Grid.Column="2" Text="{Binding City}" />
+                                                <TextBlock Grid.Column="3" Text="{Binding BusinessCentralCode}" />
+                                            </Grid>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="table">
+                        <ListBox Classes="table" ItemsSource="{Binding SampleDonors}" SelectedItem="{Binding SelectedDonor}"
+                                 AutomationProperties.Name="Donors">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="dto:DonorSummaryDto">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                                        <TextBlock Classes="caption muted" Text="{Binding City}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </Border>
+                    <WrapPanel Classes="examples">
+                        <Border Classes="table" Padding="{StaticResource Padding.Card}" Width="300">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <ui:Spinner />
+                                <TextBlock Text="Loading..." />
+                            </StackPanel>
+                        </Border>
+                        <Border Classes="table" Padding="{StaticResource Padding.Card}" Width="300">
+                            <TextBlock Classes="muted" TextWrapping="Wrap" Text="No donor matches &quot;zzzz&quot;." />
+                        </Border>
+                    </WrapPanel>
+                </StackPanel>
+
+                <StackPanel Classes="section">
+                    <TextBlock Classes="h2" Text="Pagination" />
+                    <ui:Pagination Page="{Binding Page}"
+                                   TotalPages="{Binding TotalPages}"
+                                   Summary="112 donors"
+                                   PreviousCommand="{Binding PreviousPageCommand}"
+                                   NextCommand="{Binding NextPageCommand}" />
+                </StackPanel>
+
+                <StackPanel Classes="section">
+                    <TextBlock Classes="h2" Text="Alerts" />
+                    <ui:Alert Severity="Info" Message="Receipts are numbered when they are issued." />
+                    <ui:Alert Severity="Success" Message="The donor was saved." />
+                    <ui:Alert Severity="Warning" Message="This donor has no Business Central code yet." />
+                    <ui:Alert Severity="Error" Message="The donors could not be loaded. Check your connection, then try again.">
+                        <Button Content="Retry" Command="{Binding PressCommand}" CommandParameter="Retry" />
+                    </ui:Alert>
+                </StackPanel>
+
+                <StackPanel Classes="section">
+                    <TextBlock Classes="h2" Text="Badges" />
+                    <WrapPanel Classes="examples">
+                        <Border Classes="badge"><TextBlock Text="Not signed in yet" /></Border>
+                        <Border Classes="badge success"><TextBlock Text="Active" /></Border>
+                        <Border Classes="badge danger"><TextBlock Text="Deactivated" /></Border>
+                    </WrapPanel>
+                </StackPanel>
+
+                <StackPanel Classes="section">
+                    <TextBlock Classes="h2" Text="Modal" />
+                    <TextBlock Classes="muted" TextWrapping="Wrap"
+                               Text="Opens over the page and focuses its first button. Tab stays inside, Escape cancels, and the focus goes back to the button that opened it. When the action removes or refuses something, Cancel comes first, so Enter never confirms by accident." />
+                    <Button Content="Open the dialog" Command="{Binding OpenModalCommand}" HorizontalAlignment="Left" />
+                </StackPanel>
+
+                <StackPanel Classes="section">
+                    <TextBlock Classes="h2" Text="Form" />
+                    <TextBlock Classes="muted" TextWrapping="Wrap"
+                               Text="Fields one under the other, the required ones marked with a star, an error alert above when the API refuses the form, and the actions at the bottom, the main one first." />
+                    <Border Classes="table" Padding="{StaticResource Padding.Page}" MaxWidth="480" HorizontalAlignment="Left">
+                        <StackPanel Classes="form">
+                            <TextBlock Classes="h3" Text="New donor" />
+                            <ui:Alert Severity="Error" Message="Some fields need to be fixed." />
+                            <ui:FormField Label="Name" IsRequired="True" ErrorText="The name is required.">
+                                <TextBox />
+                            </ui:FormField>
+                            <ui:FormField Label="Type" IsRequired="True">
+                                <ComboBox ItemsSource="{Binding SampleRoles}" SelectedIndex="0" HorizontalAlignment="Stretch" />
+                            </ui:FormField>
+                            <ui:FormField Label="Notes" HelpText="Visible to employees only.">
+                                <TextBox AcceptsReturn="True" TextWrapping="Wrap" MinHeight="80" />
+                            </ui:FormField>
+                            <StackPanel Classes="form-actions">
+                                <Button Classes="primary" Content="Save" Command="{Binding PressCommand}" CommandParameter="Save" />
+                                <Button Content="Cancel" Command="{Binding PressCommand}" CommandParameter="Cancel" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+            </StackPanel>
+        </ScrollViewer>
+
+        <ui:Modal Title="Remove the access of Jean Tremblay?"
+                  IsOpen="{Binding IsModalOpen}"
+                  CloseCommand="{Binding CloseModalCommand}">
+            <StackPanel Spacing="{StaticResource Space.L}">
+                <TextBlock TextWrapping="Wrap"
+                           Text="They are refused from their next action. The account and its history are kept." />
+                <StackPanel Classes="form-actions">
+                    <Button Content="Cancel" Command="{Binding CloseModalCommand}" />
+                    <Button Classes="danger" Content="Remove access" Command="{Binding ConfirmModalCommand}" />
+                </StackPanel>
+            </StackPanel>
+        </ui:Modal>
+    </Grid>
+
+</UserControl>

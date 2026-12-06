@@ -1,5 +1,7 @@
 using System;
+using System.Linq;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Microsoft.Extensions.Configuration;
@@ -17,6 +19,12 @@ namespace MoissonMontreal.Desktop;
 public partial class App : Application
 {
     /// <summary>
+    /// Command-line argument that opens the component showcase instead of the app, without signing in:
+    /// <c>dotnet run --project src/MoissonMontreal.Desktop -- --components</c>.
+    /// </summary>
+    public const string ComponentsArgument = "--components";
+
+    /// <summary>
     /// Loads the application's XAML (styles and resources).
     /// </summary>
     public override void Initialize()
@@ -26,12 +34,24 @@ public partial class App : Application
 
     /// <summary>
     /// Runs once Avalonia is ready: reads <c>appsettings.json</c>, registers the services and opens the main window.
+    /// With <see cref="ComponentsArgument"/>, opens the component showcase instead.
     /// </summary>
     /// <exception cref="InvalidOperationException">Thrown when <c>appsettings.json</c> is missing, 
     /// when <c>Api:BaseUrl</c> is missing or invalid, or when a value in the AzureAd section is missing.</exception>
     public override void OnFrameworkInitializationCompleted()
     {
-        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { Args: { } args } showcase
+            && args.Contains(ComponentsArgument))
+        {
+            showcase.MainWindow = new Window
+            {
+                Title = "Moisson Montréal components",
+                Width = 1100,
+                Height = 800,
+                Content = new ComponentsView { DataContext = new ComponentsViewModel() },
+            };
+        }
+        else if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             var configuration = new ConfigurationBuilder()
                 .SetBasePath(AppContext.BaseDirectory)

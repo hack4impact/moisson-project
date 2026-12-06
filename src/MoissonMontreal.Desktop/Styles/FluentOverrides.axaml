@@ -1,0 +1,77 @@
+<!--
+    Gives the built-in Fluent controls (button, text box, combo box, list) the colors, font and radii of Tokens.axaml.
+-->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <StaticResource x:Key="ContentControlThemeFontFamily" ResourceKey="Font.Family" />
+    <StaticResource x:Key="ControlContentThemeFontSize" ResourceKey="Font.SizeBody" />
+    <StaticResource x:Key="ControlCornerRadius" ResourceKey="Radius.M" />
+
+    <StaticResource x:Key="SystemControlFocusVisualPrimaryBrush" ResourceKey="Brush.Focus" />
+    <StaticResource x:Key="SystemControlFocusVisualSecondaryBrush" ResourceKey="Brush.Background" />
+    <StaticResource x:Key="SystemControlFocusVisualPrimaryThickness" ResourceKey="Focus.Thickness" />
+    <Thickness x:Key="SystemControlFocusVisualSecondaryThickness">1</Thickness>
+
+    <StaticResource x:Key="ButtonPadding" ResourceKey="Padding.Control" />
+    <Thickness x:Key="ButtonBorderThemeThickness">1</Thickness>
+    <StaticResource x:Key="ButtonBackground" ResourceKey="Brush.Background" />
+    <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="Brush.Surface" />
+    <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="Brush.SurfaceAlt" />
+    <StaticResource x:Key="ButtonBackgroundDisabled" ResourceKey="Brush.DisabledBackground" />
+    <StaticResource x:Key="ButtonForeground" ResourceKey="Brush.Text" />
+    <StaticResource x:Key="ButtonForegroundPointerOver" ResourceKey="Brush.Text" />
+    <StaticResource x:Key="ButtonForegroundPressed" ResourceKey="Brush.Text" />
+    <StaticResource x:Key="ButtonForegroundDisabled" ResourceKey="Brush.DisabledText" />
+    <StaticResource x:Key="ButtonBorderBrush" ResourceKey="Brush.BorderStrong" />
+    <StaticResource x:Key="ButtonBorderBrushPointerOver" ResourceKey="Brush.Text" />
+    <StaticResource x:Key="ButtonBorderBrushPressed" ResourceKey="Brush.Text" />
+    <StaticResource x:Key="ButtonBorderBrushDisabled" ResourceKey="Brush.DisabledBackground" />
+
+    <StaticResource x:Key="TextControlThemePadding" ResourceKey="Padding.Control" />
+    <StaticResource x:Key="TextControlBackground" ResourceKey="Brush.Background" />
+    <StaticResource x:Key="TextControlBackgroundPointerOver" ResourceKey="Brush.Background" />
+    <StaticResource x:Key="TextControlBackgroundFocused" ResourceKey="Brush.Background" />
+    <StaticResource x:Key="TextControlBackgroundDisabled" ResourceKey="Brush.DisabledBackground" />
+    <StaticResource x:Key="TextControlForeground" ResourceKey="Brush.Text" />
+    <StaticResource x:Key="TextControlForegroundPointerOver" ResourceKey="Brush.Text" />
+    <StaticResource x:Key="TextControlForegroundFocused" ResourceKey="Brush.Text" />
+    <StaticResource x:Key="TextControlForegroundDisabled" ResourceKey="Brush.DisabledText" />
+    <StaticResource x:Key="TextControlPlaceholderForeground" ResourceKey="Brush.TextMuted" />
+    <StaticResource x:Key="TextControlPlaceholderForegroundPointerOver" ResourceKey="Brush.TextMuted" />
+    <StaticResource x:Key="TextControlPlaceholderForegroundFocused" ResourceKey="Brush.TextMuted" />
+    <StaticResource x:Key="TextControlPlaceholderForegroundDisabled" ResourceKey="Brush.DisabledText" />
+    <x:Double x:Key="TextControlPlaceholderOpacity">1</x:Double>
+    <StaticResource x:Key="TextControlBorderBrush" ResourceKey="Brush.BorderStrong" />
+    <StaticResource x:Key="TextControlBorderBrushPointerOver" ResourceKey="Brush.Text" />
+    <StaticResource x:Key="TextControlBorderBrushFocused" ResourceKey="Brush.Focus" />
+    <StaticResource x:Key="TextControlBorderBrushDisabled" ResourceKey="Brush.DisabledBackground" />
+    <Thickness x:Key="TextControlBorderThemeThickness">1</Thickness>
+    <Thickness x:Key="TextControlBorderThemeThicknessFocused">2</Thickness>
+    <StaticResource x:Key="TextControlSelectionHighlightColor" ResourceKey="Brush.Primary" />
+
+    <StaticResource x:Key="ComboBoxPadding" ResourceKey="Padding.Control" />
+    <StaticResource x:Key="ComboBoxBackground" ResourceKey="Brush.Background" />
+    <StaticResource x:Key="ComboBoxBackgroundPointerOver" ResourceKey="Brush.Background" />
+    <StaticResource x:Key="ComboBoxBackgroundPressed" ResourceKey="Brush.Surface" />
+    <StaticResource x:Key="ComboBoxBackgroundDisabled" ResourceKey="Brush.DisabledBackground" />
+    <StaticResource x:Key="ComboBoxForeground" ResourceKey="Brush.Text" />
+    <StaticResource x:Key="ComboBoxForegroundDisabled" ResourceKey="Brush.DisabledText" />
+    <StaticResource x:Key="ComboBoxPlaceHolderForeground" ResourceKey="Brush.TextMuted" />
+    <StaticResource x:Key="ComboBoxBorderBrush" ResourceKey="Brush.BorderStrong" />
+    <StaticResource x:Key="ComboBoxBorderBrushPointerOver" ResourceKey="Brush.Text" />
+    <StaticResource x:Key="ComboBoxBorderBrushPressed" ResourceKey="Brush.Focus" />
+    <StaticResource x:Key="ComboBoxBorderBrushDisabled" ResourceKey="Brush.DisabledBackground" />
+    <StaticResource x:Key="ComboBoxBackgroundBorderBrushFocused" ResourceKey="Brush.Focus" />
+    <StaticResource x:Key="ComboBoxDropDownGlyphForeground" ResourceKey="Brush.Text" />
+    <StaticResource x:Key="ComboBoxDropDownGlyphForegroundDisabled" ResourceKey="Brush.DisabledText" />
+    <StaticResource x:Key="ComboBoxDropDownBackground" ResourceKey="Brush.Background" />
+    <StaticResource x:Key="ComboBoxDropDownBorderBrush" ResourceKey="Brush.Border" />
+    <StaticResource x:Key="ComboBoxItemBackgroundPointerOver" ResourceKey="Brush.Surface" />
+    <StaticResource x:Key="ComboBoxItemBackgroundSelected" ResourceKey="Brush.Selection" />
+    <StaticResource x:Key="ComboBoxItemBackgroundSelectedPointerOver" ResourceKey="Brush.Selection" />
+    <StaticResource x:Key="ComboBoxItemForegroundSelected" ResourceKey="Brush.Text" />
+
+    <StaticResource x:Key="ListBoxItemPadding" ResourceKey="Padding.Cell" />
+
+</ResourceDictionary>
