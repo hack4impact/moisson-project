@@ -329,6 +329,11 @@ namespace MoissonMontreal.Api.Data.Migrations
                         .HasColumnType("character varying(30)")
                         .HasColumnName("code");
 
+                    b.Property<string>("Description")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("description");
+
                     b.Property<Guid>("DonationImportId")
                         .HasColumnType("uuid")
                         .HasColumnName("donation_import_id");
@@ -342,6 +347,11 @@ namespace MoissonMontreal.Api.Data.Migrations
                     b.Property<int>("RowNumber")
                         .HasColumnType("integer")
                         .HasColumnName("row_number");
+
+                    b.Property<string>("Unit")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("unit");
 
                     b.HasKey("Id")
                         .HasName("pk_donation_import_errors");

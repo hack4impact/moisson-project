@@ -1,0 +1,17 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:MoissonMontreal.Desktop.ViewModels.Temporary"
+             xmlns:design="using:MoissonMontreal.Desktop.Design"
+             x:Class="MoissonMontreal.Desktop.Views.Temporary.TemporaryDonationsView"
+             x:DataType="vm:TemporaryDonationsViewModel"
+             Design.DataContext="{x:Static design:DesignData.TemporaryDonations}"
+             Background="White"
+             Foreground="Black">
+
+    <TabControl Margin="8">
+        <TabItem Header="Importer" Content="{Binding Import}" />
+        <TabItem Header="À associer" Content="{Binding Reconciliation}" />
+        <TabItem Header="Calcul" Content="{Binding Calculation}" />
+    </TabControl>
+
+</UserControl>

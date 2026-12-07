@@ -4,8 +4,6 @@ using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 
-using ClosedXML.Excel;
-
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,6 +13,8 @@ using MoissonMontreal.Core.Donations;
 using MoissonMontreal.Core.Dtos;
 using MoissonMontreal.Core.Entities;
 using MoissonMontreal.Tests.Fixtures;
+
+using static MoissonMontreal.Tests.Fixtures.DonationExportFiles;
 
 namespace MoissonMontreal.Tests.Api;
 
@@ -28,9 +28,6 @@ public class DonationImportEndpointTests(PermissionsApiFactory factory) : IClass
     private const string FinanceObjectId = "cccccccc-0000-0000-0000-000000000002";
 
     private static readonly DateOnly DonationDate = new(2026, 11, 15);
-
-    private static readonly object[] Headers =
-        ["Type", "N°", "Withholding Tax Prod. Post. Group", "Description", "Code d'emplacement", "Quantité", "Code d’unité de mesure", "Qualité du test"];
 
     private int _supplyUserId;
 
@@ -497,32 +494,6 @@ public class DonationImportEndpointTests(PermissionsApiFactory factory) : IClass
         var content = new StreamContent(file);
         content.Headers.ContentType = new MediaTypeHeaderValue("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
         return content;
-    }
-
-    private static object[] Line(string code, string name, object quantity, string quality, string unit = "KG") =>
-        ["Article", code, "", name, "CDL", quantity, unit, quality];
-
-    private static MemoryStream Export(params object[][] rows)
-    {
-        using var workbook = new XLWorkbook();
-        var sheet = workbook.AddWorksheet("Lignes");
-        for (var column = 0; column < Headers.Length; column++)
-        {
-            sheet.Cell(1, column + 1).Value = XLCellValue.FromObject(Headers[column]);
-        }
-
-        for (var row = 0; row < rows.Length; row++)
-        {
-            for (var column = 0; column < rows[row].Length; column++)
-            {
-                sheet.Cell(row + 2, column + 1).Value = XLCellValue.FromObject(rows[row][column]);
-            }
-        }
-
-        var stream = new MemoryStream();
-        workbook.SaveAs(stream);
-        stream.Position = 0;
-        return stream;
     }
 
     private static User NewUser(string email, string name, string objectId, int roleId) => new()

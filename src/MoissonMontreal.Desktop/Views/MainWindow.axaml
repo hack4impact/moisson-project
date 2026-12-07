@@ -18,7 +18,7 @@
                               Margin="8"
                               IsVisible="{Binding IsSignedIn}">
             <Button Content="Home"      Command="{Binding ShowHomeCommand}" />
-            <Button Content="Donations" Command="{Binding ShowDonationsCommand}" />
+            <Button Content="Donations" Command="{Binding ShowDonationsCommand}" IsVisible="{Binding CanManageDonations}" />
             <Button Content="Donors"    Command="{Binding ShowDonorsCommand}" />
             <Button Content="Accounts"  Command="{Binding ShowAccountsCommand}" IsVisible="{Binding IsAdmin}" />
             <Button Content="Sign out"  Command="{Binding SignOutCommand}" />
