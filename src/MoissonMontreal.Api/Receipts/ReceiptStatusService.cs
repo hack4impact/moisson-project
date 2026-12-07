@@ -114,7 +114,8 @@ public class ReceiptStatusService(MoissonDbContext db, UserLookupService users, 
         User user,
         CancellationToken cancellationToken)
     {
-        var transition = ReceiptStateMachine.GetTransition(receipt.Status, action);
+        var replacesAnotherReceipt = receipt.ReplacesReceiptId is not null;
+        var transition = ReceiptStateMachine.GetTransition(receipt.Status, action, replacesAnotherReceipt);
         var savedReason = ReadReason(transition, reason);
 
         if (transition.ForbiddenToSubmitter && await FindSubmitterIdAsync(receipt.Id, cancellationToken) == user.Id)
@@ -167,7 +168,10 @@ public class ReceiptStatusService(MoissonDbContext db, UserLookupService users, 
         db.ReceiptStatusChanges.Add(change);
         await db.SaveChangesAsync(cancellationToken);
 
-        return new AppliedReceiptAction(change, newNumber ?? receipt.ReceiptNumber);
+        return new AppliedReceiptAction(
+            change,
+            newNumber ?? receipt.ReceiptNumber,
+            ReceiptStateMachine.AllowedActions(transition.To, replacesAnotherReceipt));
     }
 
     /// <summary>

@@ -360,6 +360,45 @@ public class ReceiptDocumentEndpointTests(PermissionsApiFactory factory) : IClas
     }
 
     [Fact]
+    public async Task Replacement_CannotBeCancelled_BeforeItIsIssued()
+    {
+        var receiptId = await CreateValuedReceiptAsync("Boulangerie à remplacer");
+        await ApproveAsync(receiptId);
+        await PostAsync(Supply, receiptId, "issue");
+        var replacement = await (await PostAsync(Supply, receiptId, "replace", new ReceiptReasonRequest("Mauvaise quantité")))
+            .Content.ReadFromJsonAsync<ReceiptReplacementDto>();
+
+        var cancelDraft = await PostAsync(Supply, replacement!.ReplacementReceiptId, "cancel", new ReceiptReasonRequest("Annulé par erreur"));
+        var submit = await (await PostAsync(Supply, replacement.ReplacementReceiptId, "submit")).Content.ReadFromJsonAsync<ReceiptStatusChangeDto>();
+        var cancelPending = await PostAsync(Supply, replacement.ReplacementReceiptId, "cancel", new ReceiptReasonRequest("Annulé par erreur"));
+
+        Assert.Equal(HttpStatusCode.Conflict, cancelDraft.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, cancelPending.StatusCode);
+        Assert.DoesNotContain(ReceiptAction.Cancel, submit!.AllowedActions);
+        await using var context = factory.CreateDbContext();
+        Assert.Equal(
+            ReceiptStatus.PendingSupplyApproval,
+            await context.Receipts.Where(r => r.Id == replacement.ReplacementReceiptId).Select(r => r.Status).SingleAsync());
+    }
+
+    [Fact]
+    public async Task IssuedReplacement_CanBeReplacedAgain()
+    {
+        var receiptId = await CreateValuedReceiptAsync("Boulangerie à remplacer");
+        await ApproveAsync(receiptId);
+        await PostAsync(Supply, receiptId, "issue");
+        var replacement = await (await PostAsync(Supply, receiptId, "replace", new ReceiptReasonRequest("Mauvaise quantité")))
+            .Content.ReadFromJsonAsync<ReceiptReplacementDto>();
+        await ApproveAsync(replacement!.ReplacementReceiptId);
+        var issue = await (await PostAsync(Supply, replacement.ReplacementReceiptId, "issue")).Content.ReadFromJsonAsync<ReceiptStatusChangeDto>();
+
+        var again = await PostAsync(Supply, replacement.ReplacementReceiptId, "replace", new ReceiptReasonRequest("Encore une erreur"));
+
+        Assert.Contains(ReceiptAction.Cancel, issue!.AllowedActions);
+        Assert.Equal(HttpStatusCode.Created, again.StatusCode);
+    }
+
+    [Fact]
     public async Task Database_RefusesMovingALineIntoAnIssuedReceipt()
     {
         var issuedId = await CreateValuedReceiptAsync("Boulangerie figée");

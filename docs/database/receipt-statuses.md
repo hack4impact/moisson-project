@@ -46,7 +46,7 @@ GitHub draws this diagram directly. To edit it elsewhere, paste the block into [
 | ApproveLevel2 | PendingFinanceApproval | Approved | Finance, Admin | |
 | RefuseLevel2 | PendingFinanceApproval | Draft | Finance, Admin | Required |
 | Issue | Approved | Issued | Supply, Supply Director, Admin | |
-| Cancel | Any status except Cancelled | Cancelled | Supply, Supply Director, Admin | Required |
+| Cancel | Any status except Cancelled (a replacement: only once issued, see rule 7) | Cancelled | Supply, Supply Director, Admin | Required |
 
 The roles come from the permissions in [roles-permissions.md](../auth/roles-permissions.md): preparing, issuing and cancelling need "Prepare, issue and generate receipts", and each approval level needs its own permission.
 
@@ -58,6 +58,7 @@ The roles come from the permissions in [roles-permissions.md](../auth/roles-perm
 4. Every change is saved in the receipt_status_changes table with the status before and after, the employee, the date and time, and the reason. The status and its history are saved together, so one is never saved without the other.
 5. If two employees act on the same receipt at the same time, the receipt is locked until the first change is saved. The second action waits, then is checked against the new status and the new submitter: if it is no longer allowed, it gets an error and the employee must reload the receipt.
 6. Cancelling a receipt keeps its lines, so the original stays readable, but its food items are free again and can go on a new receipt.
+7. A receipt that replaces a cancelled receipt cannot be cancelled before it is issued. The receipt it replaces is already cancelled and cannot be replaced again, so cancelling the replacement would leave the donor with no valid receipt. It can still be refused back to Draft and corrected. Once issued, it can be cancelled or replaced like any other receipt.
 
 The database also refuses an unknown status, a change without a reason when a receipt is refused or cancelled, and the deletion of a receipt or an employee that appears in the history. See [receipts.md](receipts.md).
 

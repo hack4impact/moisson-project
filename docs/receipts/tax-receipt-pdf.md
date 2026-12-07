@@ -68,7 +68,7 @@ A mistake on an issued receipt is never corrected on the receipt itself. `POST /
 1. Cancels the issued receipt, with the reason given. It keeps its number, which is never given again, and its PDF stays available with a cancelled banner.
 2. Creates a new receipt in Draft for the same donor, with a copy of the food items and their values, that refers to the cancelled receipt (replaces_receipt_id).
 
-The replacement is corrected if needed, then goes through approval and is issued with a new number like any receipt. Its PDF states which receipt it cancels and replaces. A receipt can be replaced only once. The exact behavior (for example whether the replacement keeps the original number or date) is to be confirmed with Moisson Montréal.
+The replacement is corrected if needed, then goes through approval and is issued with a new number like any receipt. Its PDF states which receipt it cancels and replaces. A receipt can be replaced only once, so the replacement cannot be cancelled before it is issued: it can only be refused back to Draft and corrected. Once issued, it can be replaced in turn. The exact behavior (for example whether the replacement keeps the original number or date) is to be confirmed with Moisson Montréal.
 
 ## Still to confirm with Moisson Montréal
 
