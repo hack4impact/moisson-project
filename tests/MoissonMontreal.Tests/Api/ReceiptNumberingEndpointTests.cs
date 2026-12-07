@@ -163,11 +163,24 @@ public class ReceiptNumberingEndpointTests(PermissionsApiFactory factory) : ICla
     private async Task<Guid> CreateReceiptAsync(ReceiptStatus status)
     {
         await using var context = factory.CreateDbContext();
+        var donor = TestDonors.Complete();
+        var bread = new FoodItem
+        {
+            Donor = donor,
+            Name = "Pain",
+            Quantity = 12.50m,
+            Unit = "kg",
+            DonationDate = new DateOnly(2026, 11, 3),
+            Quality = "B",
+        };
+        context.FoodItems.Add(bread);
+        await context.SaveChangesAsync();
         var receipt = new Receipt
         {
-            Donor = new Donor { Name = "Boulangerie Saint-Laurent" },
-            TotalAmount = 44.97m,
+            DonorId = donor.Id,
+            TotalAmount = 37.50m,
             Status = status,
+            Items = [new ReceiptItem { FoodItemId = bread.Id, Quantity = 12.50m, Unit = "kg", UnitPrice = 4.00m, QualityPercent = 75m }],
         };
         context.Receipts.Add(receipt);
         await context.SaveChangesAsync();

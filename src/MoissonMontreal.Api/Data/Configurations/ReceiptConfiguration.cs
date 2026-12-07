@@ -12,6 +12,8 @@ public class ReceiptConfiguration : IEntityTypeConfiguration<Receipt>
 {
     public const string ReceiptNumberIndex = "ix_receipts_receipt_number";
 
+    public const string ReplacesReceiptIdIndex = "ix_receipts_replaces_receipt_id";
+
     /// <summary>
     /// Configures the columns, constraint and donor relationship of the receipts table.
     /// </summary>
@@ -31,6 +33,13 @@ public class ReceiptConfiguration : IEntityTypeConfiguration<Receipt>
             t.HasCheckConstraint(
                 "ck_receipts_receipt_number_only_once_issued",
                 $"status IN ('{nameof(ReceiptStatus.Issued)}', '{nameof(ReceiptStatus.Cancelled)}') OR receipt_number IS NULL");
+            t.HasCheckConstraint(
+                "ck_receipts_advantage_amount_range",
+                "advantage_amount >= 0 AND (advantage_amount = 0 OR advantage_amount <= total_amount)");
+            t.HasCheckConstraint(
+                "ck_receipts_issued_details_frozen",
+                "receipt_number IS NULL OR (issued_at IS NOT NULL AND donor_name IS NOT NULL)");
+            t.HasCheckConstraint("ck_receipts_replaces_another_receipt", "replaces_receipt_id <> id");
         });
 
         builder.Property(r => r.Id).HasDefaultValueSql("gen_random_uuid()");
@@ -51,6 +60,25 @@ public class ReceiptConfiguration : IEntityTypeConfiguration<Receipt>
         builder.HasIndex(r => r.ReceiptNumber)
             .IsUnique()
             .HasDatabaseName(ReceiptNumberIndex);
+
+        builder.Property(r => r.AdvantageAmount).HasPrecision(12, 2).HasDefaultValue(0m);
+
+        builder.Property(r => r.DonorName).HasMaxLength(Donor.NameMaxLength);
+
+        builder.Property(r => r.DonorCity).HasMaxLength(Donor.CityMaxLength);
+
+        builder.Property(r => r.DonorProvince).HasMaxLength(Donor.ProvinceMaxLength);
+
+        builder.Property(r => r.DonorPostalCode).HasMaxLength(Donor.PostalCodeMaxLength);
+
+        builder.HasIndex(r => r.ReplacesReceiptId)
+            .IsUnique()
+            .HasDatabaseName(ReplacesReceiptIdIndex);
+
+        builder.HasOne(r => r.ReplacesReceipt)
+            .WithOne()
+            .HasForeignKey<Receipt>(r => r.ReplacesReceiptId)
+            .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasOne(r => r.Donor)
             .WithMany()

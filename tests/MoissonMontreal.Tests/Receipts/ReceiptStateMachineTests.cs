@@ -96,6 +96,26 @@ public class ReceiptStateMachineTests
         Assert.Empty(ReceiptStateMachine.AllowedActions(ReceiptStatus.Cancelled));
     }
 
+    [Theory]
+    [InlineData(ReceiptStatus.Draft)]
+    [InlineData(ReceiptStatus.PendingSupplyApproval)]
+    [InlineData(ReceiptStatus.PendingFinanceApproval)]
+    [InlineData(ReceiptStatus.Approved)]
+    public void Replacement_CannotBeCancelled_BeforeItIsIssued(ReceiptStatus status)
+    {
+        Assert.DoesNotContain(ReceiptAction.Cancel, ReceiptStateMachine.AllowedActions(status, replacesAnotherReceipt: true));
+        Assert.Throws<InvalidReceiptTransitionException>(
+            () => ReceiptStateMachine.GetTransition(status, ReceiptAction.Cancel, replacesAnotherReceipt: true));
+    }
+
+    [Fact]
+    public void IssuedReplacement_CanBeCancelled()
+    {
+        Assert.Equal(
+            ReceiptStatus.Cancelled,
+            ReceiptStateMachine.GetTransition(ReceiptStatus.Issued, ReceiptAction.Cancel, replacesAnotherReceipt: true).To);
+    }
+
     [Fact]
     public void GetTransition_ExplainsWhatIsAllowed_WhenTheActionIsRefused()
     {
