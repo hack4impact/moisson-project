@@ -88,7 +88,7 @@ Two rules protect the app from being left without an administrator:
 - An admin cannot change their own role or remove their own access.
 - The last active admin cannot lose the role or be deactivated. An admin who has never signed in still counts as active.
 
-The very first Admin account cannot be added from the app, since no admin exists yet. It is inserted once directly in the database during the setup on Azure.
+The very first Admin account cannot be added from the app, since no admin exists yet. The [deployment](../azure/deployment.md) creates it once, while the application has no account.
 
 ### Handing over the administrator role
 

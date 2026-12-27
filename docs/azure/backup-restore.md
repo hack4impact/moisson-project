@@ -39,7 +39,7 @@ The scripts read their settings from environment variables, never from a file of
 | `BACKUP_AGE_RECIPIENT` | backup | no | Public age key that encrypts the backups (starts with `age1`) |
 | `BACKUP_AGE_IDENTITY` | restore | **yes** (the file) | Path of the file that holds the private age key |
 | `BACKUP_STORAGE_URL` | both | no | URL of the Blob Storage container, such as `https://<account>.blob.core.windows.net/db-backups` |
-| `BACKUP_STORAGE_SAS` | both | **yes** | SAS token of that container. The backup needs read, write, list and delete. A restore only needs read |
+| `BACKUP_STORAGE_SAS` | both | **yes** | SAS token of that container. A restore only needs read. The backup job in Azure does not need it: it uses its managed identity. A backup made anywhere else needs read, write, list and delete |
 | `BACKUP_RETENTION_DAYS` | backup | no | Days a backup is kept. **30 by default, a temporary value until Moisson Montréal confirms the retention** |
 
 ## Encryption keys
@@ -141,12 +141,19 @@ They check that a restored database is identical to the source, row by row, with
 
 ## Deployment in Azure
 
-The daily job needs these Azure resources:
+[infra/main.bicep](../../infra/main.bicep) creates everything the daily job needs, and [deployment.md](deployment.md) explains how to deploy it:
 
-1. **Storage account** in Canada Central, with geo-redundant storage so a copy is kept in Canada East, and a private container `db-backups`.
-2. **Image** pushed to the Azure Container Registry of the project, as the API image.
-3. **Container Apps Job** with a schedule trigger, such as `0 7 * * *` (07:00 UTC, 2:00 or 3:00 in Montréal). Its settings are the variables above, with `PGSSLMODE=require`. `PGPASSWORD` and `BACKUP_STORAGE_SAS` are secrets of the job, never in the image or the repository.
-4. **Access to the storage**: either a SAS token kept as a secret of the job, which expires and must be renewed, or a managed identity of the job, which needs no secret. A managed identity is better, and needs a small change in the `storage` and `list_backups` functions of `backup.sh` to send its token instead of a SAS token.
-5. **Access to the database**: the job must reach the PostgreSQL server (firewall or private network).
-6. **Alert**: an Azure Monitor alert sends an email when a job execution fails, so a failure does not go unnoticed.
-7. **Restore test**: after the first backup, restore it into a separate database with the procedure above, and add the measured time to this page.
+- **Storage account** in Canada Central, with geo-redundant storage so a copy is kept in Canada East, and a private container `db-backups`.
+- **Container Apps job** `moisson-backup`, every day at 07:00 UTC (2:00 or 3:00 in Montréal), with the image `db-backup` of the GitHub Container Registry.
+- **Access to the storage** through the managed identity of the job, limited to this container. There is no token to renew.
+- **Alert** by email when no backup succeeded in the last day. It looks for the `SUCCESS backup=` line, so a job that never started is reported too.
+
+To start a backup now:
+
+```bash
+az containerapp job start --resource-group rg-moisson --name moisson-backup
+```
+
+After the first backup, restore it into a separate database with the procedure above, and add the measured time to this page.
+
+PostgreSQL in Azure also keeps its own backups for 7 days, which can bring the server back to any minute of that period. They are deleted with the server, so they do not replace the daily job.
