@@ -38,7 +38,7 @@ function Set-Signature([string]$Path) {
 
 if (Test-Path $app) { Remove-Item $app -Recurse -Force }
 Invoke-DotNet publish (Join-Path $root 'src\MoissonMontreal.Desktop') --configuration Release --runtime win-x64 --self-contained true `
-    --output $app -p:Version=$Version -p:DebugType=none --nologo
+    --output $app "-p:Version=$Version" "-p:DebugType=none" --nologo
 
 $settingsPath = Join-Path $app 'appsettings.json'
 $settings = [IO.File]::ReadAllText($settingsPath) | ConvertFrom-Json
@@ -50,7 +50,7 @@ Set-Signature (Join-Path $app 'MoissonMontreal.Desktop.dll')
 Set-Signature (Join-Path $app 'MoissonMontreal.Core.dll')
 
 Invoke-DotNet build (Join-Path $PSScriptRoot 'MoissonMontreal.Installer.wixproj') --configuration Release --output $output `
-    -p:Version=$Version "-p:AppFolder=$app" --nologo
+    "-p:Version=$Version" "-p:AppFolder=$app" --nologo
 
 $installer = Join-Path $output "MoissonMontreal-$Version.msi"
 Move-Item (Get-ChildItem $output -Recurse -Filter 'MoissonMontreal.msi' | Select-Object -First 1).FullName $installer -Force
