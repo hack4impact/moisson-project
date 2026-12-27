@@ -1,0 +1,34 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+
+  <!-- The upgrade code never changes: Windows uses it to replace an older version instead of installing a second one. -->
+  <Package Name="Moisson Montréal - Reçus" Manufacturer="Moisson Montréal" Version="$(Version)" Language="3084" Codepage="1252"
+           UpgradeCode="6E1F0C0B-5A0E-4C39-9F0E-6B7B0C6D9A21" Scope="perMachine">
+    <SummaryInformation Codepage="1252" />
+    <MajorUpgrade DowngradeErrorMessage="Une version plus récente est déjà installée." />
+    <MediaTemplate EmbedCab="yes" />
+    <Icon Id="AppIcon" SourceFile="..\src\MoissonMontreal.Desktop\Assets\moisson-montreal.ico" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="Moisson Montreal" />
+    </StandardDirectory>
+
+    <ComponentGroup Id="Application" Directory="INSTALLFOLDER">
+      <Component>
+        <File Id="AppExe" Source="!(bindpath.app)\MoissonMontreal.Desktop.exe" KeyPath="yes">
+          <Shortcut Id="StartMenu" Directory="ProgramMenuFolder" Name="Moisson Montréal - Reçus" Advertise="yes" />
+        </File>
+      </Component>
+      <Files Include="!(bindpath.app)\**">
+        <Exclude Files="!(bindpath.app)\MoissonMontreal.Desktop.exe" />
+        <Exclude Files="!(bindpath.app)\**.pdb" />
+      </Files>
+    </ComponentGroup>
+
+    <Feature Id="Main">
+      <ComponentGroupRef Id="Application" />
+    </Feature>
+  </Package>
+
+</Wix>

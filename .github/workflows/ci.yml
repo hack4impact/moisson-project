@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, develop]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    name: Tests (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: unit
+            filter: Category!=Integration
+          - name: integration
+            filter: Category=Integration&FullyQualifiedName!~Tests.DbBackup
+          - name: backup and restore
+            filter: FullyQualifiedName~Tests.DbBackup
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: dotnet build tests/MoissonMontreal.Tests --configuration Release
+      - run: dotnet test tests/MoissonMontreal.Tests --configuration Release --no-build --filter "${{ matrix.filter }}"
+
+  infrastructure:
+    name: Infrastructure files
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: az bicep build --file infra/main.bicep --stdout > /dev/null
+      - run: shellcheck infra/deploy.sh infra/db-backup/*.sh
+      - run: docker build --file infra/api/Dockerfile .
+
+  installer:
+    name: Windows installer
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: ./installer/build.ps1 -Version 0.0.1 -ApiUrl https://example.org
+        shell: pwsh

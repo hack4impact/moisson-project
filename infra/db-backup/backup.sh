@@ -6,7 +6,8 @@
 #   PGHOST, PGPORT, PGUSER, PGPASSWORD, PGDATABASE  connection to the database (standard PostgreSQL variables)
 #   BACKUP_AGE_RECIPIENT                            public age key that encrypts the backup
 #   BACKUP_STORAGE_URL                              URL of the Blob Storage container that keeps the backups
-#   BACKUP_STORAGE_SAS                              SAS token that gives access to that container
+#   BACKUP_STORAGE_SAS                              SAS token that gives access to that container. Not needed in Azure,
+#                                                   where the managed identity of the job is used instead
 #   BACKUP_RETENTION_DAYS                           number of days a backup is kept (default: 30, temporary value)
 set -Eeuo pipefail
 
@@ -26,28 +27,44 @@ fail() {
 }
 
 step="settings"
-for setting in PGHOST PGUSER PGDATABASE BACKUP_AGE_RECIPIENT BACKUP_STORAGE_URL BACKUP_STORAGE_SAS; do
+required=(PGHOST PGUSER PGDATABASE BACKUP_AGE_RECIPIENT BACKUP_STORAGE_URL)
+# Azure gives IDENTITY_ENDPOINT and IDENTITY_HEADER to a job that has a managed identity.
+[ -n "${IDENTITY_ENDPOINT:-}" ] || required+=(BACKUP_STORAGE_SAS)
+for setting in "${required[@]}"; do
     [ -n "${!setting:-}" ] || fail "missing=${setting}"
 done
 retention_days="${BACKUP_RETENTION_DAYS:-30}"
 [[ "${retention_days}" =~ ^[1-9][0-9]*$ ]] || fail "reason=BACKUP_RETENTION_DAYS must be a whole number of days, at least 1"
 
+# Gets a token of the managed identity for Blob Storage and keeps it in a file only this user can read, so it never
+# shows in the list of processes. Does nothing when a SAS token is given.
+authorize() {
+    [ -z "${BACKUP_STORAGE_SAS:-}" ] || return 0
+    local token
+    token=$(curl --silent --show-error --fail --header "X-IDENTITY-HEADER: ${IDENTITY_HEADER}" \
+        "${IDENTITY_ENDPOINT}?resource=https://storage.azure.com/&api-version=2019-08-01" \
+        | grep --only-matching '"access_token": *"[^"]*"' | cut --delimiter='"' --fields=4)
+    [ -n "${token}" ] || fail "reason=the managed identity gave no token"
+    (umask 077 && echo "Authorization: Bearer ${token}" > "${work_dir}/authorization")
+}
+
 # Sends one request to the Blob Storage container. Extra curl options can be added after the blob name.
 storage() {
     local method="$1" blob="$2"
     shift 2
-    curl --silent --show-error --fail --request "${method}" --header "x-ms-version: 2021-08-06" "$@" \
-        "${BACKUP_STORAGE_URL}/${blob}?${BACKUP_STORAGE_SAS}"
+    curl --silent --show-error --fail --request "${method}" --header "x-ms-version: 2021-08-06" \
+        --header "@${work_dir}/authorization" "$@" "${BACKUP_STORAGE_URL}/${blob}?${BACKUP_STORAGE_SAS:-}"
 }
 
 # Prints the name of every backup file in the container, one per line.
 list_backups() {
-    curl --silent --show-error --fail --header "x-ms-version: 2021-08-06" \
-        "${BACKUP_STORAGE_URL}?restype=container&comp=list&prefix=moisson-&${BACKUP_STORAGE_SAS}" \
+    curl --silent --show-error --fail --header "x-ms-version: 2021-08-06" --header "@${work_dir}/authorization" \
+        "${BACKUP_STORAGE_URL}?restype=container&comp=list&prefix=moisson-&${BACKUP_STORAGE_SAS:-}" \
         | { grep --only-matching '<Name>[^<]*</Name>' || true; } | sed 's/<[^>]*>//g'
 }
 
 work_dir="$(mktemp -d)"
+: > "${work_dir}/authorization"
 trap 'rm -rf "${work_dir}"' EXIT
 trap 'log "FAILED step=${step}"; exit 1' ERR
 
@@ -75,6 +92,7 @@ step="checksum"
 
 # The checksum is sent last: a backup without its checksum file is incomplete and restore.sh refuses it.
 step="upload"
+authorize
 storage PUT "${name}.tar.age" --header "x-ms-blob-type: BlockBlob" --upload-file "${work_dir}/${name}.tar.age"
 storage PUT "${name}.tar.age.sha256" --header "x-ms-blob-type: BlockBlob" --upload-file "${work_dir}/${name}.tar.age.sha256"
 
