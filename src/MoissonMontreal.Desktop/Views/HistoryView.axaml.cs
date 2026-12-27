@@ -39,7 +39,7 @@ public partial class HistoryView : UserControl
         base.OnUnloaded(e);
         if (DataContext is HistoryViewModel viewModel)
         {
-            viewModel.LoadCommand.Cancel();
+            viewModel.Stop();
         }
     }
 }

@@ -7,21 +7,24 @@
              xmlns:design="using:MoissonMontreal.Desktop.Design"
              x:Class="MoissonMontreal.Desktop.Views.DonorsView"
              x:DataType="vm:DonorsViewModel"
+             x:Name="Root"
              Design.DataContext="{x:Static design:DesignData.Donors}">
 
     <ScrollViewer>
         <StackPanel Margin="{StaticResource Padding.Page}" Spacing="{StaticResource Space.L}">
             <DockPanel>
                 <Button DockPanel.Dock="Right" Content="+ Ajouter un donateur" Command="{Binding NewCommand}"
-                        IsVisible="{Binding CurrentDonorId, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                <Button Classes="back" Content="← Donateurs" Command="{Binding BackCommand}" HorizontalAlignment="Left" />
+                        IsVisible="{Binding CanManage}" />
+                <Button Classes="back" Content="← Retour" Command="{Binding BackCommand}" HorizontalAlignment="Left" />
             </DockPanel>
             <Border Classes="form-panel" MaxWidth="900">
                 <StackPanel Spacing="{StaticResource Space.L}">
                     <TextBlock Classes="h2" Text="{Binding FormTitle}" TextAlignment="Center" />
-                    <ui:Alert Severity="Error" Message="{Binding StatusMessage}" IsVisible="{Binding ShowsFailure}" />
+                    <ui:Alert Severity="Error" Message="{Binding StatusMessage}" IsVisible="{Binding ShowsFailure}">
+                        <Button Content="Recharger la fiche" Command="{Binding LoadCommand}" IsVisible="{Binding IsOutdated}" />
+                    </ui:Alert>
                     <ui:Alert Severity="Success" Message="{Binding StatusMessage}" IsVisible="{Binding ShowsSuccess}" />
-                    <StackPanel Spacing="{StaticResource Space.M}">
+                    <StackPanel Spacing="{StaticResource Space.M}" IsEnabled="{Binding CanManage}">
                         <ui:FormField Classes="inline" Label="Type" IsRequired="True" ErrorText="{Binding TypeError}">
                             <ComboBox ItemsSource="{Binding Types}" SelectedItem="{Binding Type}" PlaceholderText="Choisir..." HorizontalAlignment="Stretch">
                                 <ComboBox.ItemTemplate>
@@ -67,8 +70,50 @@
                             <ui:Spinner />
                             <TextBlock Text="Un instant..." />
                         </StackPanel>
-                        <Button Classes="primary" Content="Enregistrer" Command="{Binding SaveCommand}" />
+                        <Button Classes="primary" Content="Enregistrer" Command="{Binding SaveCommand}" IsVisible="{Binding CanManage}" />
                     </StackPanel>
+                </StackPanel>
+            </Border>
+            <Border Classes="card" MaxWidth="900" IsVisible="{Binding HasActivity}">
+                <StackPanel Spacing="{StaticResource Space.M}">
+                    <TextBlock Classes="h3" Text="Dons et reçus" />
+                    <UniformGrid Rows="1" ColumnSpacing="14">
+                        <Border Classes="tile">
+                            <StackPanel Spacing="2">
+                                <TextBlock Classes="label" Text="Dons" />
+                                <TextBlock Classes="h3" Text="{Binding Activity.DonationCount, FallbackValue='-'}" />
+                            </StackPanel>
+                        </Border>
+                        <Border Classes="tile">
+                            <StackPanel Spacing="2">
+                                <TextBlock Classes="label" Text="Reçus émis" />
+                                <TextBlock Classes="h3" Text="{Binding Activity.IssuedReceiptCount, FallbackValue='-'}" />
+                            </StackPanel>
+                        </Border>
+                        <Border Classes="tile">
+                            <StackPanel Spacing="2">
+                                <TextBlock Classes="label" Text="Valeur des reçus émis" />
+                                <TextBlock Classes="h3" Text="{Binding IssuedValueText}" />
+                            </StackPanel>
+                        </Border>
+                    </UniformGrid>
+                    <TextBlock Classes="muted" Text="Aucun reçu pour ce donateur." IsVisible="{Binding !HasReceipts}" />
+                    <ItemsControl ItemsSource="{Binding Receipts}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="m:ReceiptRow">
+                                <Border Classes="table-line">
+                                    <Grid ColumnDefinitions="110,*,110,140,90" ColumnSpacing="12">
+                                        <TextBlock Text="{Binding DateText}" />
+                                        <TextBlock Grid.Column="1" Classes="muted" Text="{Binding NumberText}" />
+                                        <TextBlock Grid.Column="2" Classes="right" Text="{Binding ValueText}" />
+                                        <views:DonationBadge Grid.Column="3" />
+                                        <Button Grid.Column="4" Classes="link" Content="Ouvrir" HorizontalAlignment="Right"
+                                                Command="{Binding #Root.((vm:DonorsViewModel)DataContext).OpenReceiptCommand}" CommandParameter="{Binding}" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                 </StackPanel>
             </Border>
         </StackPanel>

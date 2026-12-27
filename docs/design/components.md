@@ -262,8 +262,15 @@ A form puts the parts above together:
 
 Every screen of the app uses the library. `dotnet run --project src/MoissonMontreal.Desktop -- --demo` opens the app with made-up data, without the API and without a password.
 
-| Screen | Data |
+Every screen gets its data from the API through `IApiClient`. In the demonstration, `FakeApiClient` takes its place and keeps everything in memory. It uses the same state machine and the same calculation as the API, so a receipt can be followed from the draft to its replacement. Only the PDF needs the real server.
+
+| Tab or button | Views |
 | --- | --- |
-| Sign-in, donor list, donor form, accounts, price grid, price history | From the API |
-| Home, history, requests in progress, calculation, receipt preview | Empty until the API can list the donations and the receipts. Implement `IDonationData` with these routes, in place of `PendingDonationData` |
-| New donation | Title only: the screen has no mockup yet |
+| Accueil | `HomeView` |
+| Donateurs | `DonorListView`, `DonorsView` |
+| Historique | `HistoryView` |
+| Demande en cours | `RequestsView` |
+| Grilles de prix | `PriceGridView`, `PriceHistoryView` |
+| + Nouveau don | `NewDonationView`, with `DonationImportView`, `ManualDonationView` and `ReconciliationView` |
+| Comptes (Admin) | `AccountsView` |
+| A donation, opened from any list | `CalculationView`, then `ReceiptView` for the preview |

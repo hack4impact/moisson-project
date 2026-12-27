@@ -20,7 +20,7 @@ One row per kind of food. The table was created for the price grid, and these co
 - **name**: name of the food, for example Pain
 - **category**: group the food belongs to, for example Boulangerie
 - **business_central_code**: code of this food in Business Central. Two catalog items cannot share a code
-- **unit**: unit used to count the food, such as kg or caisse. Free text for now, until issue #28 decides how the price of one unit works
+- **unit**: unit used to count the food, such as kg. Prices are per kilogram (issue #28), so a donation of an item in another unit cannot be valued
 - **quality_class**: quality class of this food, such as A, B or C. When it is set, it must be a class that exists. It is empty until someone picks it, as for items imported from Business Central. The class is stored on the catalog item
 - **created_at**: date and time the item was added, stored in UTC
 - **updated_at**: date and time of the last change, stored in UTC. Empty until the item is edited

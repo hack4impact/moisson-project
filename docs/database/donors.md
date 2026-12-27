@@ -89,7 +89,7 @@ The search reads the search_name column through the trigram index ix_donors_sear
 - A Business Central code that another donor already uses returns 409.
 - In the list, a page below 1, a page size below 1 or an unknown sort returns 400, with one message per parameter.
 
-The donor screens of the desktop app are temporary, until they are rebuilt with the component library (#75). The Donors page lists the donors with a search field and pages. Clicking a donor opens its profile, where it can be edited, and New donor opens an empty profile.
+In the desktop app, the Donateurs page lists the donors with a search field and pages. Clicking a donor opens the profile, with its number of donations, its issued receipts and the latest ones. The profile is read-only for a role that cannot manage donors.
 
 ## Migrations
 

@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MoissonMontreal.Core.Receipts;
 using MoissonMontreal.Desktop.Models;
@@ -9,105 +8,120 @@ using MoissonMontreal.Desktop.Models;
 namespace MoissonMontreal.Desktop.ViewModels;
 
 /// <summary>
-/// One step of the receipt, from the entry of the donation to the issued PDF.
+/// One step of the progress of a receipt.
 /// </summary>
-/// <param name="Number">Position of the step, starting at 1.</param>
-/// <param name="Title">Name of the step.</param>
-/// <param name="IsDone"><c>true</c> when the step is finished.</param>
-/// <param name="IsNext"><c>true</c> for the first step that is not finished.</param>
+/// <param name="Number">Number of the step.</param>
+/// <param name="Title">Text of the step.</param>
+/// <param name="IsDone"><c>true</c> once done.</param>
+/// <param name="IsNext"><c>true</c> for the step to do now.</param>
 public record ReceiptStep(int Number, string Title, bool IsDone, bool IsNext);
 
 /// <summary>
-/// Logic of the receipt page: a preview of the receipt, its steps and its actions.
+/// Logic of the receipt preview. The actions are those of the page of the donation, which keeps the receipt up to date.
 /// </summary>
 public partial class ReceiptViewModel : ViewModelBase
 {
-    /// <summary>
-    /// Goes back to the page the receipt was opened from.
-    /// </summary>
     private readonly Action _back;
 
     /// <summary>
-    /// Creates the receipt page.
+    /// Creates the page.
     /// </summary>
-    /// <param name="donation">Donation the receipt is for.</param>
-    /// <param name="back">Goes back to the page the receipt was opened from.</param>
-    public ReceiptViewModel(DonationRecord donation, Action back)
+    /// <param name="donation">Page of the donation.</param>
+    /// <param name="back">Returns to it.</param>
+    public ReceiptViewModel(CalculationViewModel donation, Action back)
     {
         Donation = donation;
         _back = back;
-        Items = donation.Items.Where(item => !item.IsExcluded).ToList();
-        Excluded = donation.Items
-            .Where(item => item.IsExcluded)
-            .Select(item => $"{item.Description}, {item.WeightText} (classe {item.QualityClass}, valeur 0 $)")
-            .ToList();
-
-        var done = donation.Status switch
+        donation.PropertyChanged += (_, e) =>
         {
-            ReceiptStatus.PendingFinanceApproval => 2,
-            ReceiptStatus.Approved => 3,
-            ReceiptStatus.Issued => 4,
-            _ => 1,
+            if (e.PropertyName == nameof(CalculationViewModel.Receipt))
+            {
+                // Every text of the page comes from the receipt.
+                OnPropertyChanged(string.Empty);
+            }
         };
-        string[] titles = ["Don saisi", "Approuvé par l'approvisionnement", "Approuvé par les finances", "Reçu émis en PDF"];
-        Steps = titles.Select((title, index) => new ReceiptStep(index + 1, title, index < done, index == done)).ToList();
     }
 
-    /// <summary>
-    /// Donation the receipt is for.
-    /// </summary>
-    public DonationRecord Donation { get; }
+    /// <summary>Page of the donation, with the receipt and the actions.</summary>
+    public CalculationViewModel Donation { get; }
 
-    /// <summary>
-    /// Lines that count on the receipt.
-    /// </summary>
-    public IReadOnlyList<DonationItem> Items { get; }
+    /// <summary>Donor, status, value and weight.</summary>
+    public ReceiptRow? Row => Donation.Row;
 
-    /// <summary>
-    /// Lines left out of the receipt.
-    /// </summary>
-    public IReadOnlyList<string> Excluded { get; }
+    /// <summary>Food items.</summary>
+    public IReadOnlyList<ReceiptLineRow> Items => Donation.Lines;
 
-    /// <summary>
-    /// <c>true</c> when at least one line is left out.
-    /// </summary>
-    public bool HasExcluded => Excluded.Count > 0;
+    /// <summary>Donor and receipt number.</summary>
+    public string Subtitle => Row is { HasNumber: true } row ? $"{row.Donor} - Reçu {row.NumberText}" : Row?.Donor ?? string.Empty;
 
-    /// <summary>
-    /// Steps of the receipt.
-    /// </summary>
-    public IReadOnlyList<ReceiptStep> Steps { get; }
+    /// <summary>Receipt number, or when it will be given.</summary>
+    public string NumberText => Row is { HasNumber: true } row ? row.NumberText : "Attribué à l'émission";
 
-    /// <summary>
-    /// Line under the title.
-    /// </summary>
-    public string Subtitle => Donation.ReceiptNumber is { } number ? $"{Donation.Donor} - Reçu {number}" : Donation.Donor;
+    /// <summary><c>true</c> until the receipt is issued.</summary>
+    public bool IsPreview => Row?.IsOpen == true;
 
-    /// <summary>
-    /// Receipt number, or when it will be given.
-    /// </summary>
-    public string NumberText => Donation.ReceiptNumber ?? "Attribué à l'émission";
+    /// <summary><c>true</c> once the receipt has a number.</summary>
+    public bool HasNumber => Row?.HasNumber == true;
 
-    /// <summary>
-    /// <c>true</c> until the receipt is issued: the preview is marked as such.
-    /// </summary>
-    public bool IsPreview => !Donation.IsIssued;
+    /// <summary>Word across the receipt when it is not valid, or null.</summary>
+    public string? Watermark => Row?.Receipt.Status switch
+    {
+        ReceiptStatus.Issued => null,
+        ReceiptStatus.Cancelled => "ANNULÉ",
+        _ => "APERÇU",
+    };
 
-    /// <summary>
-    /// Result of the last action, or null.
-    /// </summary>
-    [ObservableProperty]
-    public partial string? Notice { get; set; }
+    /// <summary>Legal name of the organization.</summary>
+    public string IssuerName => OrMissing(Donation.Receipt?.Issuer.LegalName, "[Nom légal de l'organisme]");
 
-    /// <summary>
-    /// Goes back to the page the receipt was opened from.
-    /// </summary>
+    /// <summary>Address of the organization.</summary>
+    public string IssuerAddress => OrMissing(Donation.Receipt?.Issuer.Address, "[Adresse inscrite à l'ARC]");
+
+    /// <summary>Charity registration number.</summary>
+    public string IssuerNumber => OrMissing(Donation.Receipt?.Issuer.RegistrationNumber, "[N° d'enregistrement]");
+
+    /// <summary>Address of the donor.</summary>
+    public string DonorAddress
+    {
+        get
+        {
+            var donor = Donation.Receipt?.Donor;
+            string?[] parts = [donor?.Address, donor?.City, donor?.Province, donor?.PostalCode];
+            return OrMissing(string.Join(", ", parts.Where(part => !string.IsNullOrWhiteSpace(part))), "[Adresse complète du donateur]");
+        }
+    }
+
+    /// <summary>Day and place of issue.</summary>
+    public string IssueText => Row is { HasNumber: true } row
+        ? $"Émis le {row.DateText}, {Donation.Receipt?.Issuer.PlaceOfIssue}".TrimEnd(',', ' ')
+        : "Date et lieu d'émission : attribués à l'émission";
+
+    /// <summary>Progress of the receipt.</summary>
+    public IReadOnlyList<ReceiptStep> Steps
+    {
+        get
+        {
+            var done = Row?.Receipt.Status switch
+            {
+                ReceiptStatus.PendingFinanceApproval => 2,
+                ReceiptStatus.Approved => 3,
+                ReceiptStatus.Issued => 4,
+                _ => 1,
+            };
+            string[] titles = ["Don saisi", "Approuvé par l'approvisionnement", "Approuvé par les finances", "Reçu émis en PDF"];
+            return [.. titles.Select((title, index) => new ReceiptStep(index + 1, title, index < done, index == done))];
+        }
+    }
+
+    /// <summary><c>true</c> when the progress makes sense: a cancelled receipt goes nowhere.</summary>
+    public bool ShowsSteps => Row?.Receipt.Status != ReceiptStatus.Cancelled;
+
+    /// <summary>Returns to the detail of the calculation.</summary>
     [RelayCommand]
     private void Back() => _back();
 
     /// <summary>
-    /// Says that the PDF is not connected: the page never pretends a receipt was issued.
+    /// Gives a value, or what is missing between brackets.
     /// </summary>
-    [RelayCommand]
-    private void Act() => Notice = "Cette action n'est pas encore reliée au serveur.";
+    private static string OrMissing(string? value, string missing) => string.IsNullOrWhiteSpace(value) ? missing : value;
 }

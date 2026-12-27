@@ -16,9 +16,6 @@
             <ui:Alert Severity="Error" Message="{Binding ErrorMessage}" IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}">
                 <Button Content="Réessayer" Command="{Binding LoadCommand}" />
             </ui:Alert>
-            <ui:Alert Severity="Info"
-                      Message="Les dons ne peuvent pas encore être affichés : le serveur ne les fournit pas pour l'instant."
-                      IsVisible="{Binding IsPending}" />
                 <UniformGrid Rows="1" ColumnSpacing="14">
                     <Border Classes="tile">
                         <StackPanel Spacing="2">
@@ -51,10 +48,10 @@
                             <Button DockPanel.Dock="Right" Classes="link" Content="Tout voir" Command="{Binding ShowRequestsCommand}" />
                             <TextBlock Classes="h3" Text="{Binding ToApproveTitle}" />
                         </DockPanel>
-                        <TextBlock Classes="muted" Text="{Binding NothingToApproveText}" Margin="0,8" IsVisible="{Binding HasNothingToApprove}" />
+                        <TextBlock Classes="muted" Text="Aucune demande à approuver." Margin="0,8" IsVisible="{Binding HasNothingToApprove}" />
                         <ItemsControl ItemsSource="{Binding ToApprove}">
                             <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="m:DonationRecord">
+                                <DataTemplate x:DataType="m:ReceiptRow">
                                     <Border Classes="table-line" Padding="0,10">
                                         <DockPanel>
                                             <Button DockPanel.Dock="Right" Content="Réviser"
@@ -77,16 +74,16 @@
                             <Button DockPanel.Dock="Right" Classes="link" Content="Voir l'historique" Command="{Binding ShowHistoryCommand}" />
                             <TextBlock Classes="h3" Text="Activité récente" />
                         </DockPanel>
-                        <TextBlock Classes="muted" Text="{Binding NoActivityText}" Margin="0,8" IsVisible="{Binding HasNoActivity}" />
+                        <TextBlock Classes="muted" Text="Aucune activité à afficher." Margin="0,8" IsVisible="{Binding HasNoActivity}" />
                         <ItemsControl ItemsSource="{Binding Recent}">
                             <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="m:DonationRecord">
+                                <DataTemplate x:DataType="m:ReceiptRow">
                                     <Border Classes="table-line" Padding="0,10">
                                         <DockPanel>
                                             <views:DonationBadge DockPanel.Dock="Right" />
                                             <StackPanel>
                                                 <TextBlock Classes="medium" Text="{Binding Donor}" TextTrimming="CharacterEllipsis" />
-                                                <TextBlock Classes="caption muted" Text="{Binding SubmittedText}" />
+                                                <TextBlock Classes="caption muted" Text="{Binding DateText}" />
                                             </StackPanel>
                                         </DockPanel>
                                     </Border>

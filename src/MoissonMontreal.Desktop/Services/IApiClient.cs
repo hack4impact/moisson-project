@@ -3,6 +3,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using MoissonMontreal.Core.Dtos;
+using MoissonMontreal.Core.Receipts;
 
 namespace MoissonMontreal.Desktop.Services;
 
@@ -180,20 +181,129 @@ public interface IApiClient
     Task<ApiResult<BcItemMappingDto>> ConfirmMappingAsync(string code, Guid catalogItemId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Gets one page of the imported donation lines, with every number used to value them.
+    /// Reads the figures of the home page.
     /// </summary>
-    /// <param name="donorId">Only the lines of this donor, or null for every donor.</param>
-    /// <param name="importId">Only the lines of this import, or null for every import.</param>
-    /// <param name="page">Number of the page, starting at 1.</param>
-    /// <param name="cancellationToken">Lets the caller stop the request early.</param>
-    Task<ApiResult<PagedResult<DonationLineDto>>> GetDonationLinesAsync(
-        Guid? donorId,
-        Guid? importId,
-        int page,
-        CancellationToken cancellationToken = default);
+    Task<ApiResult<DashboardDto>> GetDashboardAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Gets the totals of the imported donation lines per donor and in all, with the same filters as the lines.
+    /// Reads one page of receipts, most recent first.
     /// </summary>
-    Task<ApiResult<DonationTotalsDto>> GetDonationTotalsAsync(Guid? donorId, Guid? importId, CancellationToken cancellationToken = default);
+    /// <param name="query">What to look for.</param>
+    /// <param name="page">Number of the page, starting at 1.</param>
+    /// <param name="pageSize">Receipts per page.</param>
+    /// <param name="cancellationToken">Lets the caller stop early.</param>
+    Task<ApiResult<PagedResult<ReceiptSummaryDto>>> GetReceiptsAsync(ReceiptQuery query, int page, int pageSize, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Reads the receipts found as a CSV file.
+    /// </summary>
+    Task<ApiResult<DownloadedFile>> ExportReceiptsAsync(ReceiptQuery query, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Reads a receipt with its food items and its history.
+    /// </summary>
+    Task<ApiResult<ReceiptDetailDto>> GetReceiptAsync(Guid id, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Reads the PDF of a receipt.
+    /// </summary>
+    Task<ApiResult<DownloadedFile>> GetReceiptPdfAsync(Guid id, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Prepares a receipt from an import.
+    /// </summary>
+    Task<ApiResult<ReceiptPreparedDto>> PrepareReceiptAsync(Guid importId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Saves a donation typed by hand and prepares its receipt.
+    /// </summary>
+    Task<ApiResult<ReceiptPreparedDto>> CreateManualDonationAsync(ManualDonationRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Corrects a food item of a draft.
+    /// </summary>
+    Task<ApiResult<ReceiptDetailDto>> UpdateReceiptLineAsync(Guid receiptId, Guid foodItemId, ReceiptLineRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Takes a food item off a draft.
+    /// </summary>
+    Task<ApiResult<ReceiptDetailDto>> RemoveReceiptLineAsync(Guid receiptId, Guid foodItemId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Submits, approves, refuses, issues or cancels a receipt.
+    /// </summary>
+    /// <param name="receiptId">Identifier of the receipt.</param>
+    /// <param name="action">What to do.</param>
+    /// <param name="reason">Why, for a refusal or a cancellation.</param>
+    /// <param name="cancellationToken">Lets the caller stop early.</param>
+    Task<ApiResult<ReceiptStatusChangeDto>> ApplyReceiptActionAsync(Guid receiptId, ReceiptAction action, string? reason, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Cancels an issued receipt and prepares the draft that replaces it.
+    /// </summary>
+    Task<ApiResult<ReceiptReplacementDto>> ReplaceReceiptAsync(Guid receiptId, string reason, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Reads the activity of a donor.
+    /// </summary>
+    Task<ApiResult<DonorActivityDto>> GetDonorActivityAsync(Guid donorId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Adds an item to the price grid.
+    /// </summary>
+    Task<ApiResult<CatalogItemDto>> CreateCatalogItemAsync(CatalogItemRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Changes an item of the price grid.
+    /// </summary>
+    Task<ApiResult<CatalogItemDto>> UpdateCatalogItemAsync(Guid id, CatalogItemRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Removes an item from the price grid. Its prices are kept.
+    /// </summary>
+    Task<ApiResult<bool>> RemoveCatalogItemAsync(Guid id, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Adds a price to an item.
+    /// </summary>
+    Task<ApiResult<PriceDto>> AddPriceAsync(Guid catalogItemId, PriceRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Deletes a price entered by mistake.
+    /// </summary>
+    Task<ApiResult<bool>> DeletePriceAsync(Guid catalogItemId, Guid priceId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Reads the quality classes and their percentages.
+    /// </summary>
+    Task<ApiResult<List<QualityClassDto>>> GetQualityClassesAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Changes the percentages of a quality class.
+    /// </summary>
+    Task<ApiResult<QualityClassDto>> UpdateQualityClassAsync(string code, QualityClassRequest request, CancellationToken cancellationToken = default);
 }
+
+/// <summary>
+/// What to look for in the receipts. An empty query matches every receipt.
+/// </summary>
+/// <param name="Search">Words of the donor name, receipt number or purchase order.</param>
+/// <param name="DonorId">Only the receipts of this donor.</param>
+/// <param name="From">First day.</param>
+/// <param name="To">Last day.</param>
+/// <param name="Statuses">Only these statuses.</param>
+/// <param name="ToApprove">Only the receipts the signed-in employee can approve now.</param>
+public record ReceiptQuery(
+    string? Search = null,
+    Guid? DonorId = null,
+    DateOnly? From = null,
+    DateOnly? To = null,
+    IReadOnlyList<ReceiptStatus>? Statuses = null,
+    bool ToApprove = false);
+
+/// <summary>
+/// A file sent by the server.
+/// </summary>
+/// <param name="Name">Name proposed for the file.</param>
+/// <param name="Content">Content of the file.</param>
+public record DownloadedFile(string Name, byte[] Content);

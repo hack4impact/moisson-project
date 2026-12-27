@@ -93,7 +93,8 @@ public class BcItemReconciliationEndpointTests(PermissionsApiFactory factory) : 
     [Fact]
     public async Task Suggestions_ProposeCatalogItemsWithTheirUnitAndCategory_WithoutSavingAMapping()
     {
-        var suffix = Suffix();
+        // Letters only: a digit of the suffix would count as a size of the item.
+        var suffix = string.Concat(Suffix().Select(c => char.IsDigit(c) ? (char)(c - '0' + 'g') : c));
         var code = $"BC-MLK-{suffix}";
         var sameCode = await AddCatalogItemAsync($"Lait entier {suffix}", code);
         var otherSize = await AddCatalogItemAsync($"Lait {suffix} 4 L", $"CAT-{suffix}");

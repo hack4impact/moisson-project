@@ -15,13 +15,16 @@ namespace MoissonMontreal.Desktop.ViewModels;
 /// <summary>
 /// One price of an item, with the period it applies to.
 /// </summary>
+/// <param name="Id">Identifier of the price.</param>
 /// <param name="Price">Price per kilogram.</param>
 /// <param name="From">First day of the price.</param>
 /// <param name="To">Last day of the price, or null when no price follows.</param>
 /// <param name="Previous">Price before this one, or null for the first price.</param>
 /// <param name="IsCurrent"><c>true</c> for the price in effect today.</param>
 /// <param name="IsFuture"><c>true</c> for a price that starts after today.</param>
-public record PricePeriod(decimal Price, DateOnly From, DateOnly? To, decimal? Previous, bool IsCurrent, bool IsFuture)
+/// <param name="Source">Where the price comes from, or null.</param>
+/// <param name="CreatedBy">Employee who entered the price, or null.</param>
+public record PricePeriod(Guid Id, decimal Price, DateOnly From, DateOnly? To, decimal? Previous, bool IsCurrent, bool IsFuture, string? Source, string? CreatedBy)
 {
     /// <summary><c>true</c> for a price that no longer applies.</summary>
     public bool IsPast => !IsCurrent && !IsFuture;
@@ -30,7 +33,12 @@ public record PricePeriod(decimal Price, DateOnly From, DateOnly? To, decimal? P
     public string StatusText => IsCurrent ? "En vigueur" : IsFuture ? "À venir" : "Ancien";
 
     /// <summary>Price as shown in the table.</summary>
-    public string PriceText => DisplayText.Money(Price);
+    public string SourceText => string.Join(" - ", new[] { Source, CreatedBy }.Where(text => !string.IsNullOrWhiteSpace(text)));
+
+    /// <summary>
+    /// Price as shown in the table.
+    /// </summary>
+    public string PriceText => DisplayText.UnitPrice(Price);
 
     /// <summary>Price as shown on the tile.</summary>
     public string PerKgText => $"{PriceText}/kg";
@@ -62,7 +70,7 @@ public partial class PriceHistoryViewModel : ViewModelBase
     /// <summary>
     /// Gives the quality classes, and tells whether the data is made up.
     /// </summary>
-    private readonly IDonationData _data;
+    private readonly UserAccess _access;
 
     /// <summary>
     /// Goes back to the price grid.
@@ -73,13 +81,13 @@ public partial class PriceHistoryViewModel : ViewModelBase
     /// Creates the price history page.
     /// </summary>
     /// <param name="apiClient">Client used to read the prices.</param>
-    /// <param name="data">Gives the quality classes.</param>
+    /// <param name="access">What the employee can do.</param>
     /// <param name="item">Item whose prices are shown.</param>
     /// <param name="back">Goes back to the price grid.</param>
-    public PriceHistoryViewModel(IApiClient apiClient, IDonationData data, CatalogItemDto item, Action back)
+    public PriceHistoryViewModel(IApiClient apiClient, UserAccess access, CatalogItemDto item, Action back)
     {
         _apiClient = apiClient;
-        _data = data;
+        _access = access;
         _back = back;
         Item = item;
     }
@@ -102,7 +110,7 @@ public partial class PriceHistoryViewModel : ViewModelBase
     /// <summary>
     /// <c>true</c> when the form can be opened. The API has no route to add a price yet, so only the demonstration offers it.
     /// </summary>
-    public bool CanAddPrice => _data.IsSample;
+    public bool CanAddPrice => _access.CanManagePrices;
 
     /// <summary>
     /// Prices, latest first.
@@ -185,7 +193,7 @@ public partial class PriceHistoryViewModel : ViewModelBase
                 return "Entrez un prix pour voir la différence avec le prix actuel.";
             }
 
-            var summary = $"Prix actuel {current.PerKgText} → {DisplayText.Money(price)}/kg ({DisplayText.Change(current.Price, price)})";
+            var summary = $"Prix actuel {current.PerKgText} → {DisplayText.UnitPrice(price)}/kg ({DisplayText.Change(current.Price, price)})";
             return NewDate is { } date
                 ? $"{summary}\nLes dons reçus avant le {DisplayText.Date(DateOnly.FromDateTime(date))} gardent leur prix."
                 : summary;
@@ -214,10 +222,10 @@ public partial class PriceHistoryViewModel : ViewModelBase
 
         Periods = ToPeriods(history.Value!.Prices, DateOnly.FromDateTime(DateTime.Today));
         Message = HasPeriods ? null : "Cet article n'a pas encore de prix.";
-        var classes = (await _data.GetOverviewAsync(cancellationToken))?.QualityClasses;
+        var classes = (await _apiClient.GetQualityClassesAsync(cancellationToken)).Value?.Select(c => new QualityClassRow(c)).ToList();
         ClassPrices = classes is { Count: > 0 } && Periods.FirstOrDefault(p => p.IsCurrent) is { } current
             ? "Prix actuel selon la classe de qualité : " + string.Join(
-                " - ", classes.Select(c => $"{c.Code} {DisplayText.Money(Math.Round(current.Price * c.Percent / 100, 2, MidpointRounding.AwayFromZero))} ({c.PercentText})"))
+                " - ", classes.Select(c => $"{c.Class.Code} {DisplayText.Money(Math.Round(current.Price * c.Class.Percentage / 100, 2, MidpointRounding.AwayFromZero))} ({c.PercentText})"))
             : null;
     }
 
@@ -251,16 +259,92 @@ public partial class PriceHistoryViewModel : ViewModelBase
     /// Checks the form, then says that nothing was saved, as the API has no route to add a price yet.
     /// </summary>
     [RelayCommand]
-    private void SavePrice()
+    private async Task SavePriceAsync()
     {
-        if (!TryReadPrice(out _))
+        if (!TryReadPrice(out var price))
         {
             NewPriceError = "Entrez un prix plus grand que 0, comme 1,95.";
             return;
         }
 
-        IsAdding = false;
-        Notice = "L'ajout d'un prix n'est pas encore relié au serveur. Rien n'a été enregistré.";
+        if (NewDate is not { } date)
+        {
+            NewPriceError = "Choisissez la date d'entrée en vigueur.";
+            return;
+        }
+
+        var saved = await _apiClient.AddPriceAsync(Item.Id, new PriceRequest(price, DateOnly.FromDateTime(date), NewSource));
+        NewPriceError = saved.ErrorMessage;
+        if (saved.IsSuccess)
+        {
+            IsAdding = false;
+            await LoadAsync(default);
+            Notice = "Le prix a été ajouté. Les dons déjà calculés gardent leur prix.";
+        }
+    }
+
+    /// <summary>
+    /// Price the employee wants to delete, or null.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsDeleting))]
+    [NotifyPropertyChangedFor(nameof(DeleteText))]
+    public partial PricePeriod? Deleting { get; set; }
+
+    /// <summary>
+    /// <c>true</c> while the employee confirms that a price is deleted.
+    /// </summary>
+    public bool IsDeleting => Deleting is not null;
+
+    /// <summary>
+    /// What the deletion does.
+    /// </summary>
+    public string DeleteText => Deleting is null
+        ? string.Empty
+        : $"Le prix de {Deleting.PerKgText} du {Deleting.FromText} sera supprimé. Les dons déjà calculés gardent leur prix.";
+
+    /// <summary>
+    /// What went wrong with the deletion, or null.
+    /// </summary>
+    [ObservableProperty]
+    public partial string? DeleteError { get; set; }
+
+    /// <summary>
+    /// Asks to confirm that a price is deleted.
+    /// </summary>
+    [RelayCommand]
+    private void AskDelete(PricePeriod period)
+    {
+        Notice = null;
+        DeleteError = null;
+        Deleting = period;
+    }
+
+    /// <summary>
+    /// Closes the confirmation.
+    /// </summary>
+    [RelayCommand]
+    private void CancelDelete() => Deleting = null;
+
+    /// <summary>
+    /// Deletes the price.
+    /// </summary>
+    [RelayCommand]
+    private async Task DeletePriceAsync()
+    {
+        if (Deleting is not { } period)
+        {
+            return;
+        }
+
+        var deleted = await _apiClient.DeletePriceAsync(Item.Id, period.Id);
+        DeleteError = deleted.ErrorMessage;
+        if (deleted.IsSuccess)
+        {
+            Deleting = null;
+            await LoadAsync(default);
+            Notice = "Le prix a été supprimé.";
+        }
     }
 
     /// <summary>
@@ -284,12 +368,15 @@ public partial class PriceHistoryViewModel : ViewModelBase
         var current = ordered.FindLastIndex(p => p.EffectiveDate <= today);
         return ordered
             .Select((p, i) => new PricePeriod(
+                p.Id,
                 p.UnitPrice,
                 p.EffectiveDate,
                 i + 1 < ordered.Count ? ordered[i + 1].EffectiveDate.AddDays(-1) : null,
                 i > 0 ? ordered[i - 1].UnitPrice : null,
                 i == current,
-                i > current))
+                i > current,
+                p.Source,
+                p.CreatedBy))
             .Reverse()
             .ToList();
     }

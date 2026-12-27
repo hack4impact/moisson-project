@@ -148,17 +148,17 @@ The code is in [BcItemSuggestions.cs](../../src/MoissonMontreal.Core/Catalog/BcI
 
 These endpoints, and the ones above, require the permission to manage donations.
 
-## Temporary screens
+## Screens
 
-Until the screens built with the component library (#75) exist, the Donations button of the desktop app opens three temporary tabs, in French, so the team and Moisson Montréal can try the whole flow:
+The "+ Nouveau don" button of the desktop app opens three tabs:
 
 | Tab | Does |
 | --- | --- |
-| Importer | Sends an export with the donor code, the purchase order number and the donation date, warns when the file was already imported, and shows the report with each rejected row, its row number and a message in French |
-| À associer | Lists the items to match with their counter, shows the proposals with their score, unit, category and warnings, and saves a mapping only after a second click that confirms it |
-| Calcul | Shows the imported lines with filters by donor and import, the totals per donor and the grand total, and the formula of a chosen line with its real numbers |
+| Importer de Business Central | Sends an export with the donor, the purchase order number and the donation date, warns when the file was already imported, shows each rejected row with its number and a message in French, then prepares the receipt. The latest imports are listed below |
+| Saisir à la main | Records a donation that is not in Business Central, with items of the price grid (see [receipts.md](receipts.md)) |
+| Articles à associer | Lists the items to match, shows the proposals with their score, unit, category and warnings, and saves a mapping only after a second click that confirms it |
 
-The screens only call the API and format its numbers in Canadian French, such as `1 537,50 $`. They do no calculation. They live in `ViewModels/Temporary` and `Views/Temporary` of the desktop project, so they can be removed in one go.
+The donor code is the Business Central code of the donor profile, so a donor without one must be completed first. The screens only call the API and format its numbers. They do no calculation.
 
 ## Hand-checked values
 

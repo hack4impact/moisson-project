@@ -13,7 +13,7 @@
     <ScrollViewer>
         <StackPanel Margin="{StaticResource Padding.Page}" Spacing="{StaticResource Space.L}">
             <DockPanel>
-                <Button DockPanel.Dock="Right" Classes="primary" Content="+ Ajouter un donateur" Command="{Binding NewCommand}" />
+                <Button DockPanel.Dock="Right" Classes="primary" Content="+ Ajouter un donateur" Command="{Binding NewCommand}" IsVisible="{Binding CanAdd}" />
                 <TextBlock Classes="h1" Text="{Binding Title}" VerticalAlignment="Center" />
             </DockPanel>
             <ui:FormField Label="Recherche">

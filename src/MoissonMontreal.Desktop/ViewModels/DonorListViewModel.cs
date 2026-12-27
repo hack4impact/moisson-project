@@ -21,6 +21,11 @@ public partial class DonorListViewModel : ViewModelBase
     public static readonly TimeSpan SearchDelay = TimeSpan.FromMilliseconds(300);
 
     /// <summary>
+    /// <c>true</c> when the role can add a donor.
+    /// </summary>
+    public bool CanAdd { get; }
+
+    /// <summary>
     /// Client used to read the donors.
     /// </summary>
     private readonly IApiClient _apiClient;
@@ -45,8 +50,10 @@ public partial class DonorListViewModel : ViewModelBase
     /// </summary>
     /// <param name="apiClient">Client used to call the API.</param>
     /// <param name="openDonor">Opens the profile of a donor, or an empty profile when given null.</param>
-    public DonorListViewModel(IApiClient apiClient, Action<Guid?> openDonor)
+    /// <param name="canAdd"><c>true</c> when the role can add a donor.</param>
+    public DonorListViewModel(IApiClient apiClient, Action<Guid?> openDonor, bool canAdd)
     {
+        CanAdd = canAdd;
         _apiClient = apiClient;
         _openDonor = openDonor;
     }
@@ -253,7 +260,7 @@ public partial class DonorListViewModel : ViewModelBase
         EmptyMessage = loaded.TotalCount > 0
             ? null
             : string.IsNullOrWhiteSpace(search)
-                ? "Aucun donateur pour l'instant. Utilisez « Ajouter un donateur » pour créer le premier."
+                ? "Aucun donateur pour l'instant."
                 : $"Aucun donateur ne correspond à « {search.Trim()} ».";
     }
 }

@@ -5,85 +5,105 @@ using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using MoissonMontreal.Core.Receipts;
 using MoissonMontreal.Desktop.Models;
 using MoissonMontreal.Desktop.Services;
 
 namespace MoissonMontreal.Desktop.ViewModels;
 
 /// <summary>
-/// A choice of the date filter.
+/// Choice of the date filter.
 /// </summary>
-/// <param name="Label">Text of the choice.</param>
-/// <param name="Days">Number of days kept, or null for every date.</param>
+/// <param name="Label">Text shown.</param>
+/// <param name="Days">Days before today, or null for every date.</param>
 public record PeriodOption(string Label, int? Days)
 {
-    /// <inheritdoc/>
+    /// <summary>Text shown in the list.</summary>
     public override string ToString() => Label;
 }
 
 /// <summary>
-/// A filter in use, shown under the fields.
+/// Choice of the status filter.
 /// </summary>
-/// <param name="Label">What is filtered.</param>
-/// <param name="RemoveCommand">Removes this filter only.</param>
+/// <param name="Label">Text shown.</param>
+/// <param name="Statuses">Statuses kept. Empty for all of them.</param>
+public record StatusOption(string Label, IReadOnlyList<ReceiptStatus> Statuses)
+{
+    /// <summary>Text shown in the list.</summary>
+    public override string ToString() => Label;
+}
+
+/// <summary>
+/// A filter in use, with the command that removes it.
+/// </summary>
+/// <param name="Label">Text shown.</param>
+/// <param name="RemoveCommand">Removes the filter.</param>
 public record FilterChip(string Label, IRelayCommand RemoveCommand)
 {
-    /// <summary>
-    /// Name of the button for screen readers.
-    /// </summary>
+    /// <summary>Name read by a screen reader.</summary>
     public string RemoveName => $"Retirer le filtre {Label}";
 }
 
 /// <summary>
-/// Logic of the history page: filters the donations and shows the selected one in a side panel.
+/// Logic of the history: searches every donation and receipt, shows the detail of one, and exports the results.
 /// </summary>
 public partial class HistoryViewModel : ViewModelBase
 {
     /// <summary>
-    /// First choice of the donor filter.
+    /// Receipts per page.
     /// </summary>
-    private const string AllDonors = "Tous les donateurs";
+    private const int PageSize = 25;
 
     /// <summary>
-    /// First choice of the status filter.
+    /// Wait after the last key before searching.
     /// </summary>
-    private const string AllStatuses = "Tous les statuts";
+    private static readonly TimeSpan SearchDelay = TimeSpan.FromMilliseconds(300);
 
-    /// <summary>
-    /// Gives the donations.
-    /// </summary>
-    private readonly IDonationData _data;
-
-    /// <summary>
-    /// Opens the other pages.
-    /// </summary>
+    private readonly IApiClient _apiClient;
     private readonly INavigator _navigator;
+    private readonly IFileService _files;
 
     /// <summary>
-    /// Every donation, before the filters.
+    /// Stops the search in progress when another one starts.
     /// </summary>
-    private IReadOnlyList<DonationRecord> _all = [];
+    private CancellationTokenSource? _search;
 
     /// <summary>
-    /// <c>true</c> while several filters change at once, so the list is computed only once.
+    /// Stops loading the detail when another receipt is chosen.
     /// </summary>
-    private bool _isResetting;
+    private CancellationTokenSource? _detail;
 
     /// <summary>
-    /// Creates the history page.
+    /// <c>true</c> while several filters change together, to search only once.
     /// </summary>
-    /// <param name="data">Gives the donations.</param>
+    private bool _isChangingFilters;
+
+    /// <summary>
+    /// Creates the page.
+    /// </summary>
+    /// <param name="apiClient">Client used to call the API.</param>
     /// <param name="navigator">Opens the other pages.</param>
-    public HistoryViewModel(IDonationData data, INavigator navigator)
+    /// <param name="files">Saves the exported file.</param>
+    public HistoryViewModel(IApiClient apiClient, INavigator navigator, IFileService files)
     {
-        _data = data;
+        _apiClient = apiClient;
         _navigator = navigator;
-        SelectedPeriod = Periods[2];
+        _files = files;
+        _isChangingFilters = true;
+        DonorPicker = new DonorPicker(apiClient);
+        SelectedPeriod = Periods[0];
+        SelectedStatus = Statuses[0];
+        _isChangingFilters = false;
+        DonorPicker.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(DonorPicker.Selected))
+            {
+                Restart(TimeSpan.Zero);
+            }
+        };
     }
 
-    /// <summary>
-    /// Choices of the date filter, from every date to the shortest period.
-    /// </summary>
+    /// <summary>Choices of the date filter.</summary>
     public IReadOnlyList<PeriodOption> Periods { get; } =
     [
         new("Toutes les dates", null),
@@ -93,220 +113,275 @@ public partial class HistoryViewModel : ViewModelBase
         new("12 derniers mois", 365),
     ];
 
-    /// <summary>
-    /// Choices of the donor filter.
-    /// </summary>
-    [ObservableProperty]
-    public partial IReadOnlyList<string> Donors { get; set; } = [AllDonors];
+    /// <summary>Choices of the status filter.</summary>
+    public IReadOnlyList<StatusOption> Statuses { get; } =
+    [
+        new("Tous les statuts", []),
+        new("Brouillon ou à corriger", [ReceiptStatus.Draft]),
+        new("En révision", [ReceiptStatus.PendingSupplyApproval, ReceiptStatus.PendingFinanceApproval]),
+        new("Approuvé", [ReceiptStatus.Approved]),
+        new("Terminé", [ReceiptStatus.Issued]),
+        new("Annulé", [ReceiptStatus.Cancelled]),
+    ];
 
-    /// <summary>
-    /// Choices of the status filter.
-    /// </summary>
-    [ObservableProperty]
-    public partial IReadOnlyList<string> Statuses { get; set; } = [AllStatuses];
+    /// <summary>Donor filter.</summary>
+    public DonorPicker DonorPicker { get; }
 
-    /// <summary>
-    /// Donor name or receipt number typed in the search field.
-    /// </summary>
+    /// <summary><c>true</c> when the role can export the results.</summary>
+    public bool CanExport => _navigator.Access.CanExport;
+
+    /// <summary>Text searched in the donor name, the receipt number and the purchase order.</summary>
     [ObservableProperty]
     public partial string SearchText { get; set; } = string.Empty;
 
-    /// <summary>
-    /// Selected period.
-    /// </summary>
+    /// <summary>Date filter.</summary>
     [ObservableProperty]
     public partial PeriodOption? SelectedPeriod { get; set; }
 
-    /// <summary>
-    /// Selected donor.
-    /// </summary>
+    /// <summary>Status filter.</summary>
     [ObservableProperty]
-    public partial string? SelectedDonor { get; set; } = AllDonors;
+    public partial StatusOption? SelectedStatus { get; set; }
 
-    /// <summary>
-    /// Selected status.
-    /// </summary>
-    [ObservableProperty]
-    public partial string? SelectedStatus { get; set; } = AllStatuses;
-
-    /// <summary>
-    /// Filters in use.
-    /// </summary>
+    /// <summary>Filters in use.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasFilters))]
     public partial IReadOnlyList<FilterChip> Filters { get; set; } = [];
 
-    /// <summary>
-    /// <c>true</c> when a filter is in use.
-    /// </summary>
+    /// <summary><c>true</c> when a filter is in use.</summary>
     public bool HasFilters => Filters.Count > 0;
 
-    /// <summary>
-    /// Donations that match the filters, latest first.
-    /// </summary>
+    /// <summary>Receipts of the page.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasResults))]
-    [NotifyPropertyChangedFor(nameof(HasNoMatch))]
-    [NotifyPropertyChangedFor(nameof(CountText))]
-    public partial IReadOnlyList<DonationRecord> Results { get; set; } = [];
+    public partial IReadOnlyList<ReceiptRow> Results { get; set; } = [];
 
-    /// <summary>
-    /// Donation shown in the side panel, or null when the panel is closed.
-    /// </summary>
+    /// <summary>Number of receipts found, or null before the first answer.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CountText))]
+    [NotifyPropertyChangedFor(nameof(HasNoMatch))]
+    public partial int? TotalCount { get; set; }
+
+    /// <summary>Number of the page shown.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(PreviousPageCommand))]
+    [NotifyCanExecuteChangedFor(nameof(NextPageCommand))]
+    public partial int Page { get; set; } = 1;
+
+    /// <summary>Number of pages.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPages))]
+    [NotifyCanExecuteChangedFor(nameof(NextPageCommand))]
+    public partial int TotalPages { get; set; }
+
+    /// <summary>Receipt chosen in the list, or null.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasSelection))]
-    public partial DonationRecord? Selected { get; set; }
+    public partial ReceiptRow? Selected { get; set; }
 
-    /// <summary>
-    /// <c>true</c> when the server cannot give the donations yet.
-    /// </summary>
+    /// <summary>History of the receipt chosen.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasNoMatch))]
-    public partial bool IsPending { get; set; }
+    public partial IReadOnlyList<HistoryStep> Steps { get; set; } = [];
 
-    /// <summary>
-    /// <c>true</c> when the side panel is open.
-    /// </summary>
+    /// <summary>Message shown when something fails, or null.</summary>
+    [ObservableProperty]
+    public partial string? ErrorMessage { get; set; }
+
+    /// <summary><c>true</c> when a receipt is chosen.</summary>
     public bool HasSelection => Selected is not null;
 
-    /// <summary>
-    /// <c>true</c> when at least one donation matches.
-    /// </summary>
+    /// <summary><c>true</c> when the page has receipts.</summary>
     public bool HasResults => Results.Count > 0;
 
-    /// <summary>
-    /// <c>true</c> when no donation matches the filters.
-    /// </summary>
-    public bool HasNoMatch => !IsPending && Results.Count == 0;
+    /// <summary><c>true</c> when there is more than one page.</summary>
+    public bool HasPages => TotalPages > 1;
 
-    /// <summary>
-    /// Number of results, such as "5 résultats - plus récents en premier".
-    /// </summary>
-    public string CountText => Results.Count switch
+    /// <summary><c>true</c> when nothing matches the filters.</summary>
+    public bool HasNoMatch => TotalCount == 0;
+
+    /// <summary>Number of results.</summary>
+    public string CountText => TotalCount switch
     {
+        null => string.Empty,
         0 => "0 résultat",
         1 => "1 résultat",
         var count => $"{count} résultats - plus récents en premier",
     };
 
-    /// <summary>
-    /// Loads the donations.
-    /// </summary>
-    /// <param name="cancellationToken">Cancelled when the user leaves the page.</param>
+    /// <summary>Loads the current page.</summary>
     [RelayCommand]
-    private async Task LoadAsync(CancellationToken cancellationToken)
-    {
-        var overview = await _data.GetOverviewAsync(cancellationToken);
-        IsPending = overview is null;
-        _all = overview?.Donations ?? [];
-        _isResetting = true;
-        Donors = [AllDonors, .. _all.Select(d => d.Donor).Distinct().Order(StringComparer.Create(DisplayText.Culture, true))];
-        Statuses = [AllStatuses, .. _all.Select(d => d.StatusText).Distinct()];
-        SelectedDonor = AllDonors;
-        SelectedStatus = AllStatuses;
-        _isResetting = false;
-        Apply();
-    }
+    private Task LoadAsync() => LoadPageAsync(Page, TimeSpan.Zero);
 
-    /// <summary>
-    /// Removes every filter.
-    /// </summary>
+    /// <summary>Opens the previous page.</summary>
+    [RelayCommand(CanExecute = nameof(CanGoToPreviousPage))]
+    private Task PreviousPageAsync() => LoadPageAsync(Page - 1, TimeSpan.Zero);
+
+    /// <summary>Opens the next page.</summary>
+    [RelayCommand(CanExecute = nameof(CanGoToNextPage))]
+    private Task NextPageAsync() => LoadPageAsync(Page + 1, TimeSpan.Zero);
+
+    /// <summary>Removes every filter.</summary>
     [RelayCommand]
     private void ClearFilters()
     {
-        _isResetting = true;
+        _isChangingFilters = true;
         SearchText = string.Empty;
         SelectedPeriod = Periods[0];
-        SelectedDonor = AllDonors;
-        SelectedStatus = AllStatuses;
-        _isResetting = false;
-        Apply();
+        SelectedStatus = Statuses[0];
+        DonorPicker.Clear();
+        _isChangingFilters = false;
+        Restart(TimeSpan.Zero);
     }
 
-    /// <summary>
-    /// Closes the side panel.
-    /// </summary>
+    /// <summary>Closes the detail.</summary>
     [RelayCommand]
     private void CloseDetail() => Selected = null;
 
-    /// <summary>
-    /// Opens the calculation of a donation.
-    /// </summary>
-    /// <param name="donation">Donation to show.</param>
+    /// <summary>Opens a receipt.</summary>
     [RelayCommand]
-    private void ShowCalculation(DonationRecord donation) => _navigator.OpenCalculation(donation, AppTab.History);
+    private void Open(ReceiptRow row) => _navigator.OpenReceipt(row.Receipt.Id);
 
-    /// <summary>
-    /// Opens the receipt of a donation.
-    /// </summary>
-    /// <param name="donation">Donation whose receipt is shown.</param>
+    /// <summary>Saves the results as a CSV file for Excel.</summary>
     [RelayCommand]
-    private void ShowReceipt(DonationRecord donation) => _navigator.OpenReceipt(donation, AppTab.History);
-
-    /// <summary>
-    /// Filters again after a change of the search.
-    /// </summary>
-    /// <param name="value">New search.</param>
-    partial void OnSearchTextChanged(string value) => Apply();
-
-    /// <summary>
-    /// Filters again after a change of the period.
-    /// </summary>
-    /// <param name="value">New period.</param>
-    partial void OnSelectedPeriodChanged(PeriodOption? value) => Apply();
-
-    /// <summary>
-    /// Filters again after a change of the donor.
-    /// </summary>
-    /// <param name="value">New donor.</param>
-    partial void OnSelectedDonorChanged(string? value) => Apply();
-
-    /// <summary>
-    /// Filters again after a change of the status.
-    /// </summary>
-    /// <param name="value">New status.</param>
-    partial void OnSelectedStatusChanged(string? value) => Apply();
-
-    /// <summary>
-    /// Computes the results and the filters in use.
-    /// </summary>
-    private void Apply()
+    private async Task ExportAsync()
     {
-        if (_isResetting)
+        var export = await _apiClient.ExportReceiptsAsync(Query());
+        ErrorMessage = export.ErrorMessage;
+        if (export.Value is { } file)
+        {
+            ErrorMessage = await FileActions.SaveAsync(_files, file);
+        }
+    }
+
+    /// <summary>
+    /// Stops the requests in progress, when the page is left.
+    /// </summary>
+    public void Stop()
+    {
+        _search?.Cancel();
+        _detail?.Cancel();
+    }
+
+    private bool CanGoToPreviousPage() => Page > 1;
+
+    private bool CanGoToNextPage() => Page < TotalPages;
+
+    partial void OnSearchTextChanged(string value) => Restart(SearchDelay);
+
+    partial void OnSelectedPeriodChanged(PeriodOption? value) => Restart(TimeSpan.Zero);
+
+    partial void OnSelectedStatusChanged(StatusOption? value) => Restart(TimeSpan.Zero);
+
+    partial void OnSelectedChanged(ReceiptRow? value)
+    {
+        _detail?.Cancel();
+        Steps = [];
+        if (value is not null)
+        {
+            _detail = new CancellationTokenSource();
+            _ = LoadStepsAsync(value, _detail.Token);
+        }
+    }
+
+    /// <summary>
+    /// Searches again from the first page.
+    /// </summary>
+    private void Restart(TimeSpan delay)
+    {
+        if (!_isChangingFilters)
+        {
+            _ = LoadPageAsync(1, delay);
+        }
+    }
+
+    /// <summary>
+    /// Reads the history of the receipt chosen.
+    /// </summary>
+    private async Task LoadStepsAsync(ReceiptRow row, CancellationToken cancellationToken)
+    {
+        var detail = await _apiClient.GetReceiptAsync(row.Receipt.Id, cancellationToken);
+        if (cancellationToken.IsCancellationRequested)
         {
             return;
         }
 
-        var search = SearchText.Trim();
-        var days = SelectedPeriod?.Days;
-        var donor = SelectedDonor == AllDonors ? null : SelectedDonor;
-        var status = SelectedStatus == AllStatuses ? null : SelectedStatus;
-        var firstDay = days is { } count ? DateOnly.FromDateTime(DateTime.Today).AddDays(-count) : DateOnly.MinValue;
+        ErrorMessage = detail.ErrorMessage;
+        Steps = detail.Value is null ? [] : ReceiptText.History(detail.Value);
+    }
 
-        var selected = Selected;
-        Results = _all
-            .Where(d => d.SubmittedOn >= firstDay)
-            .Where(d => donor is null || d.Donor == donor)
-            .Where(d => status is null || d.StatusText == status)
-            .Where(d => DisplayText.Contains(d.Donor, search) || DisplayText.Contains(d.ReceiptNumber, search))
-            .OrderByDescending(d => d.SubmittedOn)
-            .ToList();
-        Selected = Results.Contains(selected) ? selected : null;
+    /// <summary>
+    /// Builds the query from the filters.
+    /// </summary>
+    private ReceiptQuery Query() => new(
+        SearchText,
+        DonorPicker.Donor?.Id,
+        SelectedPeriod?.Days is { } days ? DateOnly.FromDateTime(DateTime.Today).AddDays(-days) : null,
+        null,
+        SelectedStatus?.Statuses);
 
+    /// <summary>
+    /// Loads a page after a delay, unless another search starts in the meantime.
+    /// </summary>
+    private async Task LoadPageAsync(int page, TimeSpan delay)
+    {
+        _search?.Cancel();
+        _search = new CancellationTokenSource();
+        var cancellationToken = _search.Token;
+        ShowFilters();
+        if (delay > TimeSpan.Zero)
+        {
+            await Task.Delay(delay, cancellationToken).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
+        }
+
+        if (cancellationToken.IsCancellationRequested)
+        {
+            return;
+        }
+
+        var result = await _apiClient.GetReceiptsAsync(Query(), page, PageSize, cancellationToken);
+        if (cancellationToken.IsCancellationRequested)
+        {
+            return;
+        }
+
+        ErrorMessage = result.ErrorMessage;
+        if (result.Value is not { } loaded)
+        {
+            return;
+        }
+
+        if (page > 1 && page > loaded.TotalPages)
+        {
+            await LoadPageAsync(Math.Max(1, loaded.TotalPages), TimeSpan.Zero);
+            return;
+        }
+
+        var selectedId = Selected?.Receipt.Id;
+        Results = [.. loaded.Items.Select(r => new ReceiptRow(r))];
+        Page = page;
+        TotalPages = loaded.TotalPages;
+        TotalCount = loaded.TotalCount;
+        Selected = Results.FirstOrDefault(r => r.Receipt.Id == selectedId);
+    }
+
+    /// <summary>
+    /// Shows one chip per filter in use.
+    /// </summary>
+    private void ShowFilters()
+    {
         List<FilterChip> filters = [];
-        if (days is not null)
+        if (SelectedPeriod is { Days: not null } period)
         {
-            filters.Add(new FilterChip(SelectedPeriod!.Label, new RelayCommand(() => SelectedPeriod = Periods[0])));
+            filters.Add(new FilterChip(period.Label, new RelayCommand(() => SelectedPeriod = Periods[0])));
         }
 
-        if (donor is not null)
+        if (DonorPicker.Donor is { } donor)
         {
-            filters.Add(new FilterChip(donor, new RelayCommand(() => SelectedDonor = AllDonors)));
+            filters.Add(new FilterChip(donor.Name, new RelayCommand(DonorPicker.Clear)));
         }
 
-        if (status is not null)
+        if (SelectedStatus is { Statuses.Count: > 0 } status)
         {
-            filters.Add(new FilterChip(status, new RelayCommand(() => SelectedStatus = AllStatuses)));
+            filters.Add(new FilterChip(status.Label, new RelayCommand(() => SelectedStatus = Statuses[0])));
         }
 
         Filters = filters;

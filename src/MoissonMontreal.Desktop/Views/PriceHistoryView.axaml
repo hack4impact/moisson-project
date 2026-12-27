@@ -7,6 +7,7 @@
              xmlns:design="using:MoissonMontreal.Desktop.Design"
              x:Class="MoissonMontreal.Desktop.Views.PriceHistoryView"
              x:DataType="vm:PriceHistoryViewModel"
+             x:Name="Root"
              ClipToBounds="False"
              Design.DataContext="{x:Static design:DesignData.PriceHistory}">
 
@@ -21,7 +22,7 @@
                         <TextBlock Classes="muted" Text="{Binding Subtitle}" TextWrapping="Wrap" />
                     </StackPanel>
                 </DockPanel>
-                <ui:Alert Severity="Info" Message="{Binding Notice}" IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <ui:Alert Severity="Success" Message="{Binding Notice}" IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}" />
                 <ui:Alert Severity="Info" Message="{Binding Message}" IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}" />
                 <ItemsControl ItemsSource="{Binding Timeline}" IsVisible="{Binding HasPeriods}">
                     <ItemsControl.ItemsPanel>
@@ -45,19 +46,20 @@
                 </ItemsControl>
                 <StackPanel IsVisible="{Binding HasPeriods}">
                     <Border Classes="table-header">
-                        <Grid ColumnDefinitions="110,110,130,130,*" ColumnSpacing="16">
+                        <Grid ColumnDefinitions="110,100,120,120,90,*,80" ColumnSpacing="16">
                             <TextBlock Text="Statut" />
                             <TextBlock Grid.Column="1" Classes="right" Text="Prix / kg" />
                             <TextBlock Grid.Column="2" Text="En vigueur du" />
                             <TextBlock Grid.Column="3" Text="Au" />
                             <TextBlock Grid.Column="4" Text="Variation" />
+                            <TextBlock Grid.Column="5" Text="Source" />
                         </Grid>
                     </Border>
                     <ItemsControl ItemsSource="{Binding Periods}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:PricePeriod">
                                 <Border Classes="table-line" Classes.current="{Binding IsCurrent}">
-                                    <Grid ColumnDefinitions="110,110,130,130,*" ColumnSpacing="16">
+                                    <Grid ColumnDefinitions="110,100,120,120,90,*,80" ColumnSpacing="16">
                                         <Border Classes="badge" Classes.solid="{Binding IsCurrent}" Classes.success="{Binding IsFuture}">
                                             <TextBlock Text="{Binding StatusText}" />
                                         </Border>
@@ -65,6 +67,11 @@
                                         <TextBlock Grid.Column="2" Text="{Binding FromText}" />
                                         <TextBlock Grid.Column="3" Text="{Binding ToText}" />
                                         <TextBlock Grid.Column="4" Text="{Binding ChangeText}" />
+                                        <TextBlock Grid.Column="5" Classes="muted" Text="{Binding SourceText}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding SourceText}" />
+                                        <Button Grid.Column="6" Classes="link" Content="Supprimer" HorizontalAlignment="Right"
+                                                IsVisible="{Binding #Root.((vm:PriceHistoryViewModel)DataContext).CanAddPrice}"
+                                                Command="{Binding #Root.((vm:PriceHistoryViewModel)DataContext).AskDeleteCommand}"
+                                                CommandParameter="{Binding}" />
                                     </Grid>
                                 </Border>
                             </DataTemplate>
@@ -100,6 +107,17 @@
                 <StackPanel Classes="form-actions" HorizontalAlignment="Right">
                     <Button Content="Annuler" Command="{Binding CancelAddCommand}" />
                     <Button Classes="primary" Content="Enregistrer le prix" Command="{Binding SavePriceCommand}" />
+                </StackPanel>
+            </StackPanel>
+        </ui:Modal>
+
+        <ui:Modal Title="Supprimer le prix" IsOpen="{Binding IsDeleting}" CloseCommand="{Binding CancelDeleteCommand}">
+            <StackPanel Classes="form" Width="430">
+                <TextBlock Text="{Binding DeleteText}" TextWrapping="Wrap" />
+                <ui:Alert Severity="Error" Message="{Binding DeleteError}" IsVisible="{Binding DeleteError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <StackPanel Classes="form-actions" HorizontalAlignment="Right">
+                    <Button Content="Annuler" Command="{Binding CancelDeleteCommand}" />
+                    <Button Classes="danger" Content="Supprimer le prix" Command="{Binding DeletePriceCommand}" />
                 </StackPanel>
             </StackPanel>
         </ui:Modal>

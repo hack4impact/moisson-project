@@ -1,0 +1,30 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:MoissonMontreal.Desktop.ViewModels"
+             xmlns:ui="using:MoissonMontreal.Desktop.Controls"
+             x:Class="MoissonMontreal.Desktop.Views.ReceiptDialog"
+             x:DataType="vm:CalculationViewModel">
+
+    <!-- Confirmation of an action on a receipt, shared by its two pages. -->
+    <ui:Modal Title="{Binding Pending.Title, FallbackValue=''}" IsOpen="{Binding IsConfirming}" CloseCommand="{Binding CloseConfirmationCommand}">
+        <StackPanel Classes="form" Width="430">
+            <TextBlock Text="{Binding Pending.Message, FallbackValue=''}" TextWrapping="Wrap" />
+            <ui:FormField Label="Raison" IsRequired="True" ErrorText="{Binding PendingError}" IsVisible="{Binding Pending.NeedsReason, FallbackValue=False}">
+                <TextBox Text="{Binding Reason}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="84" MaxLength="500" />
+            </ui:FormField>
+            <ui:Alert Severity="Error" Message="{Binding PendingError}">
+                <ui:Alert.IsVisible>
+                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                        <Binding Path="PendingError" Converter="{x:Static ObjectConverters.IsNotNull}" />
+                        <Binding Path="!Pending.NeedsReason" FallbackValue="False" />
+                    </MultiBinding>
+                </ui:Alert.IsVisible>
+            </ui:Alert>
+            <StackPanel Classes="form-actions" HorizontalAlignment="Right">
+                <Button Content="Retour" Command="{Binding CloseConfirmationCommand}" />
+                <Button Classes="primary" Content="{Binding Pending.ConfirmText, FallbackValue=''}" Command="{Binding ConfirmCommand}" IsEnabled="{Binding !IsBusy}" />
+            </StackPanel>
+        </StackPanel>
+    </ui:Modal>
+
+</UserControl>

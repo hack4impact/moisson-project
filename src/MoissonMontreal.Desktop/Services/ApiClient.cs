@@ -1,3 +1,5 @@
+using MoissonMontreal.Core.Receipts;
+using System.Text;
 using System.Collections.Generic;
 using System.Linq;
 using System;
@@ -107,7 +109,14 @@ public class ApiClient : IApiClient
     /// <param name="body">Object sent as JSON, or null for no body.</param>
     /// <param name="cancellationToken">Lets the caller stop the request early.</param>
     /// <returns>The value, or a failure with the HTTP status and a message.</returns>
-    private async Task<ApiResult<T>> SendAsync<T>(HttpMethod method, string path, object? body, CancellationToken cancellationToken)
+    private Task<ApiResult<T>> SendAsync<T>(HttpMethod method, string path, object? body, CancellationToken cancellationToken) =>
+        SendAsync(method, path, body, (response, token) => response.Content.ReadFromJsonAsync<T>(token), cancellationToken);
+
+    /// <summary>
+    /// Sends a request and reads its answer with the given function.
+    /// </summary>
+    private async Task<ApiResult<T>> SendAsync<T>(
+        HttpMethod method, string path, object? body, Func<HttpResponseMessage, CancellationToken, Task<T?>> read, CancellationToken cancellationToken)
     {
         try
         {
@@ -123,16 +132,12 @@ public class ApiClient : IApiClient
                 return ApiResult<T>.Fail(response.StatusCode, await ReadErrorAsync(response, cancellationToken));
             }
 
-            var value = await response.Content.ReadFromJsonAsync<T>(cancellationToken);
+            var value = await read(response, cancellationToken);
             return value is null
                 ? ApiResult<T>.Fail(response.StatusCode, "Le serveur a envoyé une réponse vide.")
                 : ApiResult<T>.Ok(value, response.StatusCode);
         }
-        catch (HttpRequestException)
-        {
-            return ApiResult<T>.Fail(null, ServerUnavailableMessage);
-        }
-        catch (TaskCanceledException)
+        catch (Exception exception) when (exception is HttpRequestException or OperationCanceledException or JsonException or NotSupportedException)
         {
             return ApiResult<T>.Fail(null, ServerUnavailableMessage);
         }
@@ -156,12 +161,17 @@ public class ApiClient : IApiClient
                 var messages = errors.EnumerateObject()
                     .SelectMany(field => field.Value.EnumerateArray().Select(message => message.GetString()))
                     .Where(message => !string.IsNullOrWhiteSpace(message));
-                return string.Join(" ", messages);
+                return string.Join(" ", messages.Select(message => ApiMessages.ToFrench(message!)).Distinct());
+            }
+
+            if (root.TryGetProperty("problems", out var problems) && problems.ValueKind == JsonValueKind.Array)
+            {
+                return string.Join(" ", problems.EnumerateArray().Select(problem => ApiMessages.ToFrench(problem.GetString() ?? string.Empty)));
             }
 
             if (root.TryGetProperty("detail", out var detail) && detail.GetString() is { Length: > 0 } detailText)
             {
-                return detailText;
+                return ApiMessages.ToFrench(detailText);
             }
         }
         catch (JsonException)
@@ -242,11 +252,14 @@ public class ApiClient : IApiClient
                         : new DonorResult(DonorResultStatus.Success, donor, new Dictionary<string, string[]>());
                 case HttpStatusCode.BadRequest:
                     var problem = await response.Content.ReadFromJsonAsync<ValidationProblem>(cancellationToken);
-                    return new DonorResult(DonorResultStatus.Invalid, null, problem?.Errors ?? new Dictionary<string, string[]>());
+                    var errors = problem?.Errors ?? new Dictionary<string, string[]>();
+                    return new DonorResult(
+                        DonorResultStatus.Invalid, null, errors.ToDictionary(e => e.Key, e => e.Value.Select(ApiMessages.ToFrench).ToArray()));
                 case HttpStatusCode.NotFound:
                     return DonorResult.Of(DonorResultStatus.NotFound);
                 case HttpStatusCode.Conflict:
-                    return DonorResult.Of(DonorResultStatus.Conflict);
+                    var conflict = await response.Content.ReadFromJsonAsync<DonorConflict>(cancellationToken);
+                    return DonorResult.Of(conflict?.Code == "edited-meanwhile" ? DonorResultStatus.EditedMeanwhile : DonorResultStatus.Conflict);
                 case HttpStatusCode.Unauthorized:
                     return DonorResult.Of(DonorResultStatus.Unauthorized);
                 case HttpStatusCode.Forbidden:
@@ -290,7 +303,7 @@ public class ApiClient : IApiClient
             {
                 var report = await response.Content.ReadFromJsonAsync<DonationImportReport>(cancellationToken);
                 return report is null
-                    ? new DonationImportResult(DonationImportOutcome.Refused, null, null, null, "The server sent an empty answer.", status)
+                    ? new DonationImportResult(DonationImportOutcome.Refused, null, null, null, "Le serveur a envoyé une réponse vide.", status)
                     : new DonationImportResult(DonationImportOutcome.Imported, report, null, null, null, status);
             }
 
@@ -302,7 +315,7 @@ public class ApiClient : IApiClient
                     return new DonationImportResult(DonationImportOutcome.AlreadyImported, null, conflict.ImportedAt, conflict.ImportedBy, conflict.Detail, status);
                 }
 
-                return new DonationImportResult(DonationImportOutcome.Refused, null, null, null, conflict?.Detail, status);
+                return new DonationImportResult(DonationImportOutcome.Refused, null, null, null, ApiMessages.ToFrench(conflict?.Detail ?? string.Empty), status);
             }
 
             return new DonationImportResult(DonationImportOutcome.Refused, null, null, null, await ReadErrorAsync(response, cancellationToken), status);
@@ -313,7 +326,7 @@ public class ApiClient : IApiClient
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            return new DonationImportResult(DonationImportOutcome.Refused, null, null, null, $"The file cannot be read: {exception.Message}", null);
+            return new DonationImportResult(DonationImportOutcome.Refused, null, null, null, "Le fichier ne peut pas être lu. Fermez-le dans Excel, puis réessayez.", null);
         }
     }
 
@@ -355,22 +368,153 @@ public class ApiClient : IApiClient
         SendAsync<BcItemMappingDto>(HttpMethod.Post, "api/bc-item-mappings", new BcItemMappingCreateRequest(code, catalogItemId), cancellationToken);
 
     /// <inheritdoc/>
-    public Task<ApiResult<PagedResult<DonationLineDto>>> GetDonationLinesAsync(
-        Guid? donorId,
-        Guid? importId,
-        int page,
-        CancellationToken cancellationToken = default) =>
-        SendAsync<PagedResult<DonationLineDto>>(HttpMethod.Get, $"api/donation-lines?page={page}&pageSize=50{Filters(donorId, importId)}", null, cancellationToken);
+    public Task<ApiResult<DashboardDto>> GetDashboardAsync(CancellationToken cancellationToken = default) =>
+        SendAsync<DashboardDto>(HttpMethod.Get, "api/dashboard", null, cancellationToken);
 
     /// <inheritdoc/>
-    public Task<ApiResult<DonationTotalsDto>> GetDonationTotalsAsync(Guid? donorId, Guid? importId, CancellationToken cancellationToken = default) =>
-        SendAsync<DonationTotalsDto>(HttpMethod.Get, $"api/donation-lines/totals?{Filters(donorId, importId).TrimStart('&')}", null, cancellationToken);
+    public Task<ApiResult<PagedResult<ReceiptSummaryDto>>> GetReceiptsAsync(
+        ReceiptQuery query, int page, int pageSize, CancellationToken cancellationToken = default) =>
+        SendAsync<PagedResult<ReceiptSummaryDto>>(HttpMethod.Get, $"api/receipts?page={page}&pageSize={pageSize}{Filters(query)}", null, cancellationToken);
+
+    /// <inheritdoc/>
+    public Task<ApiResult<DownloadedFile>> ExportReceiptsAsync(ReceiptQuery query, CancellationToken cancellationToken = default) =>
+        DownloadAsync($"api/receipts/export?{Filters(query).TrimStart('&')}", "recus.csv", cancellationToken);
+
+    /// <inheritdoc/>
+    public Task<ApiResult<ReceiptDetailDto>> GetReceiptAsync(Guid id, CancellationToken cancellationToken = default) =>
+        SendAsync<ReceiptDetailDto>(HttpMethod.Get, $"api/receipts/{id}", null, cancellationToken);
+
+    /// <inheritdoc/>
+    public Task<ApiResult<DownloadedFile>> GetReceiptPdfAsync(Guid id, CancellationToken cancellationToken = default) =>
+        DownloadAsync($"api/receipts/{id}/pdf", "recu.pdf", cancellationToken);
+
+    /// <inheritdoc/>
+    public Task<ApiResult<ReceiptPreparedDto>> PrepareReceiptAsync(Guid importId, CancellationToken cancellationToken = default) =>
+        SendAsync<ReceiptPreparedDto>(HttpMethod.Post, "api/receipts/from-import", new ReceiptFromImportRequest(importId), cancellationToken);
+
+    /// <inheritdoc/>
+    public Task<ApiResult<ReceiptPreparedDto>> CreateManualDonationAsync(ManualDonationRequest request, CancellationToken cancellationToken = default) =>
+        SendAsync<ReceiptPreparedDto>(HttpMethod.Post, "api/receipts/manual", request, cancellationToken);
+
+    /// <inheritdoc/>
+    public Task<ApiResult<ReceiptDetailDto>> UpdateReceiptLineAsync(
+        Guid receiptId, Guid foodItemId, ReceiptLineRequest request, CancellationToken cancellationToken = default) =>
+        SendAsync<ReceiptDetailDto>(HttpMethod.Put, $"api/receipts/{receiptId}/lines/{foodItemId}", request, cancellationToken);
+
+    /// <inheritdoc/>
+    public Task<ApiResult<ReceiptDetailDto>> RemoveReceiptLineAsync(Guid receiptId, Guid foodItemId, CancellationToken cancellationToken = default) =>
+        SendAsync<ReceiptDetailDto>(HttpMethod.Delete, $"api/receipts/{receiptId}/lines/{foodItemId}", null, cancellationToken);
+
+    /// <inheritdoc/>
+    public Task<ApiResult<ReceiptStatusChangeDto>> ApplyReceiptActionAsync(
+        Guid receiptId, ReceiptAction action, string? reason, CancellationToken cancellationToken = default)
+    {
+        var route = action switch
+        {
+            ReceiptAction.Submit => "submit",
+            ReceiptAction.ApproveLevel1 => "approve-level-1",
+            ReceiptAction.RefuseLevel1 => "refuse-level-1",
+            ReceiptAction.ApproveLevel2 => "approve-level-2",
+            ReceiptAction.RefuseLevel2 => "refuse-level-2",
+            ReceiptAction.Issue => "issue",
+            ReceiptAction.Cancel => "cancel",
+            _ => throw new ArgumentOutOfRangeException(nameof(action), action, null),
+        };
+        return SendAsync<ReceiptStatusChangeDto>(
+            HttpMethod.Post, $"api/receipts/{receiptId}/{route}", reason is null ? null : new ReceiptReasonRequest(reason), cancellationToken);
+    }
+
+    /// <inheritdoc/>
+    public Task<ApiResult<ReceiptReplacementDto>> ReplaceReceiptAsync(Guid receiptId, string reason, CancellationToken cancellationToken = default) =>
+        SendAsync<ReceiptReplacementDto>(HttpMethod.Post, $"api/receipts/{receiptId}/replace", new ReceiptReasonRequest(reason), cancellationToken);
+
+    /// <inheritdoc/>
+    public Task<ApiResult<DonorActivityDto>> GetDonorActivityAsync(Guid donorId, CancellationToken cancellationToken = default) =>
+        SendAsync<DonorActivityDto>(HttpMethod.Get, $"api/donors/{donorId}/activity", null, cancellationToken);
+
+    /// <inheritdoc/>
+    public Task<ApiResult<CatalogItemDto>> CreateCatalogItemAsync(CatalogItemRequest request, CancellationToken cancellationToken = default) =>
+        SendAsync<CatalogItemDto>(HttpMethod.Post, "api/catalog-items", request, cancellationToken);
+
+    /// <inheritdoc/>
+    public Task<ApiResult<CatalogItemDto>> UpdateCatalogItemAsync(Guid id, CatalogItemRequest request, CancellationToken cancellationToken = default) =>
+        SendAsync<CatalogItemDto>(HttpMethod.Put, $"api/catalog-items/{id}", request, cancellationToken);
+
+    /// <inheritdoc/>
+    public Task<ApiResult<bool>> RemoveCatalogItemAsync(Guid id, CancellationToken cancellationToken = default) =>
+        DeleteAsync($"api/catalog-items/{id}", cancellationToken);
+
+    /// <inheritdoc/>
+    public Task<ApiResult<PriceDto>> AddPriceAsync(Guid catalogItemId, PriceRequest request, CancellationToken cancellationToken = default) =>
+        SendAsync<PriceDto>(HttpMethod.Post, $"api/catalog-items/{catalogItemId}/prices", request, cancellationToken);
+
+    /// <inheritdoc/>
+    public Task<ApiResult<bool>> DeletePriceAsync(Guid catalogItemId, Guid priceId, CancellationToken cancellationToken = default) =>
+        DeleteAsync($"api/catalog-items/{catalogItemId}/prices/{priceId}", cancellationToken);
+
+    /// <inheritdoc/>
+    public Task<ApiResult<List<QualityClassDto>>> GetQualityClassesAsync(CancellationToken cancellationToken = default) =>
+        SendAsync<List<QualityClassDto>>(HttpMethod.Get, "api/quality-classes", null, cancellationToken);
+
+    /// <inheritdoc/>
+    public Task<ApiResult<QualityClassDto>> UpdateQualityClassAsync(string code, QualityClassRequest request, CancellationToken cancellationToken = default) =>
+        SendAsync<QualityClassDto>(HttpMethod.Put, $"api/quality-classes/{Uri.EscapeDataString(code)}", request, cancellationToken);
 
     /// <summary>
-    /// Builds the donor and import filters of a donation lines request, each starting with &amp;.
+    /// Writes a query as the end of a URL.
     /// </summary>
-    private static string Filters(Guid? donorId, Guid? importId) =>
-        (donorId is { } donor ? $"&donorId={donor}" : string.Empty) + (importId is { } import ? $"&importId={import}" : string.Empty);
+    private static string Filters(ReceiptQuery query)
+    {
+        var url = new StringBuilder();
+        if (!string.IsNullOrWhiteSpace(query.Search))
+        {
+            url.Append("&q=").Append(Uri.EscapeDataString(query.Search.Trim()));
+        }
+
+        if (query.DonorId is { } donorId)
+        {
+            url.Append("&donorId=").Append(donorId);
+        }
+
+        if (query.From is { } from)
+        {
+            url.Append("&from=").Append(from.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        }
+
+        if (query.To is { } to)
+        {
+            url.Append("&to=").Append(to.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        }
+
+        foreach (var status in query.Statuses ?? [])
+        {
+            url.Append("&status=").Append(status);
+        }
+
+        return url.Append(query.ToApprove ? "&toApprove=true" : string.Empty).ToString();
+    }
+
+    /// <summary>
+    /// Sends a request that answers without any content.
+    /// </summary>
+    private Task<ApiResult<bool>> DeleteAsync(string path, CancellationToken cancellationToken) =>
+        SendAsync(HttpMethod.Delete, path, null, (_, _) => Task.FromResult(true), cancellationToken);
+
+    /// <summary>
+    /// Downloads a file.
+    /// </summary>
+    private Task<ApiResult<DownloadedFile>> DownloadAsync(string path, string defaultName, CancellationToken cancellationToken) =>
+        SendAsync(
+            HttpMethod.Get,
+            path,
+            null,
+            async (response, token) =>
+            {
+                var disposition = response.Content.Headers.ContentDisposition;
+                var name = (disposition?.FileNameStar ?? disposition?.FileName)?.Trim('"');
+                return new DownloadedFile(Path.GetFileName(name) is { Length: > 0 } safe ? safe : defaultName, await response.Content.ReadAsByteArrayAsync(token));
+            },
+            cancellationToken);
 
     /// <summary>
     /// 409 answer of the API when the same file was already imported.
@@ -382,4 +526,9 @@ public class ApiClient : IApiClient
     /// </summary>
     /// <param name="Errors">One list of messages per refused field.</param>
     private sealed record ValidationProblem(Dictionary<string, string[]>? Errors);
+
+    /// <summary>
+    /// Body of a 409 answer about a donor.
+    /// </summary>
+    private sealed record DonorConflict(string? Code);
 }

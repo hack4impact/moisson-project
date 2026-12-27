@@ -5,9 +5,10 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MoissonMontreal.Core.Dtos;
+using MoissonMontreal.Desktop.Models;
 using MoissonMontreal.Desktop.Services;
 
-namespace MoissonMontreal.Desktop.ViewModels.Temporary;
+namespace MoissonMontreal.Desktop.ViewModels;
 
 /// <summary>
 /// A catalog item proposed by the API, put in words for the screen.
@@ -53,6 +54,7 @@ public partial class ReconciliationViewModel(IApiClient apiClient) : ViewModelBa
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(PageText))]
     [NotifyCanExecuteChangedFor(nameof(NextPageCommand))]
+    [NotifyPropertyChangedFor(nameof(HasPages))]
     public partial int TotalPages { get; set; }
 
     [ObservableProperty]
@@ -80,8 +82,11 @@ public partial class ReconciliationViewModel(IApiClient apiClient) : ViewModelBa
 
     public string SelectionText => SelectedItem is null
         ? string.Empty
-        : $"{SelectedItem.BusinessCentralCode} · {SelectedItem.Description ?? "sans description"} · unité {SelectedItem.Unit ?? "inconnue"} · refusé sur {SelectedItem.Rows} ligne(s)";
+        : $"{SelectedItem.BusinessCentralCode} - {SelectedItem.Description ?? "sans description"} - unité {SelectedItem.Unit ?? "inconnue"} - refusé sur {SelectedItem.Rows} ligne(s)";
 
+    public bool HasPages => TotalPages > 1;
+
+    /// <summary><c>true</c> while a match waits for a confirmation.</summary>
     public bool HasPending => Pending is not null;
 
     public string PendingText => Pending is null || SelectedItem is null
@@ -216,8 +221,8 @@ public partial class ReconciliationViewModel(IApiClient apiClient) : ViewModelBa
 
         return new SuggestionRow(
             suggestion,
-            $"{suggestion.Name} — {FrenchText.Level(suggestion.Level)}, score {suggestion.Score}/100",
-            $"Code {suggestion.BusinessCentralCode} · unité {suggestion.Unit} · catégorie {suggestion.Category} · classe {suggestion.QualityClass ?? "non choisie"}",
+            $"{suggestion.Name} ({ImportText.Level(suggestion.Level)}, {suggestion.Score}/100)",
+            $"Code {suggestion.BusinessCentralCode} - unité {suggestion.Unit} - catégorie {suggestion.Category} - classe {suggestion.QualityClass ?? "non choisie"}",
             warnings.Count == 0 ? null : string.Join(' ', warnings));
     }
 }

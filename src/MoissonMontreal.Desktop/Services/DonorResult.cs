@@ -29,6 +29,11 @@ public enum DonorResultStatus
     Conflict,
 
     /// <summary>
+    /// Another employee changed the donor since it was opened. Nothing was saved.
+    /// </summary>
+    EditedMeanwhile,
+
+    /// <summary>
     /// The user is not signed in (401).
     /// </summary>
     Unauthorized,

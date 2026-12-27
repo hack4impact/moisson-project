@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using MoissonMontreal.Api.Authorization;
 using MoissonMontreal.Api.Data;
 using MoissonMontreal.Core.Authorization;
@@ -33,7 +34,8 @@ public record ReceiptFilter(
 /// </summary>
 /// <param name="db">Database context of the request.</param>
 /// <param name="users">Finds the app user of the signed-in employee.</param>
-public class ReceiptQueries(MoissonDbContext db, UserLookupService users)
+/// <param name="issuer">The organization, from the settings.</param>
+public class ReceiptQueries(MoissonDbContext db, UserLookupService users, IOptionsSnapshot<ReceiptIssuer> issuer)
 {
     /// <summary>
     /// Months after which a price grid without a new price is considered out of date.
@@ -196,6 +198,11 @@ public class ReceiptQueries(MoissonDbContext db, UserLookupService users)
         return new ReceiptDetailDto(
             ToSummary(row),
             donor,
+            new ReceiptIssuerDto(
+                issuer.Value.LegalName,
+                string.Join(", ", new[] { issuer.Value.Address, issuer.Value.City, issuer.Value.Province, issuer.Value.PostalCode }.Where(part => !string.IsNullOrWhiteSpace(part))),
+                issuer.Value.RegistrationNumber,
+                issuer.Value.PlaceOfIssue),
             lines,
             [.. receipt.Items.Select(i => i.FoodItem.DonationImport?.DocumentNumber).OfType<string>().Distinct().Order(StringComparer.Ordinal)],
             receipt.ReplacesReceipt?.ReceiptNumber,

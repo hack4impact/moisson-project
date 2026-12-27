@@ -65,10 +65,10 @@ public partial class PriceRow(CatalogItemDto item) : ObservableObject
     {
         var current = history?.Prices.Where(p => p.EffectiveDate <= today).MaxBy(p => p.EffectiveDate);
         var next = history?.Prices.Where(p => p.EffectiveDate > today).MinBy(p => p.EffectiveDate);
-        PriceText = history is null ? "Indisponible" : current is null ? DisplayText.None : DisplayText.Money(current.UnitPrice);
+        PriceText = history is null ? "Indisponible" : current is null ? DisplayText.None : DisplayText.UnitPrice(current.UnitPrice);
         SinceText = current is null ? DisplayText.None : DisplayText.Date(current.EffectiveDate);
         HasNext = next is not null;
-        NextText = next is null ? DisplayText.None : $"{DisplayText.Money(next.UnitPrice)} le {DisplayText.Date(next.EffectiveDate)}";
+        NextText = next is null ? DisplayText.None : $"{DisplayText.UnitPrice(next.UnitPrice)} le {DisplayText.Date(next.EffectiveDate)}";
     }
 }
 
@@ -93,9 +93,9 @@ public partial class PriceGridViewModel : ViewModelBase
     private readonly IApiClient _apiClient;
 
     /// <summary>
-    /// Gives the quality classes.
+    /// What the employee can do.
     /// </summary>
-    private readonly IDonationData _data;
+    private readonly UserAccess _access;
 
     /// <summary>
     /// Opens the price history of an item.
@@ -111,12 +111,12 @@ public partial class PriceGridViewModel : ViewModelBase
     /// Creates the price grid page.
     /// </summary>
     /// <param name="apiClient">Client used to read the price grid.</param>
-    /// <param name="data">Gives the quality classes.</param>
+    /// <param name="access">What the employee can do.</param>
     /// <param name="openHistory">Opens the price history of an item.</param>
-    public PriceGridViewModel(IApiClient apiClient, IDonationData data, Action<CatalogItemDto> openHistory)
+    public PriceGridViewModel(IApiClient apiClient, UserAccess access, Action<CatalogItemDto> openHistory)
     {
         _apiClient = apiClient;
-        _data = data;
+        _access = access;
         _openHistory = openHistory;
     }
 
@@ -150,7 +150,7 @@ public partial class PriceGridViewModel : ViewModelBase
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasQualityClasses))]
-    public partial IReadOnlyList<QualityClassInfo> QualityClasses { get; set; } = [];
+    public partial IReadOnlyList<QualityClassRow> QualityClasses { get; set; } = [];
 
     /// <summary>
     /// Number of the current page, starting at 1.
@@ -241,7 +241,9 @@ public partial class PriceGridViewModel : ViewModelBase
             return;
         }
 
-        QualityClasses = (await _data.GetOverviewAsync(cancellationToken))?.QualityClasses ?? [];
+        var classes = await _apiClient.GetQualityClassesAsync(cancellationToken);
+        ErrorMessage = classes.ErrorMessage;
+        QualityClasses = classes.Value?.Select(c => new QualityClassRow(c)).ToList() ?? [];
         _all = items.Value!.Select(item => new PriceRow(item)).ToList();
         var categories = items.Value!.Select(item => item.Category).Distinct().Order(StringComparer.Create(DisplayText.Culture, true)).ToList();
         ItemCount = _all.Count.ToString(DisplayText.Culture);
@@ -319,5 +321,197 @@ public partial class PriceGridViewModel : ViewModelBase
             row.IsRequested = true;
             row.Show((await _apiClient.GetPriceHistoryAsync(row.Item.Id)).Value, today);
         }));
+    }
+
+    /// <summary><c>true</c> when the employee can add, change and remove items.</summary>
+    public bool CanManagePrices => _access.CanManagePrices;
+
+    /// <summary><c>true</c> when the employee can change the percentages of the classes.</summary>
+    public bool CanManageQuality => _access.CanManageQuality;
+
+    /// <summary>What was just done, or null.</summary>
+    [ObservableProperty]
+    public partial string? Notice { get; set; }
+
+    /// <summary>What is wrong in the open dialog, or null.</summary>
+    [ObservableProperty]
+    public partial string? DialogError { get; set; }
+
+    /// <summary><c>true</c> while an item is added or changed.</summary>
+    [ObservableProperty]
+    public partial bool IsEditingItem { get; set; }
+
+    /// <summary>Item being changed, or null for a new one.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ItemDialogTitle))]
+    [NotifyPropertyChangedFor(nameof(IsExistingItem))]
+    public partial CatalogItemDto? EditedItem { get; set; }
+
+    /// <summary>Title of the dialog of an item.</summary>
+    public string ItemDialogTitle => EditedItem is null ? "Ajouter un article" : "Modifier l'article";
+
+    /// <summary><c>true</c> when the dialog changes an item of the grid, which can then be removed.</summary>
+    public bool IsExistingItem => EditedItem is not null;
+
+    /// <summary>Name typed.</summary>
+    [ObservableProperty]
+    public partial string ItemName { get; set; } = string.Empty;
+
+    /// <summary>Category typed.</summary>
+    [ObservableProperty]
+    public partial string ItemCategory { get; set; } = string.Empty;
+
+    /// <summary>Business Central code typed.</summary>
+    [ObservableProperty]
+    public partial string ItemCode { get; set; } = string.Empty;
+
+    /// <summary>Quality class, or null until it is chosen.</summary>
+    [ObservableProperty]
+    public partial QualityClassRow? ItemClass { get; set; }
+
+    /// <summary><c>true</c> while the employee confirms that an item is removed.</summary>
+    [ObservableProperty]
+    public partial bool IsRemovingItem { get; set; }
+
+    /// <summary>Class whose percentages are changed, or null.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsEditingClass))]
+    public partial QualityClassRow? EditedClass { get; set; }
+
+    /// <summary><c>true</c> while the percentages of a class are changed.</summary>
+    public bool IsEditingClass => EditedClass is not null;
+
+    /// <summary>Percentage used by default.</summary>
+    [ObservableProperty]
+    public partial string ClassPercent { get; set; } = string.Empty;
+
+    /// <summary>Lowest percentage allowed.</summary>
+    [ObservableProperty]
+    public partial string ClassMin { get; set; } = string.Empty;
+
+    /// <summary>Highest percentage allowed.</summary>
+    [ObservableProperty]
+    public partial string ClassMax { get; set; } = string.Empty;
+
+    /// <summary>Opens the dialog of a new item.</summary>
+    [RelayCommand]
+    private void AddItem() => OpenItem(null);
+
+    /// <summary>Opens the dialog of an item of the grid.</summary>
+    [RelayCommand]
+    private void EditItem(PriceRow row) => OpenItem(row.Item);
+
+    /// <summary>Closes the open dialog.</summary>
+    [RelayCommand]
+    private void CloseDialog()
+    {
+        IsEditingItem = false;
+        IsRemovingItem = false;
+        EditedClass = null;
+    }
+
+    /// <summary>Saves the item.</summary>
+    [RelayCommand]
+    private async Task SaveItemAsync()
+    {
+        var request = new CatalogItemRequest(ItemName, ItemCategory, ItemCode, EditedItem?.Unit ?? "KG", ItemClass?.Class.Code);
+        var saved = EditedItem is { } item
+            ? await _apiClient.UpdateCatalogItemAsync(item.Id, request)
+            : await _apiClient.CreateCatalogItemAsync(request);
+        DialogError = saved.ErrorMessage;
+        if (saved.Value is not { } result)
+        {
+            return;
+        }
+
+        var isNew = EditedItem is null;
+        CloseDialog();
+        await LoadAsync(default);
+        Notice = isNew ? $"« {result.Name} » a été ajouté. Ajoutez maintenant son prix." : $"« {result.Name} » a été modifié.";
+        if (isNew)
+        {
+            _openHistory(result);
+        }
+    }
+
+    /// <summary>Asks to confirm that the item is removed.</summary>
+    [RelayCommand]
+    private void AskRemoveItem()
+    {
+        IsEditingItem = false;
+        DialogError = null;
+        IsRemovingItem = true;
+    }
+
+    /// <summary>Removes the item from the grid.</summary>
+    [RelayCommand]
+    private async Task RemoveItemAsync()
+    {
+        if (EditedItem is not { } item)
+        {
+            return;
+        }
+
+        var removed = await _apiClient.RemoveCatalogItemAsync(item.Id);
+        DialogError = removed.ErrorMessage;
+        if (removed.IsSuccess)
+        {
+            CloseDialog();
+            await LoadAsync(default);
+            Notice = $"« {item.Name} » a été retiré de la grille. Les dons déjà calculés ne changent pas.";
+        }
+    }
+
+    /// <summary>Opens the dialog of the percentages of a class.</summary>
+    [RelayCommand]
+    private void EditClass(QualityClassRow row)
+    {
+        DialogError = null;
+        ClassPercent = row.Class.Percentage.ToString("0.##", DisplayText.Culture);
+        ClassMin = row.Class.MinPercentage.ToString("0.##", DisplayText.Culture);
+        ClassMax = row.Class.MaxPercentage.ToString("0.##", DisplayText.Culture);
+        EditedClass = row;
+    }
+
+    /// <summary>Saves the percentages of the class.</summary>
+    [RelayCommand]
+    private async Task SaveClassAsync()
+    {
+        if (EditedClass is not { } row)
+        {
+            return;
+        }
+
+        if (!DisplayText.TryReadNumber(ClassPercent, out var percent)
+            || !DisplayText.TryReadNumber(ClassMin, out var min)
+            || !DisplayText.TryReadNumber(ClassMax, out var max))
+        {
+            DialogError = "Entrez des pourcentages, comme 50 ou 62,5.";
+            return;
+        }
+
+        var saved = await _apiClient.UpdateQualityClassAsync(row.Class.Code, new QualityClassRequest(percent, min, max));
+        DialogError = saved.ErrorMessage;
+        if (saved.IsSuccess)
+        {
+            CloseDialog();
+            await LoadAsync(default);
+            Notice = $"Les pourcentages de la classe {row.Class.Code} ont été modifiés. Les dons déjà calculés ne changent pas.";
+        }
+    }
+
+    /// <summary>
+    /// Opens the dialog of an item.
+    /// </summary>
+    private void OpenItem(CatalogItemDto? item)
+    {
+        DialogError = null;
+        Notice = null;
+        EditedItem = item;
+        ItemName = item?.Name ?? string.Empty;
+        ItemCategory = item?.Category ?? (SelectedCategory is null or AllCategories ? string.Empty : SelectedCategory);
+        ItemCode = item?.BusinessCentralCode ?? string.Empty;
+        ItemClass = QualityClasses.FirstOrDefault(c => c.Class.Code == item?.QualityClass);
+        IsEditingItem = true;
     }
 }

@@ -2,7 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:m="using:MoissonMontreal.Desktop.Models"
              x:Class="MoissonMontreal.Desktop.Views.DonationBadge"
-             x:DataType="m:DonationRecord"
+             x:DataType="m:ReceiptRow"
              VerticalAlignment="Center">
     <Border Classes="badge"
             Classes.success="{Binding IsPositive}"

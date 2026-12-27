@@ -1,3 +1,5 @@
+using MoissonMontreal.Desktop.Models;
+using System.Linq;
 using System;
 using System.Collections.Generic;
 using System.Threading;
@@ -32,15 +34,27 @@ public partial class DonorsViewModel : ViewModelBase
     private readonly Action _back;
 
     /// <summary>
+    /// Opens the receipts of the donor.
+    /// </summary>
+    private readonly INavigator _navigator;
+
+    /// <summary>
+    /// Version of the donor loaded, sent back with a change to detect one made by someone else.
+    /// </summary>
+    private uint? _version;
+
+    /// <summary>
     /// Creates the donor profile page.
     /// </summary>
     /// <param name="apiClient">Client used to call the API.</param>
     /// <param name="donorId">Donor to load when the page opens, or null for an empty form for a new donor.</param>
+    /// <param name="navigator">Opens the receipts of the donor.</param>
     /// <param name="back">Goes back to the donor list.</param>
-    public DonorsViewModel(IApiClient apiClient, Guid? donorId, Action back)
+    public DonorsViewModel(IApiClient apiClient, Guid? donorId, INavigator navigator, Action back)
     {
         _apiClient = apiClient;
         _donorId = donorId;
+        _navigator = navigator;
         _back = back;
     }
 
@@ -231,7 +245,7 @@ public partial class DonorsViewModel : ViewModelBase
     /// Tells whether New and Save can run.
     /// </summary>
     /// <returns><c>true</c> when no donor is being loaded or saved.</returns>
-    private bool CanEdit() => !IsBusy;
+    private bool CanEdit() => !IsBusy && CanManage;
 
     /// <summary>
     /// Loads the donor given to the page, if any. If it cannot be loaded, the form stays empty,
@@ -241,7 +255,7 @@ public partial class DonorsViewModel : ViewModelBase
     [RelayCommand]
     private async Task LoadAsync(CancellationToken cancellationToken)
     {
-        if (_donorId is not { } id)
+        if ((CurrentDonorId ?? _donorId) is not { } id)
         {
             return;
         }
@@ -258,6 +272,7 @@ public partial class DonorsViewModel : ViewModelBase
             }
 
             Show(result, null);
+            await LoadActivityAsync(cancellationToken);
         }
         finally
         {
@@ -280,6 +295,8 @@ public partial class DonorsViewModel : ViewModelBase
         ClearErrors();
         Fill(null);
         StatusMessage = null;
+        Activity = null;
+        Receipts = [];
     }
 
     /// <summary>
@@ -302,7 +319,8 @@ public partial class DonorsViewModel : ViewModelBase
             Email,
             Phone,
             Notes,
-            BusinessCentralCode);
+            BusinessCentralCode,
+            _version);
 
         IsBusy = true;
         try
@@ -353,6 +371,10 @@ public partial class DonorsViewModel : ViewModelBase
                 BusinessCentralCodeError = "Un autre donateur utilise déjà ce code Business Central.";
                 StatusMessage = "Certains champs sont à corriger.";
                 break;
+            case DonorResultStatus.EditedMeanwhile:
+                IsOutdated = true;
+                StatusMessage = "Une autre personne a modifié ce donateur entre-temps. Vos changements ne sont pas enregistrés : rechargez la fiche, puis refaites-les.";
+                break;
             case DonorResultStatus.Unauthorized:
                 StatusMessage = "Connectez-vous pour gérer les donateurs.";
                 break;
@@ -372,6 +394,8 @@ public partial class DonorsViewModel : ViewModelBase
     private void Fill(DonorDto? donor)
     {
         CurrentDonorId = donor?.Id;
+        _version = donor?.Version;
+        IsOutdated = false;
         Name = donor?.Name ?? string.Empty;
         Type = donor?.Type;
         Address = donor?.Address ?? string.Empty;
@@ -428,5 +452,60 @@ public partial class DonorsViewModel : ViewModelBase
         PhoneError = null;
         NotesError = null;
         BusinessCentralCodeError = null;
+    }
+
+    /// <summary>
+    /// Receipts shown on the profile. The others are in the history.
+    /// </summary>
+    private const int MaxReceipts = 10;
+
+    /// <summary><c>true</c> when the role can add and change donors.</summary>
+    public bool CanManage => _navigator.Access.CanManageDonors;
+
+    /// <summary><c>true</c> when someone else changed the donor since it was opened.</summary>
+    [ObservableProperty]
+    public partial bool IsOutdated { get; set; }
+
+    /// <summary>Activity of the donor, or null.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasActivity))]
+    [NotifyPropertyChangedFor(nameof(IssuedValueText))]
+    public partial DonorActivityDto? Activity { get; set; }
+
+    /// <summary><c>true</c> once the activity is loaded.</summary>
+    public bool HasActivity => Activity is not null;
+
+    /// <summary>Total value of the receipts issued.</summary>
+    public string IssuedValueText => Activity is null ? DisplayText.None : DisplayText.Money(Activity.IssuedValue);
+
+    /// <summary>Latest receipts of the donor.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasReceipts))]
+    public partial IReadOnlyList<ReceiptRow> Receipts { get; set; } = [];
+
+    /// <summary><c>true</c> when the donor has receipts.</summary>
+    public bool HasReceipts => Receipts.Count > 0;
+
+    /// <summary>Opens a receipt of the donor.</summary>
+    [RelayCommand]
+    private void OpenReceipt(ReceiptRow row) => _navigator.OpenReceipt(row.Receipt.Id);
+
+    /// <summary>
+    /// Loads the activity and the latest receipts of the donor shown.
+    /// </summary>
+    private async Task LoadActivityAsync(CancellationToken cancellationToken)
+    {
+        if (CurrentDonorId is not { } id)
+        {
+            return;
+        }
+
+        var activity = await _apiClient.GetDonorActivityAsync(id, cancellationToken);
+        var receipts = await _apiClient.GetReceiptsAsync(new ReceiptQuery(DonorId: id), 1, MaxReceipts, cancellationToken);
+        if (id == CurrentDonorId && !cancellationToken.IsCancellationRequested)
+        {
+            Activity = activity.Value;
+            Receipts = receipts.Value?.Items.Select(r => new ReceiptRow(r)).ToList() ?? [];
+        }
     }
 }

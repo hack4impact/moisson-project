@@ -1,13 +1,5 @@
 # Replacement plan for the temporary screens
 
-Done: every screen now uses the [component library](components.md), with the colors, the font and the layout of the high-fidelity mockups.
+Done. Every screen uses the [component library](components.md), with the colors, the font and the layout of the high-fidelity mockups, and gets its data from the API. No temporary screen is left.
 
-## What is left
-
-| Screen | What it waits for |
-| --- | --- |
-| Home, history, requests in progress | API routes that list the donations and the receipts |
-| Calculation, receipt preview | The same routes, then the approval, refusal and PDF actions |
-| Price history | An API route to add a price. The form exists and is only shown in the demonstration mode |
-| Price grid | An API route that gives the percentages of the quality classes |
-| New donation | A mockup |
+Some parts have no mockup and follow the component library: "+ Nouveau don" and its three tabs, the correction of a line, the confirmations, and the forms of the price grid. They are to be validated with Moisson Montréal like the others.

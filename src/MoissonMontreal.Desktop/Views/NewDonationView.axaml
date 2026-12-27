@@ -1,0 +1,31 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:MoissonMontreal.Desktop.ViewModels"
+             xmlns:m="using:MoissonMontreal.Desktop.Models"
+             xmlns:dto="using:MoissonMontreal.Core.Dtos"
+             xmlns:ui="using:MoissonMontreal.Desktop.Controls"
+             xmlns:design="using:MoissonMontreal.Desktop.Design"
+             x:Class="MoissonMontreal.Desktop.Views.NewDonationView"
+             x:DataType="vm:NewDonationViewModel"
+             x:Name="Root"
+             Design.DataContext="{x:Static design:DesignData.NewDonation}">
+
+    <ScrollViewer>
+        <StackPanel Margin="{StaticResource Padding.Page}" Spacing="{StaticResource Space.L}">
+            <StackPanel Spacing="2">
+                <TextBlock Classes="h1" Text="Nouveau don" />
+                <TextBlock Classes="muted" Text="La valeur est calculée avec le prix en vigueur à la date de réception." TextWrapping="Wrap" />
+            </StackPanel>
+            <StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                    <Button Classes="tab" Classes.active="{Binding IsImport}" Content="Importer de Business Central" Command="{Binding ShowCommand}" CommandParameter="{Binding Import}" />
+                    <Button Classes="tab" Classes.active="{Binding IsManual}" Content="Saisir à la main" Command="{Binding ShowCommand}" CommandParameter="{Binding Manual}" />
+                    <Button Classes="tab" Classes.active="{Binding IsReconciliation}" Content="Articles à associer" Command="{Binding ShowCommand}" CommandParameter="{Binding Reconciliation}" />
+                </StackPanel>
+                <Border Height="1" Background="{DynamicResource Brush.Border}" />
+            </StackPanel>
+            <ContentControl Content="{Binding Section}" />
+        </StackPanel>
+    </ScrollViewer>
+
+</UserControl>

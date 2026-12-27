@@ -66,7 +66,7 @@ public partial class App : Application
         else if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { Args: { } demoArgs } demo
             && demoArgs.Contains(DemoArgument))
         {
-            demo.MainWindow = new MainWindow { DataContext = DesignData.CreateMain() };
+            demo.MainWindow = new MainWindow { DataContext = DesignData.CreateMain(new FileService(() => demo.MainWindow)) };
         }
         else if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
@@ -105,12 +105,16 @@ public partial class App : Application
             services.AddHttpClient<IApiClient, ApiClient>(client =>
             {
                 client.BaseAddress = apiBaseUri;
-                client.Timeout = TimeSpan.FromSeconds(15);
+                // Long enough for the server to start when nobody used it for a while.
+                client.Timeout = TimeSpan.FromSeconds(60);
             })
             .AddHttpMessageHandler<AuthorizationHeaderHandler>();
             services.AddSingleton<Func<IApiClient>>(sp => () => sp.GetRequiredService<IApiClient>());
-            services.AddSingleton<IDonationData, PendingDonationData>();
-            services.AddSingleton<MainViewModel>();
+            services.AddSingleton<IFileService>(new FileService(() => desktop.MainWindow));
+            services.AddSingleton(sp => new MainViewModel(
+                sp.GetRequiredService<Func<IApiClient>>(), sp.GetRequiredService<IAuthService>(), sp.GetRequiredService<IFileService>()));
+            FileService.DeleteOpenedFiles();
+            desktop.Exit += (_, _) => FileService.DeleteOpenedFiles();
 
             var serviceProvider = services.BuildServiceProvider();
 

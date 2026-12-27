@@ -18,7 +18,7 @@ namespace MoissonMontreal.Desktop.Design;
 /// Fake API client for the IDE previewer and the demonstration mode. Returns sample data, without any network call.
 /// Donors added or edited are kept in memory until the app closes.
 /// </summary>
-public class FakeApiClient : IApiClient
+public partial class FakeApiClient : IApiClient
 {
     /// <summary>
     /// Sample account shown in the previewer.
@@ -118,29 +118,6 @@ public class FakeApiClient : IApiClient
     public Task<DonorResult> UpdateDonorAsync(Guid id, DonorRequest request, CancellationToken cancellationToken = default) =>
         SaveAsync(id, request);
 
-    /// <inheritdoc/>
-    public Task<ApiResult<List<CatalogItemDto>>> GetCatalogItemsAsync(CancellationToken cancellationToken = default) =>
-        Task.FromResult(ApiResult<List<CatalogItemDto>>.Ok([.. Items.Select(i => i.Item)], HttpStatusCode.OK));
-
-    /// <inheritdoc/>
-    public Task<ApiResult<PriceHistoryDto>> GetPriceHistoryAsync(Guid catalogItemId, CancellationToken cancellationToken = default)
-    {
-        var (item, price) = Items.First(i => i.Item.Id == catalogItemId);
-        var start = DateOnly.FromDateTime(DateTime.Today).AddMonths(-7);
-        List<PriceDto> prices =
-        [
-            Price(Math.Round(price * 0.87m, 2), start.AddMonths(-12)),
-            Price(Math.Round(price * 0.92m, 2), start.AddMonths(-6)),
-            Price(price, start),
-        ];
-        if (item.Category == "Fruits frais")
-        {
-            prices.Add(Price(price + 0.10m, start.AddMonths(8)));
-        }
-
-        return Task.FromResult(ApiResult<PriceHistoryDto>.Ok(new PriceHistoryDto(item.Id, item.Name, prices), HttpStatusCode.OK));
-    }
-
     /// <summary>
     /// Sample donor of the import, the lines and the totals.
     /// </summary>
@@ -192,24 +169,6 @@ public class FakeApiClient : IApiClient
     public Task<ApiResult<BcItemMappingDto>> ConfirmMappingAsync(string code, Guid catalogItemId, CancellationToken cancellationToken = default) =>
         Ok(new BcItemMappingDto(Guid.NewGuid(), code, catalogItemId, "Poivron rouge", "KG", "Fruits et légumes", "A", false, 1, "Preview User", DateTimeOffset.UtcNow));
 
-    /// <inheritdoc/>
-    public Task<ApiResult<PagedResult<DonationLineDto>>> GetDonationLinesAsync(
-        Guid? donorId,
-        Guid? importId,
-        int page,
-        CancellationToken cancellationToken = default) =>
-        Ok(Page<DonationLineDto>(
-        [
-            new(Guid.NewGuid(), SampleImport.Id, "COMA-000295", new DateOnly(2026, 11, 15), SampleDonorId, "Ferme Bio", "1000094", "Citron lime", "Citron lime",
-                48m, "KG", 12.50m, new DateOnly(2026, 11, 1), "A", 100m, 600.00m),
-            new(Guid.NewGuid(), SampleImport.Id, "COMA-000295", new DateOnly(2026, 11, 15), SampleDonorId, "Ferme Bio", "1000112", "Poivron", "Poivron",
-                100m, "KG", 18.75m, new DateOnly(2026, 11, 1), "B", 50m, 937.50m),
-        ]));
-
-    /// <inheritdoc/>
-    public Task<ApiResult<DonationTotalsDto>> GetDonationTotalsAsync(Guid? donorId, Guid? importId, CancellationToken cancellationToken = default) =>
-        Ok(new DonationTotalsDto([new DonorTotalDto(SampleDonorId, "Ferme Bio", 2, 1537.50m)], 2, 1537.50m));
-
     /// <summary>
     /// Wraps a value in a successful result.
     /// </summary>
@@ -259,7 +218,6 @@ public class FakeApiClient : IApiClient
     /// <summary>
     /// Builds a sample price.
     /// </summary>
-    private static PriceDto Price(decimal price, DateOnly from) => new(Guid.NewGuid(), price, from, DateTimeOffset.UtcNow);
 
     /// <summary>
     /// Builds a sample donor.

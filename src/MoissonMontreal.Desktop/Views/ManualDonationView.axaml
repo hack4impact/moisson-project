@@ -1,0 +1,63 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:MoissonMontreal.Desktop.ViewModels"
+             xmlns:m="using:MoissonMontreal.Desktop.Models"
+             xmlns:dto="using:MoissonMontreal.Core.Dtos"
+             xmlns:ui="using:MoissonMontreal.Desktop.Controls"
+             xmlns:design="using:MoissonMontreal.Desktop.Design"
+             x:Class="MoissonMontreal.Desktop.Views.ManualDonationView"
+             x:DataType="vm:ManualDonationViewModel"
+             x:Name="Root">
+
+    <StackPanel Spacing="{StaticResource Space.L}">
+        <Grid ColumnDefinitions="2*,*" ColumnSpacing="14">
+            <ui:FormField Label="Donateur" IsRequired="True">
+                <AutoCompleteBox DataContext="{Binding DonorPicker}" Classes="search" AsyncPopulator="{Binding Search}" SelectedItem="{Binding Selected}" Text="{Binding Text}" PlaceholderText="Commencez à écrire le nom" />
+            </ui:FormField>
+            <ui:FormField Grid.Column="1" Label="Date de réception" IsRequired="True">
+                <CalendarDatePicker SelectedDate="{Binding DonationDate}" HorizontalAlignment="Stretch" />
+            </ui:FormField>
+        </Grid>
+        <StackPanel>
+            <Border Classes="table-header">
+                <Grid ColumnDefinitions="*,110,190,110,70" ColumnSpacing="12">
+                    <TextBlock Text="Article" />
+                    <TextBlock Grid.Column="1" Text="Poids (kg)" />
+                    <TextBlock Grid.Column="2" Text="Classe de qualité" />
+                    <TextBlock Grid.Column="3" Text="Pourcentage" />
+                </Grid>
+            </Border>
+            <ItemsControl ItemsSource="{Binding Lines}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ManualLine">
+                        <Border Classes="table-line">
+                            <Grid ColumnDefinitions="*,110,190,110,70" ColumnSpacing="12">
+                                <AutoCompleteBox Classes="search" AsyncPopulator="{Binding Search}" SelectedItem="{Binding Item}" Text="{Binding ItemText}"
+                                                 PlaceholderText="Nom ou n° de l'article" AutomationProperties.Name="Article" />
+                                <TextBox Grid.Column="1" Text="{Binding Quantity}" PlaceholderText="12,5" AutomationProperties.Name="Poids en kilos" />
+                                <ComboBox Grid.Column="2" ItemsSource="{Binding Classes}" SelectedItem="{Binding QualityClass}" PlaceholderText="Choisir..."
+                                          HorizontalAlignment="Stretch" AutomationProperties.Name="Classe de qualité">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="m:QualityClassRow">
+                                            <TextBlock Text="{Binding Title}" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                                <TextBox Grid.Column="3" Text="{Binding Percent}" IsEnabled="{Binding CanEditPercent}" AutomationProperties.Name="Pourcentage" />
+                                <Button Grid.Column="4" Classes="link" Content="Retirer" HorizontalAlignment="Right"
+                                        Command="{Binding #Root.((vm:ManualDonationViewModel)DataContext).RemoveLineCommand}" CommandParameter="{Binding}" />
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+        <Button Content="+ Ajouter une ligne" Command="{Binding AddLineCommand}" />
+        <ui:Alert Severity="Error" Message="{Binding ErrorMessage}" IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        <StackPanel Classes="form-actions" HorizontalAlignment="Right">
+            <ui:Spinner IsVisible="{Binding IsBusy}" VerticalAlignment="Center" />
+            <Button Classes="primary" Content="Calculer et préparer le reçu" Command="{Binding SaveCommand}" />
+        </StackPanel>
+    </StackPanel>
+
+</UserControl>

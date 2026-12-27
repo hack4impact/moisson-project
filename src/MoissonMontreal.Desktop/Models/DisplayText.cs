@@ -65,6 +65,29 @@ public static class DisplayText
     public static string Weight(decimal kilograms) => kilograms.ToString("#,0.##", Culture) + "\u00A0kg";
 
     /// <summary>
+    /// Price of one kilogram: like an amount, with up to 4 decimals when the price has them.
+    /// </summary>
+    /// <param name="price">Price.</param>
+    public static string UnitPrice(decimal price) => price.ToString("#,0.00##", Culture) + "\u00A0$";
+
+    /// <summary>
+    /// Date and time on this computer, such as 3 déc. 2026 à 14:05.
+    /// </summary>
+    /// <param name="moment">Date and time.</param>
+    public static string DateTime(DateTimeOffset moment) => moment.ToLocalTime().ToString("d MMM yyyy 'à' HH:mm", Culture);
+
+    /// <summary>
+    /// Reads a number typed with a comma or a dot. Spaces are ignored.
+    /// </summary>
+    /// <param name="text">Text typed.</param>
+    /// <param name="number">The number.</param>
+    /// <returns><c>false</c> when the text is not a positive number or zero.</returns>
+    public static bool TryReadNumber(string? text, out decimal number) => decimal.TryParse(
+        string.Concat((text ?? string.Empty).Where(c => !char.IsWhiteSpace(c))).Replace(',', '.'), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out number);
+
+    /// <summary>
+
+    /// <summary>
     /// Writes a percentage, such as <c>60 %</c>.
     /// </summary>
     /// <param name="percent">Percentage, from 0 to 100.</param>

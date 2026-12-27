@@ -37,6 +37,7 @@ public record ReceiptSummaryDto(
 /// </summary>
 /// <param name="Summary">The receipt as shown in a list.</param>
 /// <param name="Donor">Name and address of the donor. Frozen once the receipt is issued.</param>
+/// <param name="Issuer">The organization, as set on the server today. The PDF of an issued receipt uses the same settings.</param>
 /// <param name="Lines">Food items, with everything used to value them.</param>
 /// <param name="Documents">Business Central documents the food items come from.</param>
 /// <param name="ReplacesReceiptNumber">Number of the cancelled receipt this one replaces, or null.</param>
@@ -48,6 +49,7 @@ public record ReceiptSummaryDto(
 public record ReceiptDetailDto(
     ReceiptSummaryDto Summary,
     ReceiptDonor Donor,
+    ReceiptIssuerDto Issuer,
     IReadOnlyList<ReceiptLineDto> Lines,
     IReadOnlyList<string> Documents,
     string? ReplacesReceiptNumber,
@@ -56,6 +58,15 @@ public record ReceiptDetailDto(
     IReadOnlyList<ReceiptAction> AllowedActions,
     bool CanEditLines,
     bool CanViewPdf);
+
+/// <summary>
+/// The organization that issues the receipts. A value is empty until it is set on the server.
+/// </summary>
+/// <param name="LegalName">Legal name.</param>
+/// <param name="Address">Full address on one line.</param>
+/// <param name="RegistrationNumber">Charity registration number.</param>
+/// <param name="PlaceOfIssue">Place where the receipts are issued.</param>
+public record ReceiptIssuerDto(string LegalName, string Address, string RegistrationNumber, string PlaceOfIssue);
 
 /// <summary>
 /// A food item of a receipt, with everything used to value it.

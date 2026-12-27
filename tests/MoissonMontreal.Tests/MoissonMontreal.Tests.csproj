@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -26,6 +26,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\MoissonMontreal.Core\MoissonMontreal.Core.csproj" />
     <ProjectReference Include="..\..\src\MoissonMontreal.Api\MoissonMontreal.Api.csproj" />
+    <ProjectReference Include="..\..\src\MoissonMontreal.Desktop\MoissonMontreal.Desktop.csproj" />
   </ItemGroup>
 
 </Project>

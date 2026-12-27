@@ -33,9 +33,14 @@ public partial class MainViewModel : ViewModelBase, INavigator
     private readonly IAuthService _authService;
 
     /// <summary>
-    /// Gives the donations to the screens.
+    /// Opens and saves files.
     /// </summary>
-    private readonly IDonationData _donationData;
+    private readonly IFileService _files;
+
+    /// <summary>
+    /// <c>true</c> when the data is made up for a demonstration.
+    /// </summary>
+    private readonly bool _isDemo;
 
     /// <summary>
     /// Signed-in employee and their role, or null before sign-in or when the API could not be reached.
@@ -87,7 +92,7 @@ public partial class MainViewModel : ViewModelBase, INavigator
     /// <summary>
     /// <c>true</c> when the app shows made-up data. The header then says so.
     /// </summary>
-    public bool IsDemo => _donationData.IsSample;
+    public bool IsDemo => _isDemo;
 
     /// <summary>
     /// <c>true</c> when the role of the signed-in employee can import donations. Shows the Donations button; the API checks it again on every request.
@@ -100,10 +105,12 @@ public partial class MainViewModel : ViewModelBase, INavigator
     /// </summary>
     /// <param name="createApiClient">Function that returns a new API client on each call.</param>
     /// <param name="authService">Service that signs the user in and out.</param>
-    /// <param name="donationData">Gives the donations to the screens.</param>
-    public MainViewModel(Func<IApiClient> createApiClient, IAuthService authService, IDonationData donationData)
+    /// <param name="files">Opens and saves files.</param>
+    /// <param name="isDemo"><c>true</c> when the data is made up for a demonstration.</param>
+    public MainViewModel(Func<IApiClient> createApiClient, IAuthService authService, IFileService files, bool isDemo = false)
     {
-        _donationData = donationData;
+        _files = files;
+        _isDemo = isDemo;
         _createApiClient = createApiClient;
         _authService = authService;
         CurrentPage = CreateLoginPage();
@@ -130,8 +137,9 @@ public partial class MainViewModel : ViewModelBase, INavigator
 
         _currentUser = me.Value;
         ShowUser(me.Value?.Name ?? me.Value?.Email ?? _authService.UserName);
-        IsAdmin = me.Value?.Role == RoleCodes.Admin;
-        CanManageDonations = me.Value?.Role is { } role && Permissions.AllowedRoles[Permissions.ManageDonations].Contains(role);
+        Access = new UserAccess(me.Value?.Role);
+        IsAdmin = Access.CanManageAccounts;
+        CanManageDonations = Access.CanManageDonations;
         IsSignedIn = true;
         ShowHome();
     }
@@ -182,7 +190,7 @@ public partial class MainViewModel : ViewModelBase, INavigator
     [RelayCommand]
     private void ShowHome()
     {
-        CurrentPage = new HomeViewModel(_createApiClient(), _donationData, this);
+        CurrentPage = new HomeViewModel(_createApiClient(), this);
         SelectedTab = AppTab.Home;
     }
 
@@ -194,7 +202,7 @@ public partial class MainViewModel : ViewModelBase, INavigator
     {
         if (CanManageDonations)
         {
-            CurrentPage = new Temporary.TemporaryDonationsViewModel(_createApiClient());
+            CurrentPage = new NewDonationViewModel(_createApiClient(), _files, OpenReceipt);
             SelectedTab = AppTab.None;
         }
     }
@@ -206,11 +214,7 @@ public partial class MainViewModel : ViewModelBase, INavigator
     [RelayCommand]
     private void ShowDonors()
     {
-        DonorListViewModel? list = null;
-        list = new DonorListViewModel(
-            _createApiClient(),
-            donorId => CurrentPage = new DonorsViewModel(_createApiClient(), donorId, () => CurrentPage = list!));
-        CurrentPage = list;
+        CurrentPage = new DonorListViewModel(_createApiClient(), OpenDonor, Access.CanManageDonors);
         SelectedTab = AppTab.Donors;
     }
 
@@ -220,7 +224,7 @@ public partial class MainViewModel : ViewModelBase, INavigator
     [RelayCommand]
     private void ShowHistory()
     {
-        CurrentPage = new HistoryViewModel(_donationData, this);
+        CurrentPage = new HistoryViewModel(_createApiClient(), this, _files);
         SelectedTab = AppTab.History;
     }
 
@@ -230,7 +234,7 @@ public partial class MainViewModel : ViewModelBase, INavigator
     [RelayCommand]
     private void ShowRequests()
     {
-        CurrentPage = new RequestsViewModel(_donationData, this);
+        CurrentPage = new RequestsViewModel(_createApiClient(), this);
         SelectedTab = AppTab.Requests;
     }
 
@@ -243,8 +247,8 @@ public partial class MainViewModel : ViewModelBase, INavigator
         PriceGridViewModel? grid = null;
         grid = new PriceGridViewModel(
             _createApiClient(),
-            _donationData,
-            item => CurrentPage = new PriceHistoryViewModel(_createApiClient(), _donationData, item, () => CurrentPage = grid!));
+            Access,
+            item => CurrentPage = new PriceHistoryViewModel(_createApiClient(), Access, item, () => CurrentPage = grid!));
         CurrentPage = grid;
         SelectedTab = AppTab.Prices;
     }
@@ -263,23 +267,27 @@ public partial class MainViewModel : ViewModelBase, INavigator
     }
 
     /// <inheritdoc/>
-    public void OpenCalculation(DonationRecord donation, AppTab from)
+    public UserAccess Access { get; private set; } = new(null);
+
+    /// <inheritdoc/>
+    public void OpenReceipt(Guid receiptId)
     {
-        var back = CurrentPage;
-        CalculationViewModel? page = null;
-        page = new CalculationViewModel(
-            donation,
-            () => GoBack(back, from),
-            () => CurrentPage = new ReceiptViewModel(donation, () => CurrentPage = page!));
-        CurrentPage = page;
-        SelectedTab = donation.IsOpen ? AppTab.Requests : from;
+        var (page, tab) = (CurrentPage, SelectedTab);
+        CalculationViewModel? detail = null;
+        detail = new CalculationViewModel(
+            _createApiClient(),
+            _files,
+            receiptId,
+            () => GoBack(page, tab),
+            donation => CurrentPage = new ReceiptViewModel(donation, () => CurrentPage = detail!));
+        CurrentPage = detail;
     }
 
     /// <inheritdoc/>
-    public void OpenReceipt(DonationRecord donation, AppTab from)
+    public void OpenDonor(Guid? donorId)
     {
-        var back = CurrentPage;
-        CurrentPage = new ReceiptViewModel(donation, () => GoBack(back, from));
+        var (page, tab) = (CurrentPage, SelectedTab);
+        CurrentPage = new DonorsViewModel(_createApiClient(), donorId, this, () => GoBack(page, tab));
     }
 
     /// <summary>
@@ -333,6 +341,7 @@ public partial class MainViewModel : ViewModelBase, INavigator
         _currentUser = null;
         IsAdmin = false;
         CanManageDonations = false;
+        Access = new UserAccess(null);
         IsSignedIn = false;
         CurrentPage = loginPage;
     }

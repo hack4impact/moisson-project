@@ -59,7 +59,7 @@ A receipt is not issued, and its PDF is not made, when:
 
 When a receipt is issued, the name and address of the donor are copied onto it, and the description and date of each food item are copied onto its lines, in the same transaction as its number. The PDF of an issued receipt only uses these copies, so changing the donor profile or a food item afterwards does not change it.
 
-The database refuses any change to a receipt that has a number, apart from its cancellation (see rule 21 in [receipts.md](../database/receipts.md#rules-enforced-by-the-database)). There is no endpoint to edit a receipt.
+The database refuses any change to a receipt that has a number, apart from its cancellation (see rule 21 in [receipts.md](../database/receipts.md#rules-enforced-by-the-database)). Only the food items of a draft can be corrected.
 
 ## Cancellation and replacement
 
