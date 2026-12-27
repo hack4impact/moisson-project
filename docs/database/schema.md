@@ -8,7 +8,7 @@ The database has four parts:
 | --- | --- | --- |
 | Accounts | roles, users, user_account_changes | Who can use the app, what each person is allowed to do, and every change made to their access |
 | Donations | donors, food_items, quality_classes, donation_imports, donation_import_errors | Who gave food, what they gave, when, in what condition, and which Business Central import brought it in |
-| Tax receipts | receipts, receipt_items, receipt_status_changes, receipt_number_counters | The receipts given to donors, the value of each food item on them, every change of their status, and their numbers |
+| Tax receipts | receipts, receipt_items, receipt_status_changes, receipt_events, receipt_number_counters | The receipts given to donors, the value of each food item on them, every change of their status and of their content, and their numbers |
 | Price grid | catalog_items, prices, bc_item_mappings, bc_item_mapping_changes | The types of food the app knows, the price of each one over time, and which Business Central item each one values |
 
 ## Diagram
@@ -100,6 +100,12 @@ More detail: [Receipts and their prices](receipts.md).
 The history of each receipt: one row every time its status changes, for example when Finance approves it. Each row keeps the status before and after, the employee who made the change, the date and time, and the reason when the receipt is refused or cancelled. Rows are only added, never changed, so the history shows who did what.
 
 More detail: [Receipt statuses](receipt-statuses.md).
+
+### receipt_events
+
+The other half of the history of a receipt: who prepared it, and every food item added, corrected or taken off before it was issued. Each row keeps the employee, the date and time, and the quantity, class and percentage before and after. Like the status changes, rows are only added: the database refuses to change or delete them.
+
+More detail: [Receipts and their prices](receipts.md).
 
 ### receipt_number_counters
 
@@ -252,7 +258,9 @@ Each table comes from one of these migrations:
 | donor list and search | [20261128222105_AddDonorListSearch](../../src/MoissonMontreal.Api/Data/Migrations/20261128222105_AddDonorListSearch.cs) | [0012_add_donor_list_search.sql](sql/0012_add_donor_list_search.sql) | [donors.md](donors.md) |
 | user_account_changes | [20261204061822_AddUserAccountChanges](../../src/MoissonMontreal.Api/Data/Migrations/20261204061822_AddUserAccountChanges.cs) | [0013_add_user_account_changes.sql](sql/0013_add_user_account_changes.sql) | [users-roles.md](users-roles.md) |
 | donation_imports, donation_import_errors, frozen value of food_items | [20261204063259_AddDonationImports](../../src/MoissonMontreal.Api/Data/Migrations/20261204063259_AddDonationImports.cs) | [0014_add_donation_imports.sql](sql/0014_add_donation_imports.sql) | [donation-imports.md](donation-imports.md) |
+| receipt details frozen at issue, replacement of a receipt | [20261204154702_AddReceiptIssueDetails](../../src/MoissonMontreal.Api/Data/Migrations/20261204154702_AddReceiptIssueDetails.cs) | [0015_add_receipt_issue_details.sql](sql/0015_add_receipt_issue_details.sql) | [receipts.md](receipts.md) |
 | Item description and unit of donation_import_errors | [20261204164838_AddImportErrorItemDetails](../../src/MoissonMontreal.Api/Data/Migrations/20261204164838_AddImportErrorItemDetails.cs) | [0016_add_import_error_item_details.sql](sql/0016_add_import_error_item_details.sql) | [donation-imports.md](donation-imports.md) |
+| receipt_events, append-only history, source of a price | [20261227012616_AddReceiptAuditLog](../../src/MoissonMontreal.Api/Data/Migrations/20261227012616_AddReceiptAuditLog.cs) | [0017_add_receipt_audit_log.sql](sql/0017_add_receipt_audit_log.sql) | [receipts.md](receipts.md) |
 
 The SQL scripts must be run in order on an empty database.
 

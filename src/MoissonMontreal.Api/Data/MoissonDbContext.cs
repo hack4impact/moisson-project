@@ -45,6 +45,11 @@ public class MoissonDbContext(DbContextOptions<MoissonDbContext> options) : DbCo
 
     public DbSet<ReceiptStatusChange> ReceiptStatusChanges => Set<ReceiptStatusChange>();
 
+    public DbSet<ReceiptEvent> ReceiptEvents => Set<ReceiptEvent>();
+
+    /// <summary>
+    /// Last receipt number given in each series.
+    /// </summary>
     public DbSet<ReceiptNumberCounter> ReceiptNumberCounters => Set<ReceiptNumberCounter>();
 
     /// <summary>

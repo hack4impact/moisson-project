@@ -43,7 +43,7 @@ public class PriceService(MoissonDbContext db)
     private async Task<CatalogItem> LoadWithPricesAsync(Guid catalogItemId, CancellationToken cancellationToken) =>
         await db.CatalogItems
             .AsNoTracking()
-            .Include(c => c.Prices.OrderBy(p => p.EffectiveDate))
+            .Include(c => c.Prices.OrderBy(p => p.EffectiveDate)).ThenInclude(p => p.CreatedBy)
             .SingleOrDefaultAsync(c => c.Id == catalogItemId, cancellationToken)
         ?? throw new CatalogItemNotFoundException(catalogItemId);
 }

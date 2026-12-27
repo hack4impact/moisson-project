@@ -47,6 +47,37 @@ The department names above come from the PRD. The admin chooses the role that ma
 | Manage the price grid | | | | ✓ |
 | Manage the quality percentages | | | | ✓ |
 
+Every role takes part in the life of a receipt (Supply prepares it, two levels approve it, Supply issues it and corrects it), so every employee with an active account can read the list and the detail of the receipts. "View the history" and "Export the data" are what the PRD gives to Finance: in the API, the export is the only one that needs its own permission.
+
+## Navigation of each role
+
+| Screen | Supply | Supply Director | Finance | Admin |
+| --- | :---: | :---: | :---: | :---: |
+| Accueil, Donateurs, Historique, Demandes en cours, Grilles de prix | ✓ | ✓ | ✓ | ✓ |
+| + Nouveau don (import, matching, manual entry) | ✓ | ✓ | | ✓ |
+| Add or change a donor | ✓ | ✓ | | ✓ |
+| Correct a draft, submit, issue, cancel, replace, PDF | ✓ | ✓ | | ✓ |
+| Approve or refuse, first level | | ✓ | | ✓ |
+| Approve or refuse, second level | | | ✓ | ✓ |
+| Export to CSV | | | ✓ | ✓ |
+| Change the price grid and the percentages | | | | ✓ |
+| Comptes | | | | ✓ |
+
+```mermaid
+flowchart LR
+    Login[Connexion] --> Home[Accueil]
+    Home --> Donors[Donateurs]
+    Home --> History[Historique]
+    Home --> Requests[Demandes en cours]
+    Home --> Prices[Grilles de prix]
+    Home -->|Supply, Supply Director, Admin| NewDonation[Nouveau don]
+    Home -->|Admin| Accounts[Comptes]
+    NewDonation --> Receipt[Détail du don]
+    Requests --> Receipt
+    History --> Receipt
+    Donors --> Receipt
+```
+
 ## When access is refused
 
 | Situation | What the API answers |
@@ -101,5 +132,5 @@ The Microsoft account is linked by `UserLookupService`, called from `PermissionH
 
 ## Open points
 
-- With "Admin can do everything", the same Admin can approve a receipt at both levels, as long as they did not submit it. The employee who submits a receipt cannot approve it (see [receipt-statuses.md](../database/receipt-statuses.md)).
+- With "Admin can do everything", the same Admin can approve a receipt at both levels, as long as they did not prepare, correct or submit it (see [receipt-statuses.md](../database/receipt-statuses.md)).
 - The app cannot reset the Microsoft link of an account yet (empty `entra_object_id`), for example when IT recreates an employee's Microsoft account. To discuss with the team: an action for this in the account management screen.

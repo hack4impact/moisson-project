@@ -35,4 +35,24 @@ public class Price
     /// Date and time the price was entered, set by the database.
     /// </summary>
     public DateTimeOffset CreatedAt { get; set; }
+
+    /// <summary>
+    /// Longest source or justification of a price.
+    /// </summary>
+    public const int SourceMaxLength = 500;
+
+    /// <summary>
+    /// Where the price comes from, such as a price list. Empty if not given.
+    /// </summary>
+    public string? Source { get; set; }
+
+    /// <summary>
+    /// Identifier of the employee who entered the price, or null for a price entered before this was kept.
+    /// </summary>
+    public int? CreatedByUserId { get; set; }
+
+    /// <summary>
+    /// The employee who entered the price.
+    /// </summary>
+    public User? CreatedBy { get; set; }
 }

@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using MoissonMontreal.Api.Data;
@@ -14,6 +15,11 @@ namespace MoissonMontreal.Api.Receipts;
 public class ReceiptDocumentService(MoissonDbContext db, IOptionsSnapshot<ReceiptIssuer> issuer)
 {
     private static readonly TimeZoneInfo Montreal = FindMontrealTimeZone();
+
+    /// <summary>
+    /// Order of the food items on a receipt. Fixed, so the same receipt prints the same way on every server.
+    /// </summary>
+    public static StringComparer TextOrder { get; } = StringComparer.Create(CultureInfo.GetCultureInfo("fr-CA"), ignoreCase: false);
 
     /// <summary>
     /// Returns the receipt number, or null for a preview, and the PDF of the receipt.
@@ -50,6 +56,11 @@ public class ReceiptDocumentService(MoissonDbContext db, IOptionsSnapshot<Receip
             ?? throw new ReceiptNotFoundException(receiptId);
 
         var issued = receipt.ReceiptNumber is not null;
+        if (!issued && receipt.Status == ReceiptStatus.Cancelled)
+        {
+            throw new ReceiptNeverIssuedException(receiptId);
+        }
+
         var donor = issued
             ? new ReceiptDonor(receipt.DonorName, receipt.DonorAddress, receipt.DonorCity, receipt.DonorProvince, receipt.DonorPostalCode)
             : new ReceiptDonor(receipt.Donor.Name, receipt.Donor.Address, receipt.Donor.City, receipt.Donor.Province, receipt.Donor.PostalCode);
@@ -65,10 +76,13 @@ public class ReceiptDocumentService(MoissonDbContext db, IOptionsSnapshot<Receip
                 i.QualityPercent,
                 DonationValue.CalculateLine(i.Quantity, i.UnitPrice, i.QualityPercent)))
             .OrderBy(l => l.DonationDate)
-            .ThenBy(l => l.Description, StringComparer.CurrentCulture)
+            .ThenBy(l => l.Description, TextOrder)
             .ToList();
 
-        var problems = ReceiptIssueCheck.FindProblems(issuer.Value, donor, lines, receipt.TotalAmount, receipt.AdvantageAmount);
+        // An issued receipt prints what was frozen, even if a detail is missing on an old one: it can no longer be completed.
+        var problems = issued
+            ? issuer.Value.FindMissingSettings()
+            : ReceiptIssueCheck.FindProblems(issuer.Value, donor, lines, receipt.TotalAmount, receipt.AdvantageAmount);
         if (problems.Count > 0)
         {
             throw new ReceiptDataMissingException(receiptId, problems);
@@ -98,6 +112,16 @@ public class ReceiptDocumentService(MoissonDbContext db, IOptionsSnapshot<Receip
     /// </summary>
     public static DateOnly ToMontrealDate(DateTimeOffset moment) =>
         DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(moment, Montreal).DateTime);
+
+    /// <summary>
+    /// First moment of a day in Montreal.
+    /// </summary>
+    /// <param name="day">Day in Montreal.</param>
+    public static DateTimeOffset StartOfMontrealDay(DateOnly day)
+    {
+        var midnight = day.ToDateTime(TimeOnly.MinValue);
+        return new DateTimeOffset(midnight, Montreal.GetUtcOffset(midnight)).ToUniversalTime();
+    }
 
     /// <summary>
     /// Finds the Montreal time zone under its IANA name, or under its Windows name on a Windows server without ICU.

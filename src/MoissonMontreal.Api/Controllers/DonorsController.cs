@@ -1,3 +1,4 @@
+using MoissonMontreal.Api.Receipts;
 using System.Linq.Expressions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -20,7 +21,7 @@ namespace MoissonMontreal.Api.Controllers;
 /// <param name="db">Database context of the request.</param>
 [ApiController]
 [Route("api/donors")]
-public class DonorsController(MoissonDbContext db) : ControllerBase
+public class DonorsController(MoissonDbContext db, ReceiptQueries receipts) : ControllerBase
 {
     /// <summary>
     /// Number of donors in a page when the request does not give one.
@@ -63,7 +64,8 @@ public class DonorsController(MoissonDbContext db) : ControllerBase
         donor.Notes,
         donor.BusinessCentralCode,
         donor.CreatedAt,
-        donor.UpdatedAt);
+        donor.UpdatedAt,
+        donor.Version);
 
     private static readonly Func<Donor, DonorDto> ToDto = AsDto.Compile();
 
@@ -191,6 +193,19 @@ public class DonorsController(MoissonDbContext db) : ControllerBase
             return NotFound();
         }
 
+        if (request.Version is null)
+        {
+            return ValidationProblem(new ValidationProblemDetails(new Dictionary<string, string[]>
+            {
+                [nameof(request.Version)] = ["Version is required: send the one received with the donor."],
+            }));
+        }
+
+        if (donor.Version != request.Version)
+        {
+            return EditedMeanwhile();
+        }
+
         Apply(donor, fields);
         if (db.Entry(donor).State == EntityState.Modified)
         {
@@ -203,6 +218,36 @@ public class DonorsController(MoissonDbContext db) : ControllerBase
         }
 
         return ToDto(donor);
+    }
+
+    /// <summary>
+    /// Returns the activity of a donor: donations, receipts issued and their value. Its receipts are listed by
+    /// <c>GET api/receipts?donorId=</c>.
+    /// </summary>
+    /// <param name="id">Identifier of the donor.</param>
+    /// <param name="cancellationToken">Lets the caller stop the request early.</param>
+    [HttpGet("{id:guid}/activity")]
+    public async Task<ActionResult<DonorActivityDto>> Activity(Guid id, CancellationToken cancellationToken) =>
+        await receipts.GetDonorActivityAsync(id, cancellationToken) is { } activity ? activity : NotFound();
+
+    /// <summary>
+    /// Value of <c>code</c> in the 409 answer when the donor changed since it was opened.
+    /// </summary>
+    public const string EditedMeanwhileCode = "edited-meanwhile";
+
+    /// <summary>
+    /// Builds the 409 answer when the donor changed since it was opened. Nothing is saved.
+    /// </summary>
+    private ConflictObjectResult EditedMeanwhile()
+    {
+        var problem = new ProblemDetails
+        {
+            Status = StatusCodes.Status409Conflict,
+            Title = "Donor changed in the meantime",
+            Detail = "Another employee changed this donor since you opened it. Reload it, then apply your changes again.",
+        };
+        problem.Extensions["code"] = EditedMeanwhileCode;
+        return Conflict(problem);
     }
 
     /// <summary>
@@ -261,9 +306,10 @@ public class DonorsController(MoissonDbContext db) : ControllerBase
             await db.SaveChangesAsync(cancellationToken);
             return null;
         }
-        catch (DbUpdateConcurrencyException)
+        catch (DbUpdateConcurrencyException exception)
         {
-            return NotFound();
+            // Another employee deleted or saved this donor between the check of the version and this save.
+            return await exception.Entries[0].GetDatabaseValuesAsync(cancellationToken) is null ? NotFound() : EditedMeanwhile();
         }
         catch (DbUpdateException exception) when (exception.InnerException is PostgresException postgres
             && postgres.ConstraintName == DonorConfiguration.BusinessCentralCodeIndex)

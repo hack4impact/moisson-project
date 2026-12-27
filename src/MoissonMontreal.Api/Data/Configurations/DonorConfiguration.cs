@@ -66,5 +66,8 @@ public class DonorConfiguration : IEntityTypeConfiguration<Donor>
             .HasDatabaseName(BusinessCentralCodeIndex);
 
         builder.Property(d => d.CreatedAt).HasDefaultValueSql("now()");
+
+        // Mapped to the PostgreSQL system column xmin, which changes on every update, so no column is added.
+        builder.Property(d => d.Version).IsRowVersion();
     }
 }

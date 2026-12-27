@@ -23,11 +23,21 @@
             <ui:Alert Severity="Error"
                       Message="{Binding ErrorMessage}"
                       IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-            <Button Classes="primary"
-                    Content="Se connecter"
-                    Command="{Binding SignInCommand}"
+            <!-- Microsoft asks for its logo in its own colors, on a white button. -->
+            <Button Command="{Binding SignInCommand}"
                     HorizontalAlignment="Stretch"
-                    HorizontalContentAlignment="Center" />
+                    HorizontalContentAlignment="Center"
+                    AutomationProperties.Name="Se connecter avec Microsoft">
+                <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space.M}">
+                    <Canvas Width="21" Height="21" VerticalAlignment="Center">
+                        <Rectangle Width="10" Height="10" Fill="#F25022" />
+                        <Rectangle Canvas.Left="11" Width="10" Height="10" Fill="#7FBA00" />
+                        <Rectangle Canvas.Top="11" Width="10" Height="10" Fill="#00A4EF" />
+                        <Rectangle Canvas.Left="11" Canvas.Top="11" Width="10" Height="10" Fill="#FFB900" />
+                    </Canvas>
+                    <TextBlock Text="Se connecter avec Microsoft" VerticalAlignment="Center" />
+                </StackPanel>
+            </Button>
             <StackPanel Spacing="{StaticResource Space.M}" IsVisible="{Binding SignInCommand.IsRunning}">
                 <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space.S}" HorizontalAlignment="Center">
                     <ui:Spinner />

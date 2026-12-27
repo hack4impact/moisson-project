@@ -47,6 +47,12 @@ In the database, only the name and the type are required. The address columns ca
 
 Donors imported from Business Central keep their Business Central code. Two donors cannot share a code, and the comparison is exact, so `C-100` and `c-100` are two different codes. Many donors can have no code.
 
+An email address must have a full domain, with a dot: `marie@exemple.org` is accepted and `marie@exemple` is refused, since it cannot receive mail from outside.
+
+## Two employees editing the same donor
+
+`GET /api/donors/{id}` returns a `version`, which `PUT /api/donors/{id}` must send back. If another employee saved the donor in the meantime, the version no longer matches: the API answers 409 with `code` set to `edited-meanwhile`, and nothing is saved. The app then offers to reload the donor. The version is the PostgreSQL system column xmin, so no column was added.
+
 ## Donor list and search
 
 The list shows the donors one page at a time, so the app never loads every donor at once.

@@ -1,3 +1,9 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.EntityFrameworkCore;
+using MoissonMontreal.Api.Authorization;
+using MoissonMontreal.Api.Data;
+using MoissonMontreal.Core.Authorization;
+using Npgsql;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 
@@ -14,7 +20,7 @@ namespace MoissonMontreal.Api.Controllers;
 /// <param name="prices">Service that reads the price grid.</param>
 [ApiController]
 [Route("api/catalog-items/{catalogItemId:guid}/prices")]
-public class CatalogItemPricesController(PriceService prices) : ControllerBase
+public class CatalogItemPricesController(PriceService prices, MoissonDbContext db, UserLookupService users) : ControllerBase
 {
     /// <summary>
     /// Returns every price the catalog item has had, oldest effective date first.
@@ -75,7 +81,92 @@ public class CatalogItemPricesController(PriceService prices) : ControllerBase
         }
     }
 
-    private static PriceDto ToDto(Price price) => new(price.Id, price.UnitPrice, price.EffectiveDate, price.CreatedAt);
+    /// <summary>
+    /// Adds a price to an item. The earlier prices are kept, and donations already valued do not change.
+    /// </summary>
+    /// <param name="catalogItemId">Identifier of the item.</param>
+    /// <param name="request">The price.</param>
+    /// <param name="cancellationToken">Lets the caller stop the request early.</param>
+    [HttpPost]
+    [Authorize(Policy = Permissions.ManagePriceGrid)]
+    public async Task<ActionResult<PriceDto>> Add(Guid catalogItemId, PriceRequest request, CancellationToken cancellationToken)
+    {
+        var errors = new Dictionary<string, string[]>();
+        if (request.UnitPrice is not (> 0 and <= MaxUnitPrice) || decimal.Round(request.UnitPrice.Value, 4) != request.UnitPrice.Value)
+        {
+            errors[nameof(request.UnitPrice)] = ["UnitPrice must be greater than 0, with at most 4 decimals."];
+        }
+
+        if (request.EffectiveDate is null)
+        {
+            errors[nameof(request.EffectiveDate)] = ["EffectiveDate is required."];
+        }
+
+        var source = request.Source?.Trim();
+        if (source?.Length > Price.SourceMaxLength)
+        {
+            errors[nameof(request.Source)] = [$"Source must be {Price.SourceMaxLength} characters or fewer."];
+        }
+
+        if (errors.Count > 0)
+        {
+            return ValidationProblem(new ValidationProblemDetails(errors));
+        }
+
+        if (!await db.CatalogItems.AnyAsync(c => c.Id == catalogItemId, cancellationToken))
+        {
+            return CatalogItemNotFound(new CatalogItemNotFoundException(catalogItemId));
+        }
+
+        if (await users.FindActiveUserAsync(User, cancellationToken) is not { } user)
+        {
+            return Forbid();
+        }
+
+        var price = new Price
+        {
+            CatalogItemId = catalogItemId,
+            UnitPrice = request.UnitPrice!.Value,
+            EffectiveDate = request.EffectiveDate!.Value,
+            Source = string.IsNullOrEmpty(source) ? null : source,
+            CreatedBy = user,
+        };
+        db.Prices.Add(price);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException e) when (e.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            return Conflict(ProblemDetailsFactory.CreateProblemDetails(
+                HttpContext,
+                StatusCodes.Status409Conflict,
+                title: "Price already set for this date",
+                detail: "This item already has a price that starts on this date. Delete it first to correct it."));
+        }
+
+        return CreatedAtAction(nameof(GetHistory), new { catalogItemId }, ToDto(price));
+    }
+
+    /// <summary>
+    /// Deletes a price entered by mistake. Donations and receipts keep their own copy of the price, so they do not change.
+    /// </summary>
+    /// <param name="catalogItemId">Identifier of the item.</param>
+    /// <param name="priceId">Identifier of the price.</param>
+    /// <param name="cancellationToken">Lets the caller stop the request early.</param>
+    [HttpDelete("{priceId:guid}")]
+    [Authorize(Policy = Permissions.ManagePriceGrid)]
+    public async Task<IActionResult> Delete(Guid catalogItemId, Guid priceId, CancellationToken cancellationToken) =>
+        await db.Prices.Where(p => p.Id == priceId && p.CatalogItemId == catalogItemId).ExecuteDeleteAsync(cancellationToken) == 1
+            ? NoContent()
+            : NotFound();
+
+    /// <summary>
+    /// Largest price the prices table can hold.
+    /// </summary>
+    private const decimal MaxUnitPrice = 99_999_999.9999m;
+
+    private static PriceDto ToDto(Price price) => new(price.Id, price.UnitPrice, price.EffectiveDate, price.CreatedAt, price.Source, price.CreatedBy?.DisplayName);
 
     private NotFoundObjectResult CatalogItemNotFound(CatalogItemNotFoundException e) =>
         NotFound(ProblemDetailsFactory.CreateProblemDetails(

@@ -87,12 +87,21 @@ public static class DonorValidator
             return email;
         }
 
-        if (!MailAddress.TryCreate(email, out var parsed) || parsed.Address != email)
+        if (!MailAddress.TryCreate(email, out var parsed) || parsed.Address != email || !HasFullDomain(parsed.Host))
         {
-            errors[nameof(DonorRequest.Email)] = ["Email must be a valid email address."];
+            errors[nameof(DonorRequest.Email)] = ["Email must be a valid email address, such as nom@exemple.org."];
         }
 
         return email;
+    }
+
+    /// <summary>
+    /// Tells whether a domain can receive mail from outside: it has a dot, and no part of it is empty.
+    /// </summary>
+    private static bool HasFullDomain(string host)
+    {
+        var parts = host.Split('.');
+        return parts.Length > 1 && parts.All(part => part.Length > 0);
     }
 }
 

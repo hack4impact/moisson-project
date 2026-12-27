@@ -35,7 +35,7 @@ public class ReceiptStatusService(MoissonDbContext db, UserLookupService users, 
 
         await using var dbTransaction = await db.Database.BeginTransactionAsync(cancellationToken);
 
-        var receipt = await LockReceiptAsync(receiptId, cancellationToken);
+        var receipt = await ReceiptLock.TakeAsync(db, receiptId, cancellationToken);
         var applied = await ApplyLockedAsync(receipt, action, reason, user, cancellationToken);
 
         await dbTransaction.CommitAsync(cancellationToken);
@@ -60,7 +60,7 @@ public class ReceiptStatusService(MoissonDbContext db, UserLookupService users, 
 
         await using var dbTransaction = await db.Database.BeginTransactionAsync(cancellationToken);
 
-        var original = await LockReceiptAsync(receiptId, cancellationToken);
+        var original = await ReceiptLock.TakeAsync(db, receiptId, cancellationToken);
         if (original.Status != ReceiptStatus.Issued)
         {
             throw new ReceiptNotReplaceableException(receiptId, original.Status);
@@ -82,8 +82,10 @@ public class ReceiptStatusService(MoissonDbContext db, UserLookupService users, 
                 Quantity = line.Quantity,
                 Unit = line.Unit,
                 UnitPrice = line.UnitPrice,
+                Quality = line.Quality,
                 QualityPercent = line.QualityPercent,
             })],
+            Events = [new ReceiptEvent { Kind = ReceiptEventKind.Created, UserId = user.Id }],
         };
         db.Receipts.Add(replacement);
         await db.SaveChangesAsync(cancellationToken);
@@ -95,14 +97,6 @@ public class ReceiptStatusService(MoissonDbContext db, UserLookupService users, 
     private async Task<User> FindUserAsync(ClaimsPrincipal employee, CancellationToken cancellationToken) =>
         await users.FindActiveUserAsync(employee, cancellationToken)
         ?? throw new InvalidOperationException("Only an employee with an active account can change the status of a receipt.");
-
-    private async Task<Receipt> LockReceiptAsync(Guid receiptId, CancellationToken cancellationToken) =>
-        (await db.Receipts
-            .FromSql($"SELECT * FROM receipts WHERE id = {receiptId} FOR UPDATE")
-            .AsNoTracking()
-            .ToListAsync(cancellationToken))
-            .SingleOrDefault()
-            ?? throw new ReceiptNotFoundException(receiptId);
 
     /// <summary>
     /// Applies an action to a receipt already locked by the current transaction. The caller commits.
@@ -118,9 +112,14 @@ public class ReceiptStatusService(MoissonDbContext db, UserLookupService users, 
         var transition = ReceiptStateMachine.GetTransition(receipt.Status, action, replacesAnotherReceipt);
         var savedReason = ReadReason(transition, reason);
 
-        if (transition.ForbiddenToSubmitter && await FindSubmitterIdAsync(receipt.Id, cancellationToken) == user.Id)
+        if (transition.ForbiddenToSubmitter && await HasPreparedAsync(receipt.Id, user.Id, cancellationToken))
         {
             throw new SubmitterCannotApproveException(receipt.Id, action);
+        }
+
+        if (action == ReceiptAction.Submit && !await db.ReceiptItems.AnyAsync(i => i.ReceiptId == receipt.Id, cancellationToken))
+        {
+            throw new ReceiptDataMissingException(receipt.Id, ["The receipt has no food item. Add the donated food before submitting the receipt."]);
         }
 
         var frozen = transition.To == ReceiptStatus.Issued
@@ -290,10 +289,24 @@ public class ReceiptStatusService(MoissonDbContext db, UserLookupService users, 
         return sequences.Single();
     }
 
-    private Task<int?> FindSubmitterIdAsync(Guid receiptId, CancellationToken cancellationToken) =>
-        db.ReceiptStatusChanges
-            .Where(c => c.ReceiptId == receiptId && c.ToStatus == ReceiptStatus.PendingSupplyApproval)
-            .OrderByDescending(c => c.ChangedAt)
-            .Select(c => (int?)c.ChangedByUserId)
-            .FirstOrDefaultAsync(cancellationToken);
+    /// <summary>
+    /// Tells whether an employee prepared, corrected or last submitted a receipt. They cannot approve it (PRD: nobody approves a
+    /// receipt they prepared).
+    /// </summary>
+    private async Task<bool> HasPreparedAsync(Guid receiptId, int userId, CancellationToken cancellationToken)
+    {
+        var events = await db.ReceiptEvents.AsNoTracking().Where(e => e.ReceiptId == receiptId).ToListAsync(cancellationToken);
+        var changes = await db.ReceiptStatusChanges.AsNoTracking().Where(c => c.ReceiptId == receiptId).ToListAsync(cancellationToken);
+        return HasPrepared(events, changes, userId);
+    }
+
+    /// <summary>
+    /// Tells whether an employee prepared, corrected or last submitted a receipt, from its audit log.
+    /// </summary>
+    /// <param name="events">Changes of the content of the receipt.</param>
+    /// <param name="changes">Changes of its status.</param>
+    /// <param name="userId">Identifier of the employee.</param>
+    public static bool HasPrepared(IEnumerable<ReceiptEvent> events, IEnumerable<ReceiptStatusChange> changes, int userId) =>
+        events.Any(e => e.UserId == userId)
+        || changes.Where(c => c.ToStatus == ReceiptStatus.PendingSupplyApproval).MaxBy(c => c.ChangedAt)?.ChangedByUserId == userId;
 }

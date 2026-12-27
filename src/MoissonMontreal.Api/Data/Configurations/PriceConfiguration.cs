@@ -23,6 +23,13 @@ public class PriceConfiguration : IEntityTypeConfiguration<Price>
 
         builder.Property(p => p.CreatedAt).HasDefaultValueSql("now()");
 
+        builder.Property(p => p.Source).HasMaxLength(Price.SourceMaxLength);
+
+        builder.HasOne(p => p.CreatedBy)
+            .WithMany()
+            .HasForeignKey(p => p.CreatedByUserId)
+            .OnDelete(DeleteBehavior.Restrict);
+
         builder.HasIndex(p => new { p.CatalogItemId, p.EffectiveDate }).IsUnique();
 
         builder.HasOne(p => p.CatalogItem)

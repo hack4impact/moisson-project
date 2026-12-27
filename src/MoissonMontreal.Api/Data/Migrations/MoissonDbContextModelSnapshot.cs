@@ -454,6 +454,12 @@ namespace MoissonMontreal.Api.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at");
 
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.HasKey("Id")
                         .HasName("pk_donors");
 
@@ -619,9 +625,18 @@ namespace MoissonMontreal.Api.Data.Migrations
                         .HasColumnName("created_at")
                         .HasDefaultValueSql("now()");
 
+                    b.Property<int?>("CreatedByUserId")
+                        .HasColumnType("integer")
+                        .HasColumnName("created_by_user_id");
+
                     b.Property<DateOnly>("EffectiveDate")
                         .HasColumnType("date")
                         .HasColumnName("effective_date");
+
+                    b.Property<string>("Source")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("source");
 
                     b.Property<decimal>("UnitPrice")
                         .HasPrecision(12, 4)
@@ -630,6 +645,9 @@ namespace MoissonMontreal.Api.Data.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_prices");
+
+                    b.HasIndex("CreatedByUserId")
+                        .HasDatabaseName("ix_prices_created_by_user_id");
 
                     b.HasIndex("CatalogItemId", "EffectiveDate")
                         .IsUnique()
@@ -806,6 +824,70 @@ namespace MoissonMontreal.Api.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("MoissonMontreal.Core.Entities.ReceiptEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<Guid?>("FoodItemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("food_item_id");
+
+                    b.Property<string>("ItemName")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("item_name");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("NewValues")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("new_values");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<string>("OldValues")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("old_values");
+
+                    b.Property<Guid>("ReceiptId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("receipt_id");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_receipt_events");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_receipt_events_user_id");
+
+                    b.HasIndex("ReceiptId", "OccurredAt")
+                        .HasDatabaseName("ix_receipt_events_receipt_id_occurred_at");
+
+                    b.ToTable("receipt_events", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_receipt_events_kind_valid", "kind IN ('Created', 'LineAdded', 'LineChanged', 'LineRemoved')");
+
+                            t.HasCheckConstraint("ck_receipt_events_line_has_item", "kind = 'Created' OR item_name IS NOT NULL");
+                        });
+                });
+
             modelBuilder.Entity("MoissonMontreal.Core.Entities.ReceiptItem", b =>
                 {
                     b.Property<Guid>("ReceiptId")
@@ -828,6 +910,11 @@ namespace MoissonMontreal.Api.Data.Migrations
                     b.Property<Guid>("DonorId")
                         .HasColumnType("uuid")
                         .HasColumnName("donor_id");
+
+                    b.Property<string>("Quality")
+                        .HasMaxLength(1)
+                        .HasColumnType("character varying(1)")
+                        .HasColumnName("quality");
 
                     b.Property<decimal>("QualityPercent")
                         .HasPrecision(5, 2)
@@ -1316,7 +1403,15 @@ namespace MoissonMontreal.Api.Data.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_prices_catalog_items_catalog_item_id");
 
+                    b.HasOne("MoissonMontreal.Core.Entities.User", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_prices_users_created_by_user_id");
+
                     b.Navigation("CatalogItem");
+
+                    b.Navigation("CreatedBy");
                 });
 
             modelBuilder.Entity("MoissonMontreal.Core.Entities.Receipt", b =>
@@ -1337,6 +1432,27 @@ namespace MoissonMontreal.Api.Data.Migrations
                     b.Navigation("Donor");
 
                     b.Navigation("ReplacesReceipt");
+                });
+
+            modelBuilder.Entity("MoissonMontreal.Core.Entities.ReceiptEvent", b =>
+                {
+                    b.HasOne("MoissonMontreal.Core.Entities.Receipt", "Receipt")
+                        .WithMany("Events")
+                        .HasForeignKey("ReceiptId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_receipt_events_receipts_receipt_id");
+
+                    b.HasOne("MoissonMontreal.Core.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_receipt_events_users_user_id");
+
+                    b.Navigation("Receipt");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("MoissonMontreal.Core.Entities.ReceiptItem", b =>
@@ -1447,6 +1563,8 @@ namespace MoissonMontreal.Api.Data.Migrations
 
             modelBuilder.Entity("MoissonMontreal.Core.Entities.Receipt", b =>
                 {
+                    b.Navigation("Events");
+
                     b.Navigation("Items");
 
                     b.Navigation("StatusChanges");

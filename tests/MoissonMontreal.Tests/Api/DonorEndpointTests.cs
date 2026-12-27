@@ -121,7 +121,7 @@ public class DonorEndpointTests(CatalogApiFactory factory) : IClassFixture<Catal
             email: "",
             phone: "450-555-0199",
             notes: null,
-            code: "C-EDIT-2"));
+            code: "C-EDIT-2") with { Version = created.Version });
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var donor = await response.Content.ReadFromJsonAsync<DonorDto>();
@@ -178,9 +178,37 @@ public class DonorEndpointTests(CatalogApiFactory factory) : IClassFixture<Catal
         using var client = host.CreateClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", factory.CreateToken());
 
-        var response = await client.PutAsJsonAsync($"/api/donors/{created.Id}", Request(name: "Nom modifié", code: null));
+        var response = await client.PutAsJsonAsync($"/api/donors/{created.Id}", Request(name: "Nom modifié", code: null) with { Version = created.Version });
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Update_ReturnsConflict_AndKeepsTheFirstChange_WhenTheDonorWasEditedMeanwhile()
+    {
+        using var client = await CreateClientAsync();
+        var opened = await CreateAsync(client, Request(code: null));
+        await UpdateAsync(client, opened.Id, Request(name: "Premier changement", code: null));
+
+        var response = await client.PutAsJsonAsync(
+            $"/api/donors/{opened.Id}", Request(name: "Second changement", code: null) with { Version = opened.Version });
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        Assert.Equal("edited-meanwhile", problem!.Extensions["code"]?.ToString());
+        Assert.Equal("Premier changement", (await client.GetFromJsonAsync<DonorDto>($"/api/donors/{opened.Id}"))!.Name);
+    }
+
+    [Fact]
+    public async Task Update_ReturnsBadRequest_WithoutTheVersion()
+    {
+        using var client = await CreateClientAsync();
+        var created = await CreateAsync(client, Request(code: null));
+
+        var response = await client.PutAsJsonAsync($"/api/donors/{created.Id}", Request(name: "Autre", code: null) with { Version = null });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("Version", (await response.Content.ReadFromJsonAsync<ValidationProblemDetails>())!.Errors.Keys);
     }
 
     [Fact]
@@ -226,7 +254,7 @@ public class DonorEndpointTests(CatalogApiFactory factory) : IClassFixture<Catal
         using var client = await CreateClientAsync();
         var created = await CreateAsync(client, Request());
 
-        var response = await client.PutAsJsonAsync($"/api/donors/{created.Id}", Request(name: "  ", email: "not-an-email"));
+        var response = await client.PutAsJsonAsync($"/api/donors/{created.Id}", Request(name: "  ", email: "not-an-email") with { Version = created.Version });
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>();
@@ -300,7 +328,7 @@ public class DonorEndpointTests(CatalogApiFactory factory) : IClassFixture<Catal
         await CreateAsync(client, Request(code: "C-TAKEN"));
         var other = await CreateAsync(client, Request(code: "C-OTHER"));
 
-        var response = await client.PutAsJsonAsync($"/api/donors/{other.Id}", Request(code: "C-TAKEN"));
+        var response = await client.PutAsJsonAsync($"/api/donors/{other.Id}", Request(code: "C-TAKEN") with { Version = other.Version });
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
         var saved = await client.GetFromJsonAsync<DonorDto>($"/api/donors/{other.Id}");
@@ -313,7 +341,7 @@ public class DonorEndpointTests(CatalogApiFactory factory) : IClassFixture<Catal
         using var client = await CreateClientAsync();
         var created = await CreateAsync(client, Request(code: "C-SAME"));
 
-        var response = await client.PutAsJsonAsync($"/api/donors/{created.Id}", Request(name: "Nouveau nom", code: "C-SAME"));
+        var response = await client.PutAsJsonAsync($"/api/donors/{created.Id}", Request(name: "Nouveau nom", code: "C-SAME") with { Version = created.Version });
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
@@ -361,7 +389,7 @@ public class DonorEndpointTests(CatalogApiFactory factory) : IClassFixture<Catal
         var created = await CreateAsync(adminClient, Request(code: null));
         using var client = await CreateClientAsync(RoleCodes.Finance);
 
-        var response = await client.PutAsJsonAsync($"/api/donors/{created.Id}", Request(name: "Nom modifié", code: null));
+        var response = await client.PutAsJsonAsync($"/api/donors/{created.Id}", Request(name: "Nom modifié", code: null) with { Version = created.Version });
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
         var saved = await client.GetFromJsonAsync<DonorDto>($"/api/donors/{created.Id}");
@@ -411,7 +439,8 @@ public class DonorEndpointTests(CatalogApiFactory factory) : IClassFixture<Catal
 
     private static async Task<DonorDto> UpdateAsync(HttpClient client, Guid id, DonorRequest request)
     {
-        var response = await client.PutAsJsonAsync($"/api/donors/{id}", request);
+        var current = await client.GetFromJsonAsync<DonorDto>($"/api/donors/{id}");
+        var response = await client.PutAsJsonAsync($"/api/donors/{id}", request with { Version = current!.Version });
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         return (await response.Content.ReadFromJsonAsync<DonorDto>())!;
     }

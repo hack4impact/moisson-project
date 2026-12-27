@@ -40,9 +40,12 @@ Table prices {
   unit_price numeric(12,4) [not null, note: 'Price of one unit, in dollars']
   effective_date date [not null, note: 'First day the price applies']
   created_at timestamptz [not null, default: `now()`, note: 'Stored in UTC']
+  source varchar(500) [null, note: 'Where the price comes from, empty if not given']
+  created_by_user_id integer [null, note: 'Employee who entered the price, empty if not recorded']
 
   indexes {
     id [pk, name: 'pk_prices']
+    created_by_user_id [name: 'ix_prices_created_by_user_id']
     (catalog_item_id, effective_date) [unique, name: 'ix_prices_catalog_item_id_effective_date', note: 'Only one price per item and effective date']
   }
 
@@ -243,3 +246,4 @@ Ref fk_donation_imports_donors_donor_id: donation_imports.donor_id > donors.id [
 Ref fk_donation_imports_users_imported_by_user_id: donation_imports.imported_by_user_id > users.id [delete: restrict]
 
 Ref fk_users_roles_role_id: users.role_id > roles.id [delete: restrict]
+Ref fk_prices_users_created_by_user_id: prices.created_by_user_id > users.id [delete: restrict]

@@ -32,6 +32,10 @@ public class ReceiptDocumentsController(ReceiptDocumentService documents, Receip
         {
             return NotFound(CreateProblem(StatusCodes.Status404NotFound, "Receipt not found", e.Message));
         }
+        catch (ReceiptNeverIssuedException e)
+        {
+            return Conflict(CreateProblem(StatusCodes.Status409Conflict, "Receipt never issued", e.Message));
+        }
         catch (ReceiptDataMissingException e)
         {
             return UnprocessableEntity(ReceiptProblems.DataMissing(ProblemDetailsFactory, HttpContext, e));

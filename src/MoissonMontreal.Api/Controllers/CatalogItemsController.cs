@@ -28,7 +28,8 @@ public class CatalogItemsController(MoissonDbContext db) : ControllerBase
         item.Unit,
         item.QualityClassCode,
         item.CreatedAt,
-        item.UpdatedAt);
+        item.UpdatedAt,
+        item.IsActive);
 
     private static readonly Func<CatalogItem, CatalogItemDto> ToDto = AsDto.Compile();
 
@@ -36,9 +37,12 @@ public class CatalogItemsController(MoissonDbContext db) : ControllerBase
     /// Returns every catalog item, ordered by name.
     /// </summary>
     [HttpGet]
-    public async Task<ActionResult<IReadOnlyList<CatalogItemDto>>> List(CancellationToken cancellationToken)
+    public async Task<ActionResult<IReadOnlyList<CatalogItemDto>>> List(
+        [FromQuery] bool includeInactive = false,
+        CancellationToken cancellationToken = default)
     {
         var items = await db.CatalogItems
+            .Where(item => includeInactive || item.IsActive)
             .OrderBy(item => item.Name)
             .ThenBy(item => item.BusinessCentralCode)
             .Select(AsDto)
@@ -121,6 +125,34 @@ public class CatalogItemsController(MoissonDbContext db) : ControllerBase
 
         return ToDto(item);
     }
+
+    /// <summary>
+    /// Removes an item from the price grid. The row and its prices are kept, since past donations point to them, but the item is
+    /// no longer proposed and imports refuse it.
+    /// </summary>
+    /// <param name="id">Identifier of the item.</param>
+    /// <param name="cancellationToken">Lets the caller stop the request early.</param>
+    [HttpDelete("{id:guid}")]
+    [Authorize(Policy = Permissions.ManagePriceGrid)]
+    public Task<IActionResult> Remove(Guid id, CancellationToken cancellationToken) => SetActiveAsync(id, false, cancellationToken);
+
+    /// <summary>
+    /// Puts a removed item back in the price grid.
+    /// </summary>
+    /// <param name="id">Identifier of the item.</param>
+    /// <param name="cancellationToken">Lets the caller stop the request early.</param>
+    [HttpPost("{id:guid}/restore")]
+    [Authorize(Policy = Permissions.ManagePriceGrid)]
+    public Task<IActionResult> Restore(Guid id, CancellationToken cancellationToken) => SetActiveAsync(id, true, cancellationToken);
+
+    /// <summary>
+    /// Shows or hides an item.
+    /// </summary>
+    private async Task<IActionResult> SetActiveAsync(Guid id, bool isActive, CancellationToken cancellationToken) =>
+        await db.CatalogItems.Where(item => item.Id == id).ExecuteUpdateAsync(
+            item => item.SetProperty(i => i.IsActive, isActive).SetProperty(i => i.UpdatedAt, DateTimeOffset.UtcNow), cancellationToken) == 1
+            ? NoContent()
+            : NotFound();
 
     private async Task<(CatalogItemFields Fields, Dictionary<string, string[]>? Errors)> TryReadAsync(
         CatalogItemRequest request,

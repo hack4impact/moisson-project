@@ -53,7 +53,7 @@ The roles come from the permissions in [roles-permissions.md](../auth/roles-perm
 ## Rules
 
 1. Only the changes listed above are allowed. For example, a draft cannot be issued, and an issued receipt cannot go back to draft.
-2. The employee who submitted a receipt cannot approve it, at either level. If the receipt is refused and submitted again by someone else, that person is the one who cannot approve it.
+2. An employee who prepared, corrected or submitted a receipt cannot approve it, at either level. If the receipt is refused and submitted again by someone else, that person cannot approve it either.
 3. Refusing or cancelling a receipt requires a reason of at most 1000 characters. Spaces around it are removed, and a reason made only of spaces is refused.
 4. Every change is saved in the receipt_status_changes table with the status before and after, the employee, the date and time, and the reason. The status and its history are saved together, so one is never saved without the other.
 5. If two employees act on the same receipt at the same time, the receipt is locked until the first change is saved. The second action waits, then is checked against the new status and the new submitter: if it is no longer allowed, it gets an error and the employee must reload the receipt.
@@ -96,13 +96,39 @@ Each action has its own endpoint:
 | Someone else changed the status in the meantime, and the action is no longer allowed from the new status | 409 |
 | The reason is missing, empty or too long | 400 |
 | The employee's role does not allow the action | 403 |
-| The employee tries to approve a receipt they submitted | 403 |
+| The employee tries to approve a receipt they prepared, corrected or submitted | 403 |
+| The receipt is submitted without any food item | 422 |
 | The receipt does not exist | 404 |
 | The employee is not signed in | 401 |
 
 Issuing a receipt also checks that everything a tax receipt needs is there: the settings of the organization, the full name and address of the donor, at least one food item, and a total that matches its lines. If something is missing, the API answers 422 with one message per problem in `problems`, such as "The donor profile is incomplete: the postal code is missing.", and the receipt stays Approved without a number. When the receipt is issued, the name and address of the donor and the description and date of each food item are frozen on it. See [the tax receipt PDF](../receipts/tax-receipt-pdf.md).
 
 To correct an issued receipt, call `POST /api/receipts/{id}/replace` with `{ "reason": "..." }`. It cancels the receipt and creates its replacement in Draft in one transaction. The replacement goes through approval again and gets a new number when it is issued.
+
+## Preparing and correcting a receipt
+
+A donation and its receipt are followed together: the receipt starts as a draft as soon as the donation is ready.
+
+| Request | What it does |
+| --- | --- |
+| `POST /api/receipts/from-import` with `{ "donationImportId": "..." }` | Puts every food item of the Business Central document that is not on a receipt yet on a draft. If the document already has a draft, the new food items are added to it, except those someone took off. 409 when nothing is left. |
+| `POST /api/receipts/manual` | Saves a donation typed by hand, with one or more lines, and prepares its receipt. Each line uses the price in effect on the donation date. |
+| `PUT /api/receipts/{id}/lines/{foodItemId}` | Corrects the quantity, the quality class and the percentage of a line. The price stays the one frozen when the food was valued. |
+| `DELETE /api/receipts/{id}/lines/{foodItemId}` | Takes a food item off the draft. The food item is kept and can go on another receipt. |
+
+Only a draft can be corrected: the last two answer 409 in any other status. A refused receipt comes back to Draft, and so does the replacement of a cancelled receipt, so both can be corrected this way. The total is calculated again after each correction, and each one is written to receipt_events.
+
+## Reading the receipts
+
+| Request | What it returns |
+| --- | --- |
+| `GET /api/receipts` | One page of receipts, most recent first. Filters: `q` (donor, receipt number or Business Central document), `donorId`, `from`, `to`, `status` (can be repeated) and `toApprove`. |
+| `GET /api/receipts/{id}` | The receipt, its lines, its full history and the actions the employee can do now |
+| `GET /api/receipts/export` | The same filters, as a CSV file with one row per food item. Finance and Admin only. |
+| `GET /api/dashboard` | The donations of the month, and whether the price grid is older than 6 months |
+| `GET /api/donors/{id}/activity` | Donations, receipts issued and their total value for a donor |
+
+The dates of the filters are the day of issue, or the day the receipt was prepared when it is not issued yet, in Montreal time.
 
 ## For developers
 

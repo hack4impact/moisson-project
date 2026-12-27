@@ -38,6 +38,8 @@ One row per price of a catalog item.
 | unit_price | Price of one unit of the item, in dollars, with up to 4 decimal places. For example, $0.125 per kg. |
 | effective_date | First day the price applies |
 | created_at | Date and time the price was entered, stored in UTC |
+| source | Where the price comes from, such as a price list. Optional. |
+| created_by_user_id | The employee who entered the price. Empty for the prices entered before this was kept. |
 
 ### food_items
 
@@ -90,7 +92,16 @@ The API exposes the same information:
 | `GET /api/catalog-items/{id}/prices` | 200 with every price of the item, oldest effective date first. The list is empty when the item has no price yet. 404 when the item does not exist. |
 | `GET /api/catalog-items/{id}/prices/in-effect?date=2026-11-15` | 200 with the price in effect on that day. 404 with a clear message when the item does not exist or has no price on that day (the answer then includes `firstEffectiveDate`). 400 when the date is missing or is not a valid `yyyy-MM-dd` date. |
 
-Any user of the tenant with a valid token (with the `access_as_user` scope) can read prices. No permission is checked, so the person does not need to have been added to the app.
+The admin changes the grid with these requests:
+
+| Request | Answer |
+| --- | --- |
+| `POST /api/catalog-items/{id}/prices` | 201 with the new price. 400 when the price is not greater than 0 or has more than 4 decimals. 409 when the item already has a price that starts on this date. |
+| `DELETE /api/catalog-items/{id}/prices/{priceId}` | 204. For a price entered by mistake: donations already valued and receipts keep their own copy. |
+| `DELETE /api/catalog-items/{id}` | 204. Removes the item from the grid. Its row and its prices are kept, since past donations point to them. |
+| `POST /api/catalog-items/{id}/restore` | 204. Puts a removed item back in the grid. |
+
+Any employee with an active account can read the prices. Changing them requires "Manage the price grid".
 
 ## Prices on the grid and prices on receipts
 
@@ -103,7 +114,7 @@ Adding a new price to the grid therefore never changes a receipt that already ex
 
 ## Units and precision
 
-- A price is for one unit of the catalog item, for example 1 kg or 1 case. The unit is stored on the catalog item as free text until issue #28 decides how the price of one unit is defined.
+- A price is for one unit of the catalog item, for example 1 kg or 1 case. Prices are per kilogram (issue #28): a donation in another unit cannot be valued.
 - unit_price keeps 4 decimal places, the same as receipt_items.unit_price, so a price can be copied onto a receipt without losing anything.
 - A price with more than 4 decimals is rounded half away from zero by the database. For example, $0.12345 is stored as $0.1235.
 - The largest price allowed is $99,999,999.9999. A larger value is refused.

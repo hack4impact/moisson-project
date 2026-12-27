@@ -53,6 +53,8 @@ builder.Services.AddScoped<BcItemMappingService>();
 builder.Services.AddScoped<AccountService>();
 builder.Services.AddScoped<DonationValueService>();
 builder.Services.AddScoped<ReceiptStatusService>();
+builder.Services.AddScoped<ReceiptDraftService>();
+builder.Services.AddScoped<ReceiptQueries>();
 builder.Services.AddScoped<DonationImporter>();
 builder.Services.AddScoped<ReceiptDocumentService>();
 builder.Services.Configure<ReceiptIssuer>(builder.Configuration.GetSection(ReceiptIssuer.SectionName));

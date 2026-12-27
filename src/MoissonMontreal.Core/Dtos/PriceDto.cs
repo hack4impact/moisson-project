@@ -7,7 +7,9 @@ namespace MoissonMontreal.Core.Dtos;
 /// <param name="UnitPrice">Price of one unit, in dollars, with up to four decimal places.</param>
 /// <param name="EffectiveDate">First day the price applies.</param>
 /// <param name="CreatedAt">Date and time the price was entered, in UTC.</param>
-public record PriceDto(Guid Id, decimal UnitPrice, DateOnly EffectiveDate, DateTimeOffset CreatedAt);
+/// <param name="Source">Where the price comes from, or null.</param>
+/// <param name="CreatedBy">Name of the employee who entered the price, or null when it was not recorded.</param>
+public record PriceDto(Guid Id, decimal UnitPrice, DateOnly EffectiveDate, DateTimeOffset CreatedAt, string? Source = null, string? CreatedBy = null);
 
 /// <summary>
 /// Every price a catalog item has had, oldest effective date first.

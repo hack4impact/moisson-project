@@ -60,6 +60,11 @@ public class Receipt
     public ICollection<ReceiptStatusChange> StatusChanges { get; set; } = [];
 
     /// <summary>
+    /// Changes made to the content of the receipt before it was issued.
+    /// </summary>
+    public ICollection<ReceiptEvent> Events { get; set; } = [];
+
+    /// <summary>
     /// Value of the advantage the donor received in return for the gift, in dollars. Zero for a plain food donation.
     /// The eligible amount printed on the receipt is <see cref="TotalAmount"/> minus this amount.
     /// </summary>

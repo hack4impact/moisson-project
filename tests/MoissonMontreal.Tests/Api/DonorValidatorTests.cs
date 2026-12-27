@@ -165,6 +165,8 @@ public class DonorValidatorTests
     [InlineData("dons boulangerie@boulangerie.ca")]
     [InlineData("Boulangerie <dons@boulangerie.ca>")]
     [InlineData("dons@boulangerie.ca, info@boulangerie.ca")]
+    [InlineData("dons@boulangerie")]
+    [InlineData("dons@boulangerie.")]
     public void TryNormalize_RejectsAnInvalidEmail(string email)
     {
         var ok = DonorValidator.TryNormalize(Valid() with { Email = email }, out _, out var errors);
@@ -172,7 +174,7 @@ public class DonorValidatorTests
         Assert.False(ok);
         var error = Assert.Single(errors);
         Assert.Equal(nameof(DonorRequest.Email), error.Key);
-        Assert.Equal(["Email must be a valid email address."], error.Value);
+        Assert.Equal(["Email must be a valid email address, such as nom@exemple.org."], error.Value);
     }
 
     [Fact]

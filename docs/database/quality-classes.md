@@ -82,7 +82,7 @@ All three percentage columns are exact decimal numbers with 2 decimal places (nu
 ## Rules left to the app
 
 - When a class B item is valued, the app makes sure the percentage chosen stays within the range of the class. The database checks only that a receipt line's percentage is between 0 and 100.
-- Only the admin can change the classes, as the PRD says.
+- Only the admin can change the classes, as the PRD says, with `PUT /api/quality-classes/{code}`. Class A stays at 100 % and class C at 0 %: the API refuses to change them. `GET /api/quality-classes` lists the classes for every employee.
 
 ## Migration
 

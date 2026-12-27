@@ -52,6 +52,7 @@ Columns added for the PDF of the receipt:
 
 - description: name of the food item, copied when the receipt is issued and printed as the description of the line.
 - donation_date: day the food was received, copied when the receipt is issued and printed on the line.
+- quality: code of the quality class used. Empty on the lines made before this column existed: the class of the food item is then shown.
 
 ### receipt_status_changes
 
@@ -68,6 +69,23 @@ One row every time the status of a receipt changes. Rows are only added, so the 
 | reason | Why the receipt was refused or cancelled. Required in those two cases, empty otherwise. |
 
 The status changes that are allowed, and who can make each one, are decided by the API, not by the database. See [Receipt statuses](receipt-statuses.md) for the diagram and the rules.
+
+### receipt_events
+
+One row every time the content of a receipt changes before it is issued. With receipt_status_changes, it is the audit log of the receipt.
+
+| Column | Meaning |
+| --- | --- |
+| id | Code that identifies the event, assigned automatically |
+| receipt_id | The receipt |
+| kind | Created (the receipt was prepared), LineAdded, LineChanged or LineRemoved |
+| food_item_id | The food item concerned. Empty for Created. It is not a link, so the log never blocks a change. |
+| item_name | Name of the food item at that time |
+| old_values, new_values | Quantity, class and percentage before and after, such as "12.5 KG, B, 50 %" |
+| user_id | The employee who made the change |
+| occurred_at | Date and time, set automatically and stored in UTC |
+
+Two triggers, tr_receipt_events_append_only and tr_receipt_status_changes_append_only, refuse any change to a row already written.
 
 ### receipt_number_counters
 
@@ -116,10 +134,9 @@ This is what PostgreSQL's round() does. In .NET, use Math.Round(value, 2, Midpoi
 
 The value is never guessed. The calculation is refused with a clear error when the food item is not matched to a catalog item, when it has no price on the donation date, or when its unit differs from the unit of the catalog item. Units are compared without regard to upper or lower case, so kg and KG are the same.
 
-Still to confirm with Moisson Montréal:
+Prices are per kilogram (issue #28), so a donation in another unit is refused.
 
-- How the percentage of a class B item is chosen (see [quality-classes.md](quality-classes.md)). Until then, the default of the class is used unless a percentage is given.
-- What to do when the unit of a donation differs from the unit of its price (issue #28). Until then, the calculation is refused.
+The percentage of a class B item starts at the default of the class, and Supply can change it on each line within the range set by the admin (see [quality-classes.md](quality-classes.md)). Moisson Montréal still has to confirm this choice.
 
 ## Dates and time zones
 
@@ -173,6 +190,8 @@ A cancelled receipt keeps its lines, so the original stays readable. Cancelling 
 | Table settings | [ReceiptConfiguration.cs](../../src/MoissonMontreal.Api/Data/Configurations/ReceiptConfiguration.cs) and [ReceiptItemConfiguration.cs](../../src/MoissonMontreal.Api/Data/Configurations/ReceiptItemConfiguration.cs) |
 | Receipt number migration | [20261127053347_AddReceiptNumbers](../../src/MoissonMontreal.Api/Data/Migrations/20261127053347_AddReceiptNumbers.cs), with [0010_add_receipt_numbers.sql](sql/0010_add_receipt_numbers.sql) and [ReceiptNumberCounterConfiguration.cs](../../src/MoissonMontreal.Api/Data/Configurations/ReceiptNumberCounterConfiguration.cs) |
 | Status and history migration | [20261127052039_AddReceiptStatus](../../src/MoissonMontreal.Api/Data/Migrations/20261127052039_AddReceiptStatus.cs), with [0009_add_receipt_status.sql](sql/0009_add_receipt_status.sql) and [ReceiptStatusChangeConfiguration.cs](../../src/MoissonMontreal.Api/Data/Configurations/ReceiptStatusChangeConfiguration.cs) |
+
+The audit log migration is [20261227012616_AddReceiptAuditLog](../../src/MoissonMontreal.Api/Data/Migrations/20261227012616_AddReceiptAuditLog.cs), with [0017_add_receipt_audit_log.sql](sql/0017_add_receipt_audit_log.sql) and [ReceiptEventConfiguration.cs](../../src/MoissonMontreal.Api/Data/Configurations/ReceiptEventConfiguration.cs).
 
 The PDF details migration is [20261204154702_AddReceiptIssueDetails](../../src/MoissonMontreal.Api/Data/Migrations/20261204154702_AddReceiptIssueDetails.cs), with [0015_add_receipt_issue_details.sql](sql/0015_add_receipt_issue_details.sql). It freezes the receipts already issued with the donor and the food items as they are when it runs, and the date of their first issue (or their creation date when their history has none).
 

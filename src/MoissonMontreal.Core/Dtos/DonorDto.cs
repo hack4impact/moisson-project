@@ -3,6 +3,7 @@ namespace MoissonMontreal.Core.Dtos;
 /// <summary>
 /// A donor returned by the API.
 /// </summary>
+/// <param name="Version">Version of the donor, to send back with the next change.</param>
 public record DonorDto(
     Guid Id,
     string Name,
@@ -17,4 +18,5 @@ public record DonorDto(
     string? Notes,
     string? BusinessCentralCode,
     DateTimeOffset CreatedAt,
-    DateTimeOffset? UpdatedAt);
+    DateTimeOffset? UpdatedAt,
+    uint Version = 0);

@@ -52,6 +52,11 @@ public class ReceiptItem
     public decimal QualityPercent { get; set; }
 
     /// <summary>
+    /// Code of the quality class used, such as B. Empty on the lines made before this column existed.
+    /// </summary>
+    public string? Quality { get; set; }
+
+    /// <summary>
     /// True once the receipt is cancelled. The line is kept as a record of the cancelled receipt, but the food item is
     /// free again, so it can go on a new receipt.
     /// </summary>

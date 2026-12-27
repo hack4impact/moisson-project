@@ -183,6 +183,7 @@ Table receipt_items {
   receipt_cancelled boolean [not null, default: false, note: 'True once the receipt is cancelled. The line is kept, but the food item is free again']
   description varchar(255) [null, note: 'Food item name frozen when the receipt is issued']
   donation_date date [null, note: 'Donation date frozen when the receipt is issued']
+  quality varchar(1) [null, note: 'Code of the quality class used, copied from the food item. Empty on the lines made before this column existed']
 
   indexes {
     (receipt_id, food_item_id) [pk, name: 'pk_receipt_items']

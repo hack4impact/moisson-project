@@ -152,6 +152,11 @@ public class Donor
     public DateTimeOffset? UpdatedAt { get; set; }
 
     /// <summary>
+    /// Version of the row, changed by PostgreSQL on every update. It detects an edit made by someone else in the meantime.
+    /// </summary>
+    public uint Version { get; set; }
+
+    /// <summary>
     /// Food items given by this donor.
     /// </summary>
     public ICollection<FoodItem> FoodItems { get; set; } = [];
