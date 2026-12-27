@@ -1,0 +1,204 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:MoissonMontreal.Desktop.ViewModels"
+             xmlns:m="using:MoissonMontreal.Desktop.Models"
+             xmlns:views="using:MoissonMontreal.Desktop.Views"
+             xmlns:ui="using:MoissonMontreal.Desktop.Controls"
+             xmlns:design="using:MoissonMontreal.Desktop.Design"
+             x:Class="MoissonMontreal.Desktop.Views.PriceGridView"
+             x:DataType="vm:PriceGridViewModel"
+             x:Name="Root"
+             Design.DataContext="{x:Static design:DesignData.PriceGrid}">
+
+    <Grid>
+    <ScrollViewer>
+        <StackPanel Margin="{StaticResource Padding.Page}" Spacing="{StaticResource Space.L}">
+            <DockPanel>
+            <Button DockPanel.Dock="Right" Classes="primary" Content="+ Ajouter un article" Command="{Binding AddItemCommand}" IsVisible="{Binding CanManagePrices}" VerticalAlignment="Center" />
+            <StackPanel Spacing="2">
+                <TextBlock Classes="h1" Text="Grilles de prix" />
+                <TextBlock Classes="muted" Text="Prix au kilo utilisés pour calculer la valeur des dons en nature." TextWrapping="Wrap" />
+            </StackPanel>
+            </DockPanel>
+            <ui:Alert Severity="Success" Message="{Binding Notice}" IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <ui:Alert Severity="Error" Message="{Binding ErrorMessage}" IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <Button Content="Réessayer" Command="{Binding LoadCommand}" />
+            </ui:Alert>
+                <UniformGrid Rows="1" ColumnSpacing="14">
+                    <Border Classes="tile">
+                        <StackPanel Spacing="2">
+                            <TextBlock Classes="label" Text="Articles" />
+                            <TextBlock Classes="h3" Text="{Binding ItemCount}" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="tile">
+                        <StackPanel Spacing="2">
+                            <TextBlock Classes="label" Text="Catégories" />
+                            <TextBlock Classes="h3" Text="{Binding CategoryCount}" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="tile">
+                        <StackPanel Spacing="2">
+                            <TextBlock Classes="label" Text="Sans classe de qualité" />
+                            <TextBlock Classes="h3" Text="{Binding UnclassifiedCount}" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Border>
+                </UniformGrid>
+            <Grid ColumnDefinitions="2*,*" ColumnSpacing="14">
+                <ui:FormField Label="Recherche">
+                    <TextBox Text="{Binding SearchText}" PlaceholderText="Nom ou n° de l'article" />
+                </ui:FormField>
+                <ui:FormField Grid.Column="1" Label="Catégorie">
+                    <ComboBox ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}" HorizontalAlignment="Stretch" />
+                </ui:FormField>
+            </Grid>
+            <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space.S}" IsVisible="{Binding IsLoading}">
+                <ui:Spinner />
+                <TextBlock Text="Chargement..." />
+            </StackPanel>
+            <ui:EmptyState Title="Aucun article" Text="{Binding EmptyMessage}" IsVisible="{Binding EmptyMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <StackPanel IsVisible="{Binding HasRows}">
+                <Border Classes="table-header">
+                    <Grid ColumnDefinitions="2*,1.2*,60,90,134,1.5*,150" ColumnSpacing="12">
+                        <TextBlock Text="Article" />
+                        <TextBlock Grid.Column="1" Text="Catégorie" />
+                        <TextBlock Grid.Column="2" Text="Classe" />
+                        <TextBlock Grid.Column="3" Classes="right" Text="Prix / kg" />
+                        <TextBlock Grid.Column="4" Text="En vigueur depuis" Margin="12,0,0,0" />
+                        <TextBlock Grid.Column="5" Text="Prochain prix" />
+                        <TextBlock Grid.Column="6" Classes="right" Text="Détail" />
+                    </Grid>
+                </Border>
+                <ItemsControl ItemsSource="{Binding Rows}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:PriceRow">
+                            <Border Classes="table-line" Classes.current="{Binding HasNext}">
+                                <Grid ColumnDefinitions="2*,1.2*,60,90,134,1.5*,150" ColumnSpacing="12">
+                                    <TextBlock Classes="medium" Text="{Binding Item.Name}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Item.Category}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Grid.Column="2" Text="{Binding QualityText}" />
+                                    <TextBlock Grid.Column="3" Classes="right strong" Text="{Binding PriceText}" />
+                                    <TextBlock Grid.Column="4" Text="{Binding SinceText}" Margin="12,0,0,0" />
+                                    <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="6">
+                                        <Border Classes="badge success" IsVisible="{Binding HasNext}"><TextBlock Text="À venir" /></Border>
+                                        <TextBlock Text="{Binding NextText}" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="6" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+                                        <Button Classes="link" Content="Modifier"
+                                                IsVisible="{Binding #Root.((vm:PriceGridViewModel)DataContext).CanManagePrices}"
+                                                Command="{Binding #Root.((vm:PriceGridViewModel)DataContext).EditItemCommand}"
+                                                CommandParameter="{Binding}" />
+                                        <Button Classes="link" Content="Prix"
+                                                Command="{Binding #Root.((vm:PriceGridViewModel)DataContext).ShowHistoryCommand}"
+                                                CommandParameter="{Binding}" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+            <ui:Pagination IsVisible="{Binding HasPages}" Page="{Binding Page}" TotalPages="{Binding TotalPages}"
+                           PreviousCommand="{Binding PreviousPageCommand}" NextCommand="{Binding NextPageCommand}" />
+            <Border Classes="card" IsVisible="{Binding HasQualityClasses}">
+                <StackPanel Spacing="{StaticResource Space.M}">
+                    <StackPanel Spacing="2">
+                        <TextBlock Classes="h3" Text="Classes de qualité" />
+                        <TextBlock Classes="muted" Text="Le prix au kilo est multiplié par le pourcentage de la classe de l'article." TextWrapping="Wrap" />
+                    </StackPanel>
+                    <ItemsControl ItemsSource="{Binding QualityClasses}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Rows="1" ColumnSpacing="14" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="m:QualityClassRow">
+                                <Border Classes="tile" Classes.danger="{Binding IsExcluded}">
+                                    <StackPanel Spacing="2">
+                                        <TextBlock Classes="strong" Text="{Binding Title}" />
+                                        <TextBlock Classes="value accent" Classes.danger="{Binding IsExcluded}" Text="{Binding PercentText}" />
+                                        <TextBlock Classes="caption muted" Text="{Binding Note}" TextWrapping="Wrap" />
+                                        <Button Classes="link" Content="Modifier" Command="{Binding #Root.((vm:PriceGridViewModel)DataContext).EditClassCommand}" CommandParameter="{Binding}">
+                                            <Button.IsVisible>
+                                                <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                                    <Binding Path="CanChange" />
+                                                    <Binding Path="#Root.((vm:PriceGridViewModel)DataContext).CanManageQuality" />
+                                                </MultiBinding>
+                                            </Button.IsVisible>
+                                        </Button>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+
+        <ui:Modal Title="{Binding ItemDialogTitle}" IsOpen="{Binding IsEditingItem}" CloseCommand="{Binding CloseDialogCommand}">
+            <StackPanel Classes="form" Width="430">
+                <ui:FormField Label="Nom" IsRequired="True">
+                    <TextBox Text="{Binding ItemName}" />
+                </ui:FormField>
+                <ui:FormField Label="Catégorie" IsRequired="True">
+                    <TextBox Text="{Binding ItemCategory}" />
+                </ui:FormField>
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                    <ui:FormField Label="Code Business Central" IsRequired="True">
+                        <TextBox Text="{Binding ItemCode}" />
+                    </ui:FormField>
+                    <ui:FormField Grid.Column="1" Label="Classe de qualité" IsRequired="True">
+                        <ComboBox ItemsSource="{Binding QualityClasses}" SelectedItem="{Binding ItemClass}" PlaceholderText="Choisir..." HorizontalAlignment="Stretch">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="m:QualityClassRow">
+                                    <TextBlock Text="{Binding Title}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </ui:FormField>
+                </Grid>
+                <TextBlock Classes="caption muted" Text="Le prix se donne au kilo, dans la page des prix de l'article." TextWrapping="Wrap" />
+                <ui:Alert Severity="Error" Message="{Binding DialogError}" IsVisible="{Binding DialogError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <DockPanel>
+                    <Button Classes="link" Content="Retirer de la grille" Command="{Binding AskRemoveItemCommand}" IsVisible="{Binding IsExistingItem}" />
+                    <StackPanel DockPanel.Dock="Right" Classes="form-actions" HorizontalAlignment="Right">
+                        <Button Content="Annuler" Command="{Binding CloseDialogCommand}" />
+                        <Button Classes="primary" Content="Enregistrer" Command="{Binding SaveItemCommand}" />
+                    </StackPanel>
+                </DockPanel>
+            </StackPanel>
+        </ui:Modal>
+
+        <ui:Modal Title="Retirer l'article" IsOpen="{Binding IsRemovingItem}" CloseCommand="{Binding CloseDialogCommand}">
+            <StackPanel Classes="form" Width="430">
+                <TextBlock Classes="strong" Text="{Binding EditedItem.Name, FallbackValue=''}" TextWrapping="Wrap" />
+                <TextBlock Text="L'article ne sera plus proposé, et les imports qui l'utilisent seront refusés. Ses prix et les dons déjà calculés sont conservés." TextWrapping="Wrap" />
+                <ui:Alert Severity="Error" Message="{Binding DialogError}" IsVisible="{Binding DialogError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <StackPanel Classes="form-actions" HorizontalAlignment="Right">
+                    <Button Content="Annuler" Command="{Binding CloseDialogCommand}" />
+                    <Button Classes="danger" Content="Retirer l'article" Command="{Binding RemoveItemCommand}" />
+                </StackPanel>
+            </StackPanel>
+        </ui:Modal>
+
+        <ui:Modal Title="Pourcentages de la classe" IsOpen="{Binding IsEditingClass}" CloseCommand="{Binding CloseDialogCommand}">
+            <StackPanel Classes="form" Width="430">
+                <TextBlock Classes="strong" Text="{Binding EditedClass.Title, FallbackValue=''}" />
+                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
+                    <ui:FormField Label="Par défaut (%)" IsRequired="True"><TextBox Text="{Binding ClassPercent}" /></ui:FormField>
+                    <ui:FormField Grid.Column="1" Label="Minimum (%)" IsRequired="True"><TextBox Text="{Binding ClassMin}" /></ui:FormField>
+                    <ui:FormField Grid.Column="2" Label="Maximum (%)" IsRequired="True"><TextBox Text="{Binding ClassMax}" /></ui:FormField>
+                </Grid>
+                <TextBlock Classes="caption muted" Text="Les nouveaux pourcentages s'appliquent aux prochains dons. Les dons déjà calculés ne changent pas." TextWrapping="Wrap" />
+                <ui:Alert Severity="Error" Message="{Binding DialogError}" IsVisible="{Binding DialogError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <StackPanel Classes="form-actions" HorizontalAlignment="Right">
+                    <Button Content="Annuler" Command="{Binding CloseDialogCommand}" />
+                    <Button Classes="primary" Content="Enregistrer" Command="{Binding SaveClassCommand}" />
+                </StackPanel>
+            </StackPanel>
+        </ui:Modal>
+    </Grid>
+
+</UserControl>

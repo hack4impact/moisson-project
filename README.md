@@ -1,2 +1,44 @@
-# moisson-project
-Windows desktop application for accurate donation valuation and tax receipt generation for Moisson Montréal (Montréal, QC).
+# Moisson Montréal: donation receipts
+
+[![CI](https://github.com/hack4impact/moisson-project/actions/workflows/ci.yml/badge.svg)](https://github.com/hack4impact/moisson-project/actions/workflows/ci.yml)
+
+Windows application that values the food donations of Moisson Montréal and issues their official tax receipts. Donations come from Business Central or are typed by hand, are valued with a price grid, approved twice, then issued as a PDF.
+
+**Start here:** [handover](docs/handover.md) for the structure, all the documentation and what is left to decide.
+
+## Run it locally
+
+Needs the [.NET 10 SDK](https://dotnet.microsoft.com/download). Docker is needed for the database and the integration tests.
+
+To see the app with made-up data, without the API or an account:
+
+```bash
+dotnet run --project src/MoissonMontreal.Desktop -- --demo
+```
+
+To run everything:
+
+```bash
+docker compose up -d                              # PostgreSQL
+dotnet run --project src/MoissonMontreal.Api -- migrate --FirstAdminEmail=<your work email>
+dotnet run --project src/MoissonMontreal.Api      # http://localhost:5297
+dotnet run --project src/MoissonMontreal.Desktop  # sign in with a Moisson Montréal account
+```
+
+## Tests
+
+```bash
+dotnet test                                       # all tests, Docker must be running
+dotnet test --filter "Category!=Integration"      # unit tests only, without Docker
+```
+
+Integration tests start their own PostgreSQL 17 container. The CI runs every test on each pull request.
+
+## Delivery
+
+| Subject | Page |
+| --- | --- |
+| Deploy the API to Azure | [docs/azure/deployment.md](docs/azure/deployment.md) |
+| Back up and restore the database | [docs/azure/backup-restore.md](docs/azure/backup-restore.md) |
+| Build and sign the Windows installer | [docs/deployment/installer.md](docs/deployment/installer.md) |
+| Guides for the employees (French) | [Utilisation](docs/guides/guide-utilisation.md), [Administration](docs/guides/guide-administration.md) |

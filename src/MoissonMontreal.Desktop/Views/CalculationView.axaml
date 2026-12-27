@@ -1,0 +1,211 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:MoissonMontreal.Desktop.ViewModels"
+             xmlns:m="using:MoissonMontreal.Desktop.Models"
+             xmlns:views="using:MoissonMontreal.Desktop.Views"
+             xmlns:ui="using:MoissonMontreal.Desktop.Controls"
+             xmlns:design="using:MoissonMontreal.Desktop.Design"
+             x:Class="MoissonMontreal.Desktop.Views.CalculationView"
+             x:DataType="vm:CalculationViewModel"
+             x:Name="Root"
+             Design.DataContext="{x:Static design:DesignData.Calculation}">
+
+    <Grid>
+    <ScrollViewer>
+        <StackPanel Margin="{StaticResource Padding.Page}" Spacing="{StaticResource Space.L}">
+            <Button Classes="back" Content="← Retour" Command="{Binding BackCommand}" HorizontalAlignment="Left" />
+            <DockPanel>
+                <views:DonationBadge DockPanel.Dock="Right" DataContext="{Binding Row}" />
+                <StackPanel Spacing="2">
+                    <TextBlock Classes="h1" Text="Détail du calcul" />
+                    <TextBlock Classes="muted" Text="{Binding Subtitle}" TextWrapping="Wrap" />
+                </StackPanel>
+            </DockPanel>
+            <ui:Alert Severity="Error" Message="{Binding ErrorMessage}" IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <Button Content="Recharger" Command="{Binding LoadCommand}" />
+            </ui:Alert>
+            <ui:Alert Severity="Info" Message="{Binding ReplacesText}" IsVisible="{Binding ReplacesText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <ui:Alert Severity="Info" Message="Ce reçu a été annulé et remplacé." IsVisible="{Binding HasReplacement}">
+                <Button Classes="link" Content="Voir le nouveau reçu" Command="{Binding ShowReplacementCommand}" />
+            </ui:Alert>
+            <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space.S}" IsVisible="{Binding IsBusy}">
+                <ui:Spinner />
+                <TextBlock Text="Un instant..." />
+            </StackPanel>
+            <ui:Alert Severity="Success" Message="{Binding Notice}" IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <StackPanel Spacing="{StaticResource Space.L}" IsVisible="{Binding HasReceipt}">
+                <UniformGrid Rows="1" ColumnSpacing="14">
+                    <Border Classes="tile">
+                        <StackPanel Spacing="2">
+                            <TextBlock Classes="label" Text="N° de bon de commande" />
+                            <TextBlock Classes="strong" Text="{Binding DocumentsText}" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="tile">
+                        <StackPanel Spacing="2">
+                            <TextBlock Classes="label" Text="N° de reçu" />
+                            <TextBlock Classes="strong" Text="{Binding Row.NumberText}" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="tile">
+                        <StackPanel Spacing="2">
+                            <TextBlock Classes="label" Text="Source des prix" />
+                            <TextBlock Classes="strong" Text="{Binding PriceDatesText}" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="tile">
+                        <StackPanel Spacing="2">
+                            <TextBlock Classes="label" Text="Mode de calcul" />
+                            <TextBlock Classes="strong" Text="Poids × prix au kilo" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Border>
+                </UniformGrid>
+            <StackPanel>
+                <Border Classes="table-header">
+                    <Grid ColumnDefinitions="60,1.6*,*,70,75,90,95,Auto" ColumnSpacing="10">
+                        <TextBlock Text="N° article" />
+                        <TextBlock Grid.Column="1" Text="Description" />
+                        <TextBlock Grid.Column="2" Text="Catégorie" />
+                        <TextBlock Grid.Column="3" Classes="right" Text="Poids" />
+                        <TextBlock Grid.Column="4" Classes="right" Text="Prix / kg" />
+                        <TextBlock Grid.Column="5" Classes="right" Text="Classe qualité" />
+                        <TextBlock Grid.Column="6" Classes="right" Text="Montant" />
+                        <Border Grid.Column="7" Width="60" IsVisible="{Binding CanEditLines}" />
+                    </Grid>
+                </Border>
+                <ItemsControl ItemsSource="{Binding Lines}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="m:ReceiptLineRow">
+                            <Border Classes="table-line">
+                                <Grid ColumnDefinitions="60,1.6*,*,70,75,90,95,Auto" ColumnSpacing="10">
+                                    <TextBlock Classes="muted" Text="{Binding CodeText}" />
+                                    <TextBlock Grid.Column="1" Classes.muted="{Binding IsExcluded}" Text="{Binding Line.Description}" TextWrapping="Wrap" />
+                                    <Border Grid.Column="2" Classes="badge category"><TextBlock Text="{Binding CategoryText}" TextTrimming="CharacterEllipsis" /></Border>
+                                    <TextBlock Grid.Column="3" Classes="right" Classes.muted="{Binding IsExcluded}" Text="{Binding WeightText}" />
+                                    <TextBlock Grid.Column="4" Classes="right" Classes.muted="{Binding IsExcluded}" Text="{Binding PriceText}" ToolTip.Tip="{Binding PriceSourceText}" />
+                                    <TextBlock Grid.Column="5" Classes="right" Classes.danger="{Binding IsExcluded}" Text="{Binding QualityText}" />
+                                    <TextBlock Grid.Column="6" Classes="right strong" Classes.muted="{Binding IsExcluded}" Text="{Binding AmountText}" />
+                                    <StackPanel Grid.Column="7" Width="60" Spacing="2" HorizontalAlignment="Right"
+                                                IsVisible="{Binding #Root.((vm:CalculationViewModel)DataContext).CanEditLines}">
+                                        <Button Classes="link" Content="Corriger" Command="{Binding #Root.((vm:CalculationViewModel)DataContext).EditLineCommand}" CommandParameter="{Binding}" />
+                                        <Button Classes="link" Content="Retirer" Command="{Binding #Root.((vm:CalculationViewModel)DataContext).RemoveLineCommand}" CommandParameter="{Binding}" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+            <TextBlock Classes="muted" Text="Ce don n'a plus aucun article : il ne peut pas être soumis." IsVisible="{Binding HasNoLine}" />
+            <TextBlock Classes="caption muted" TextWrapping="Wrap"
+                       Text="Montant = poids × prix au kilo × pourcentage de la classe, arrondi au cent. Le prix est celui en vigueur à la date de réception." />
+            <StackPanel Width="400" HorizontalAlignment="Right" Spacing="{StaticResource Space.S}">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Right" Classes="" Text="{Binding FullValueText}" />
+                    <TextBlock Classes="muted" Text="Valeur avant qualité" />
+                </DockPanel>
+                <ItemsControl ItemsSource="{Binding Reductions}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Spacing="8" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:Reduction">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding AmountText}" />
+                                <TextBlock Classes="muted" Text="{Binding Label}" />
+                            </DockPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Border Height="1" Background="{DynamicResource Brush.Border}" />
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Right" Classes="h3" Text="{Binding Row.ValueText}" />
+                    <TextBlock Classes="h3" Text="Valeur du don (CAD)" />
+                </DockPanel>
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Right" Classes="" Text="{Binding Row.WeightText}" />
+                    <TextBlock Classes="muted" Text="{Binding WeightLabel}" />
+                </DockPanel>
+            </StackPanel>
+            <Border Classes="separator" />
+            <DockPanel>
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <Button Content="Aperçu du reçu" Command="{Binding ShowReceiptCommand}" />
+                    <Button Content="Annuler le don" Command="{Binding CancelCommand}">
+                        <Button.IsVisible>
+                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                <Binding Path="CanCancel" />
+                                <Binding Path="!CanReplace" />
+                            </MultiBinding>
+                        </Button.IsVisible>
+                    </Button>
+                </StackPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+                    <TextBlock Classes="caption muted" Text="{Binding StepText}" VerticalAlignment="Center" />
+                    <Button Content="Demander des modifications" Command="{Binding RefuseCommand}" IsVisible="{Binding CanDecide}" />
+                    <Button Classes="primary" Content="Approuver" Command="{Binding ApproveCommand}" IsVisible="{Binding CanDecide}" IsEnabled="{Binding !IsBusy}" />
+                    <Button Classes="primary" Content="Soumettre pour révision" Command="{Binding SubmitCommand}" IsVisible="{Binding CanSubmit}" IsEnabled="{Binding !IsBusy}" />
+                    <Button Classes="primary" Content="Émettre le reçu" Command="{Binding IssueCommand}" IsVisible="{Binding CanIssue}" IsEnabled="{Binding !IsBusy}" />
+                </StackPanel>
+            </DockPanel>
+            <Border Classes="card">
+                <StackPanel Spacing="{StaticResource Space.M}">
+                    <TextBlock Classes="h3" Text="Historique du don" />
+                    <ItemsControl ItemsSource="{Binding Steps}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Spacing="10" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="m:HistoryStep">
+                                <StackPanel>
+                                    <TextBlock Classes.strong="{Binding IsCurrent}" Classes.accent="{Binding IsCurrent}" Text="{Binding Title}" TextWrapping="Wrap" />
+                                    <TextBlock Classes="caption muted" Text="{Binding Detail}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+
+        <views:ReceiptDialog />
+
+        <ui:Modal Title="Corriger l'article" IsOpen="{Binding IsEditing}" CloseCommand="{Binding CloseEditCommand}">
+            <StackPanel Classes="form" Width="430">
+                <StackPanel Spacing="2">
+                    <TextBlock Classes="label" Text="Article" />
+                    <TextBlock Classes="strong" Text="{Binding Editing.Line.Description, FallbackValue=''}" TextWrapping="Wrap" />
+                </StackPanel>
+                <ui:FormField Label="Poids (kg)" IsRequired="True">
+                    <TextBox Text="{Binding EditQuantity}" />
+                </ui:FormField>
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                    <ui:FormField Label="Classe de qualité" IsRequired="True">
+                        <ComboBox ItemsSource="{Binding QualityClasses}" SelectedItem="{Binding EditClass}" HorizontalAlignment="Stretch">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="m:QualityClassRow">
+                                    <TextBlock Text="{Binding Title}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </ui:FormField>
+                    <ui:FormField Grid.Column="1" Label="Pourcentage (%)" IsRequired="True" HelpText="{Binding PercentHelp}">
+                        <TextBox Text="{Binding EditPercent}" IsEnabled="{Binding CanEditPercent}" />
+                    </ui:FormField>
+                </Grid>
+                <ui:Alert Severity="Error" Message="{Binding EditError}" IsVisible="{Binding EditError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <StackPanel Classes="form-actions" HorizontalAlignment="Right">
+                    <Button Content="Retour" Command="{Binding CloseEditCommand}" />
+                    <Button Classes="primary" Content="Enregistrer" Command="{Binding SaveLineCommand}" IsEnabled="{Binding !IsBusy}" />
+                </StackPanel>
+            </StackPanel>
+        </ui:Modal>
+    </Grid>
+
+</UserControl>

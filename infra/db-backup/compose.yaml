@@ -1,0 +1,17 @@
+# Local services for testing the backup and restore scripts.
+# The app database comes from the compose.yaml at the root of the repository.
+services:
+  restore-target:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: moisson
+      POSTGRES_PASSWORD: moisson
+      POSTGRES_DB: moisson_restore
+    ports:
+      - "5433:5432"
+
+  azurite:
+    image: mcr.microsoft.com/azure-storage/azurite
+    command: azurite-blob --blobHost 0.0.0.0
+    ports:
+      - "10000:10000"

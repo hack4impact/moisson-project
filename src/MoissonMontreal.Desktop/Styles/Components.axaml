@@ -1,0 +1,595 @@
+<!--
+    Component library of the desktop app. Every color, size and radius comes from Tokens.axaml.
+    docs/design/components.md lists the components, their variants and how to use them.
+-->
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="using:MoissonMontreal.Desktop.Controls">
+
+    <Styles.Resources>
+
+        <ControlTheme x:Key="{x:Type ui:FormField}" TargetType="ui:FormField">
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <StackPanel Spacing="{StaticResource Space.XS}">
+                        <Label Name="PART_Label"
+                               Padding="0"
+                               Target="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}"
+                               FontWeight="{StaticResource Font.WeightStrong}">
+                            <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space.XS}">
+                                <TextBlock Text="{TemplateBinding Label}" />
+                                <TextBlock Text="*"
+                                           Foreground="{DynamicResource Brush.DangerText}"
+                                           IsVisible="{TemplateBinding IsRequired}" />
+                            </StackPanel>
+                        </Label>
+                        <ContentPresenter Name="PART_ContentPresenter"
+                                          Content="{TemplateBinding Content}"
+                                          ContentTemplate="{TemplateBinding ContentTemplate}" />
+                        <TextBlock Name="PART_Help"
+                                   Classes="caption muted"
+                                   Text="{TemplateBinding HelpText}"
+                                   TextWrapping="Wrap"
+                                   IsVisible="{TemplateBinding ShowsHelp}" />
+                        <TextBlock Name="PART_Error"
+                                   Classes="caption"
+                                   TextWrapping="Wrap"
+                                   Foreground="{DynamicResource Brush.DangerText}"
+                                   Text="{TemplateBinding ErrorText}"
+                                   IsVisible="{TemplateBinding HasError}" />
+                    </StackPanel>
+                </ControlTemplate>
+            </Setter>
+            <Style Selector="^.inline">
+                <Setter Property="Template">
+                    <ControlTemplate>
+                        <Grid ColumnDefinitions="230,*" RowDefinitions="Auto,Auto">
+                            <Label Name="PART_Label"
+                                   Padding="0,9,12,0"
+                                   Target="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}"
+                                   FontWeight="{StaticResource Font.WeightMedium}">
+                                <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space.XS}">
+                                    <TextBlock Text="{TemplateBinding Label}" />
+                                    <TextBlock Text="*"
+                                               Foreground="{DynamicResource Brush.DangerText}"
+                                               IsVisible="{TemplateBinding IsRequired}" />
+                                </StackPanel>
+                            </Label>
+                            <ContentPresenter Name="PART_ContentPresenter"
+                                              Grid.Column="1"
+                                              Content="{TemplateBinding Content}"
+                                              ContentTemplate="{TemplateBinding ContentTemplate}" />
+                            <StackPanel Grid.Row="1" Grid.Column="1">
+                                <TextBlock Name="PART_Help"
+                                           Classes="caption muted"
+                                           Margin="0,4,0,0"
+                                           Text="{TemplateBinding HelpText}"
+                                           TextWrapping="Wrap"
+                                           IsVisible="{TemplateBinding ShowsHelp}" />
+                                <TextBlock Name="PART_Error"
+                                           Classes="caption"
+                                           Margin="0,4,0,0"
+                                           TextWrapping="Wrap"
+                                           FontWeight="{StaticResource Font.WeightMedium}"
+                                           Foreground="{DynamicResource Brush.DangerText}"
+                                           Text="{TemplateBinding ErrorText}"
+                                           IsVisible="{TemplateBinding HasError}" />
+                            </StackPanel>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter>
+            </Style>
+        </ControlTheme>
+
+        <ControlTheme x:Key="{x:Type ui:Alert}" TargetType="ui:Alert">
+            <Setter Property="Padding" Value="{StaticResource Padding.Card}" />
+            <Setter Property="CornerRadius" Value="{StaticResource Radius.L}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Background" Value="{DynamicResource Brush.InfoSurface}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Info}" />
+            <Setter Property="Foreground" Value="{DynamicResource Brush.InfoText}" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{TemplateBinding CornerRadius}"
+                            Padding="{TemplateBinding Padding}">
+                        <DockPanel>
+                            <ContentPresenter DockPanel.Dock="Right"
+                                              Margin="12,0,0,0"
+                                              VerticalAlignment="Center"
+                                              Content="{TemplateBinding Content}"
+                                              ContentTemplate="{TemplateBinding ContentTemplate}" />
+                            <Grid ColumnDefinitions="Auto,*" VerticalAlignment="Center">
+                                <Path Name="PART_Icon"
+                                      Grid.Column="0"
+                                      Width="20" Height="20"
+                                      Margin="0,0,12,0"
+                                      VerticalAlignment="Center"
+                                      Stretch="None"
+                                      StrokeThickness="2"
+                                      StrokeLineCap="Round"
+                                      StrokeJoin="Round" />
+                                <TextBlock Grid.Column="1"
+                                           Text="{TemplateBinding Message}"
+                                           LineHeight="20"
+                                           TextWrapping="Wrap"
+                                           VerticalAlignment="Center" />
+                            </Grid>
+                        </DockPanel>
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+            <Style Selector="^:info /template/ Path#PART_Icon">
+                <Setter Property="Stroke" Value="{DynamicResource Brush.Info}" />
+                <Setter Property="Data" Value="M10 1 A9 9 0 1 1 9.99 1 Z M10 9 L10 14 M10 6 L10 6.01" />
+            </Style>
+            <Style Selector="^:success">
+                <Setter Property="Background" Value="{DynamicResource Brush.SuccessSurface}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource Brush.Success}" />
+                <Setter Property="Foreground" Value="{DynamicResource Brush.SuccessText}" />
+            </Style>
+            <Style Selector="^:success /template/ Path#PART_Icon">
+                <Setter Property="Stroke" Value="{DynamicResource Brush.Success}" />
+                <Setter Property="Data" Value="M10 1 A9 9 0 1 1 9.99 1 Z M6 10 L9 13 L14 7" />
+            </Style>
+            <Style Selector="^:warning">
+                <Setter Property="Background" Value="{DynamicResource Brush.WarningSurface}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border}" />
+                <Setter Property="Foreground" Value="{DynamicResource Brush.WarningText}" />
+            </Style>
+            <Style Selector="^:warning /template/ Path#PART_Icon">
+                <Setter Property="Stroke" Value="{DynamicResource Brush.Warning}" />
+                <Setter Property="Data" Value="M10 1 A9 9 0 1 1 9.99 1 Z M10 6 L10 11 M10 14 L10 14.01" />
+            </Style>
+            <Style Selector="^:error">
+                <Setter Property="Background" Value="{DynamicResource Brush.DangerSurface}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource Brush.Danger}" />
+                <Setter Property="Foreground" Value="{DynamicResource Brush.DangerText}" />
+            </Style>
+            <Style Selector="^:error /template/ Path#PART_Icon">
+                <Setter Property="Stroke" Value="{DynamicResource Brush.Danger}" />
+                <Setter Property="Data" Value="M10 1 A9 9 0 1 1 9.99 1 Z M7 7 L13 13 M13 7 L7 13" />
+            </Style>
+        </ControlTheme>
+
+        <ControlTheme x:Key="{x:Type ui:EmptyState}" TargetType="ui:EmptyState">
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Panel>
+                        <Rectangle Stroke="{DynamicResource Brush.Border}" StrokeThickness="1" StrokeDashArray="4,3" RadiusX="10" RadiusY="10" />
+                        <StackPanel Margin="24,48" Spacing="{StaticResource Space.M}" HorizontalAlignment="Center">
+                            <Path Data="M12 2 A10 10 0 1 1 11.99 2 Z M19.5 19.5 L26 26"
+                                  Stroke="{DynamicResource Brush.TextMuted}"
+                                  StrokeThickness="2.5"
+                                  StrokeLineCap="Round"
+                                  HorizontalAlignment="Center" />
+                            <TextBlock Classes="h3" Text="{TemplateBinding Title}" TextAlignment="Center" TextWrapping="Wrap" />
+                            <TextBlock Classes="muted" Text="{TemplateBinding Text}" TextAlignment="Center" TextWrapping="Wrap" />
+                            <ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" />
+                        </StackPanel>
+                    </Panel>
+                </ControlTemplate>
+            </Setter>
+        </ControlTheme>
+
+        <ControlTheme x:Key="{x:Type ui:Pagination}" TargetType="ui:Pagination">
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space.S}">
+                        <Button Content="Précédent"
+                                Command="{TemplateBinding PreviousCommand}"
+                                AutomationProperties.Name="Page précédente" />
+                        <TextBlock Text="{TemplateBinding PositionText}"
+                                   VerticalAlignment="Center"
+                                   AutomationProperties.LiveSetting="Polite" />
+                        <Button Content="Suivant"
+                                Command="{TemplateBinding NextCommand}"
+                                AutomationProperties.Name="Page suivante" />
+                        <TextBlock Classes="muted"
+                                   Text="{TemplateBinding Summary}"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
+                </ControlTemplate>
+            </Setter>
+        </ControlTheme>
+
+        <ControlTheme x:Key="{x:Type ui:Modal}" TargetType="ui:Modal">
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Panel>
+                        <!-- The view sits inside the page card: the negative margin dims the whole window. -->
+                        <Border Background="{DynamicResource Brush.Overlay}" Margin="-4000" />
+                        <Border Name="PART_Dialog"
+                                Background="{DynamicResource Brush.Background}"
+                                CornerRadius="{StaticResource Radius.L}"
+                                Padding="{StaticResource Padding.Page}"
+                                MinWidth="320"
+                                MaxWidth="520"
+                                Margin="{StaticResource Padding.Page}"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                BoxShadow="0 8 24 0 #40000000"
+                                KeyboardNavigation.TabNavigation="Cycle">
+                            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" RowSpacing="{StaticResource Space.L}">
+                                <TextBlock Classes="h2" Text="{TemplateBinding Title}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                <ContentPresenter Grid.Row="1"
+                                                  Grid.ColumnSpan="2"
+                                                  Content="{TemplateBinding Content}"
+                                                  ContentTemplate="{TemplateBinding ContentTemplate}" />
+                                <Button Grid.Column="1"
+                                        Classes="icon"
+                                        Command="{TemplateBinding CloseCommand}"
+                                        AutomationProperties.Name="Fermer">
+                                    <Path Data="M1 1 L13 13 M13 1 L1 13" Stroke="{DynamicResource Brush.TextMuted}" StrokeThickness="2" StrokeLineCap="Round" />
+                                </Button>
+                            </Grid>
+                        </Border>
+                    </Panel>
+                </ControlTemplate>
+            </Setter>
+        </ControlTheme>
+
+        <ControlTheme x:Key="{x:Type ui:Spinner}" TargetType="ui:Spinner">
+            <Setter Property="Width" Value="16" />
+            <Setter Property="Height" Value="16" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Arc Name="PART_Arc"
+                         StartAngle="0"
+                         SweepAngle="270"
+                         Stroke="{TemplateBinding Foreground}"
+                         StrokeThickness="2"
+                         StrokeLineCap="Round" />
+                </ControlTemplate>
+            </Setter>
+            <Style Selector="^ /template/ Arc#PART_Arc">
+                <Style.Animations>
+                    <Animation Duration="0:0:0.9" IterationCount="Infinite">
+                        <KeyFrame Cue="0%">
+                            <Setter Property="RotateTransform.Angle" Value="0" />
+                        </KeyFrame>
+                        <KeyFrame Cue="100%">
+                            <Setter Property="RotateTransform.Angle" Value="360" />
+                        </KeyFrame>
+                    </Animation>
+                </Style.Animations>
+            </Style>
+        </ControlTheme>
+
+    </Styles.Resources>
+
+    <Style Selector="Window">
+        <Setter Property="Background" Value="{DynamicResource Brush.Background}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text}" />
+        <Setter Property="FontFamily" Value="{StaticResource Font.Family}" />
+        <Setter Property="FontSize" Value="{StaticResource Font.SizeBody}" />
+        <Setter Property="FontWeight" Value="{StaticResource Font.WeightRegular}" />
+    </Style>
+    <Style Selector="TextBox">
+        <Setter Property="SelectionForegroundBrush" Value="{DynamicResource Brush.OnPrimary}" />
+    </Style>
+    <Style Selector="ComboBox, CalendarDatePicker">
+        <Setter Property="MinHeight" Value="38" />
+    </Style>
+    <Style Selector="ui|Modal">
+        <Setter Property="ClipToBounds" Value="False" />
+    </Style>
+
+    <Style Selector="TextBlock.h1">
+        <Setter Property="FontSize" Value="{StaticResource Font.SizePageTitle}" />
+        <Setter Property="FontWeight" Value="{StaticResource Font.WeightStrong}" />
+    </Style>
+    <Style Selector="TextBlock.h2">
+        <Setter Property="FontSize" Value="{StaticResource Font.SizeTitle}" />
+        <Setter Property="FontWeight" Value="{StaticResource Font.WeightStrong}" />
+    </Style>
+    <Style Selector="TextBlock.h3">
+        <Setter Property="FontSize" Value="{StaticResource Font.SizeSubtitle}" />
+        <Setter Property="FontWeight" Value="{StaticResource Font.WeightStrong}" />
+    </Style>
+    <Style Selector="TextBlock.caption">
+        <Setter Property="FontSize" Value="{StaticResource Font.SizeCaption}" />
+    </Style>
+    <Style Selector="TextBlock.label">
+        <Setter Property="FontSize" Value="{StaticResource Font.SizeCaption}" />
+        <Setter Property="FontWeight" Value="{StaticResource Font.WeightMedium}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.TextMuted}" />
+    </Style>
+    <Style Selector="TextBlock.value">
+        <Setter Property="FontSize" Value="{StaticResource Font.SizeValue}" />
+        <Setter Property="FontWeight" Value="{StaticResource Font.WeightStrong}" />
+    </Style>
+    <Style Selector="TextBlock.accent">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Primary}" />
+    </Style>
+    <Style Selector="TextBlock.strong">
+        <Setter Property="FontWeight" Value="{StaticResource Font.WeightStrong}" />
+    </Style>
+    <Style Selector="TextBlock.medium">
+        <Setter Property="FontWeight" Value="{StaticResource Font.WeightMedium}" />
+    </Style>
+    <Style Selector="TextBlock.right">
+        <Setter Property="TextAlignment" Value="Right" />
+    </Style>
+    <Style Selector="TextBlock.danger">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.DangerText}" />
+    </Style>
+    <Style Selector="TextBlock.muted">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.TextMuted}" />
+    </Style>
+
+    <Style Selector="Button">
+        <Setter Property="FocusAdorner">
+            <FocusAdornerTemplate>
+                <Border Margin="-4"
+                        AdornerLayer.IsClipEnabled="False"
+                        BorderBrush="{DynamicResource Brush.Focus}"
+                        BorderThickness="{StaticResource Focus.Thickness}"
+                        CornerRadius="17" />
+            </FocusAdornerTemplate>
+        </Setter>
+        <Setter Property="CornerRadius" Value="{StaticResource Radius.Button}" />
+        <Setter Property="FontWeight" Value="{StaticResource Font.WeightStrong}" />
+    </Style>
+
+    <Style Selector="Button.primary">
+        <Setter Property="Background" Value="{DynamicResource Brush.Primary}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Primary}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.OnPrimary}" />
+    </Style>
+    <Style Selector="Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Brush.PrimaryHover}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.PrimaryHover}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.OnPrimary}" />
+    </Style>
+    <Style Selector="Button.primary:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Brush.PrimaryPressed}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.PrimaryPressed}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.OnPrimary}" />
+    </Style>
+
+    <Style Selector="Button.danger">
+        <Setter Property="Background" Value="{DynamicResource Brush.Danger}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Danger}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.OnDanger}" />
+    </Style>
+    <Style Selector="Button.danger:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Brush.DangerHover}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.DangerHover}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.OnDanger}" />
+    </Style>
+    <Style Selector="Button.danger:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Brush.DangerHover}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.DangerHover}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.OnDanger}" />
+    </Style>
+
+    <Style Selector="Button.primary:disabled /template/ ContentPresenter#PART_ContentPresenter, Button.danger:disabled /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Brush.DisabledBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.DisabledBackground}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.DisabledText}" />
+    </Style>
+
+    <Style Selector="ui|FormField:error TextBox /template/ Border#PART_BorderElement">
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Danger}" />
+        <Setter Property="BorderThickness" Value="2" />
+    </Style>
+    <Style Selector="ui|FormField:error ComboBox /template/ Border#Background">
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Danger}" />
+        <Setter Property="BorderThickness" Value="2" />
+    </Style>
+
+    <Style Selector="StackPanel.form">
+        <Setter Property="Spacing" Value="{StaticResource Space.L}" />
+    </Style>
+    <Style Selector="StackPanel.form-actions">
+        <Setter Property="Orientation" Value="Horizontal" />
+        <Setter Property="Spacing" Value="{StaticResource Space.S}" />
+    </Style>
+
+    <!-- Bordered block inside a page, such as "Activité récente" on the home page. -->
+    <Style Selector="Border.card">
+        <Setter Property="Background" Value="{DynamicResource Brush.Background}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{StaticResource Radius.L}" />
+        <Setter Property="Padding" Value="20,16" />
+    </Style>
+    <!-- Tinted block that shows one figure. -->
+    <Style Selector="Border.tile">
+        <Setter Property="Background" Value="{DynamicResource Brush.Surface}" />
+        <Setter Property="CornerRadius" Value="{StaticResource Radius.L}" />
+        <Setter Property="Padding" Value="18,14" />
+    </Style>
+    <Style Selector="Border.tile.danger">
+        <Setter Property="Background" Value="{DynamicResource Brush.DangerSurface}" />
+    </Style>
+    <Style Selector="Border.separator">
+        <Setter Property="Height" Value="1" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Separator}" />
+    </Style>
+
+    <!-- Main navigation: tabs that stand on the page card. -->
+    <Style Selector="Button.tab">
+        <Setter Property="CornerRadius" Value="{StaticResource Radius.Tab}" />
+        <Setter Property="BorderThickness" Value="1,1,1,0" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border}" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Tab}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.PrimaryText}" />
+        <Setter Property="Padding" Value="20,9" />
+    </Style>
+    <Style Selector="Button.tab:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Brush.Panel}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border}" />
+    </Style>
+    <Style Selector="Button.tab.active /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Brush.Primary}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Primary}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.OnPrimary}" />
+    </Style>
+
+    <!-- Text actions: "Tout voir", "Historique", "Retour". -->
+    <Style Selector="Button.link, Button.back">
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="CornerRadius" Value="2" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Primary}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.link:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.back:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.link:pressed /template/ ContentPresenter#PART_ContentPresenter, Button.back:pressed /template/ ContentPresenter#PART_ContentPresenter, Button.link:disabled /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.PrimaryText}" />
+    </Style>
+    <Style Selector="Button.link :is(TextBlock)">
+        <Setter Property="TextDecorations" Value="Underline" />
+    </Style>
+    <Style Selector="Button.icon">
+        <Setter Property="Padding" Value="9" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="VerticalAlignment" Value="Top" />
+    </Style>
+    <Style Selector="Button.chip">
+        <Setter Property="Padding" Value="12,4" />
+        <Setter Property="CornerRadius" Value="{StaticResource Radius.Full}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Background" Value="{DynamicResource Brush.SurfaceAlt}" />
+        <Setter Property="FontSize" Value="{StaticResource Font.SizeCaption}" />
+    </Style>
+
+    <Style Selector="Border.table">
+        <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+    <Style Selector="Border.table-header">
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border}" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+        <Setter Property="Padding" Value="{StaticResource Padding.Cell}" />
+    </Style>
+    <Style Selector="Border.table-header TextBlock">
+        <Setter Property="FontSize" Value="{StaticResource Font.SizeCaption}" />
+        <Setter Property="FontWeight" Value="{StaticResource Font.WeightStrong}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.TextMuted}" />
+    </Style>
+    <Style Selector="Border.table-line">
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Separator}" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+        <Setter Property="Padding" Value="{StaticResource Padding.Cell}" />
+    </Style>
+    <Style Selector="Border.table-line.current">
+        <Setter Property="Background" Value="{DynamicResource Brush.Surface}" />
+    </Style>
+    <Style Selector="Border.table-line TextBlock">
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <!-- Donor of the list: a tinted card that opens the profile. -->
+    <Style Selector="Button.panel-row">
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Padding" Value="20,12" />
+        <Setter Property="CornerRadius" Value="{StaticResource Radius.L}" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Panel}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text}" />
+        <Setter Property="FontWeight" Value="{StaticResource Font.WeightRegular}" />
+    </Style>
+    <Style Selector="Button.panel-row:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.panel-row:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Brush.Selection}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text}" />
+    </Style>
+    <!-- Tinted panel that holds a form, with green fields as on the mockups. -->
+    <Style Selector="Border.form-panel">
+        <Setter Property="Background" Value="{DynamicResource Brush.Panel}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{StaticResource Radius.L}" />
+        <Setter Property="Padding" Value="28,20" />
+    </Style>
+    <Style Selector="Border.form-panel TextBox /template/ Border#PART_BorderElement, Border.form-panel ComboBox /template/ Border#Background">
+        <Setter Property="Background" Value="{DynamicResource Brush.PanelField}" />
+    </Style>
+
+    <Style Selector="Button.table-row">
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Padding" Value="{StaticResource Padding.Cell}" />
+        <Setter Property="CornerRadius" Value="0" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Separator}" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Background}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text}" />
+        <Setter Property="FontWeight" Value="{StaticResource Font.WeightRegular}" />
+    </Style>
+    <Style Selector="Button.table-row:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Brush.Surface}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Separator}" />
+    </Style>
+    <Style Selector="Button.table-row:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Brush.SurfaceAlt}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Separator}" />
+    </Style>
+    <Style Selector="ListBox.table">
+        <Setter Property="Background" Value="{DynamicResource Brush.Background}" />
+        <Setter Property="Padding" Value="0" />
+    </Style>
+    <Style Selector="ListBox.table ListBoxItem">
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Separator}" />
+    </Style>
+    <Style Selector="ListBox.table ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Brush.Surface}" />
+    </Style>
+    <Style Selector="ListBox.table ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Brush.Surface}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Primary}" />
+        <Setter Property="BorderThickness" Value="3,0,0,0" />
+    </Style>
+
+    <!-- The left bar takes 3 of the 12 of padding, so the columns stay aligned. -->
+    <Style Selector="ListBox.table ListBoxItem:selected">
+        <Setter Property="Padding" Value="9,10,12,11" />
+    </Style>
+
+    <Style Selector="Border.badge">
+        <Setter Property="CornerRadius" Value="{StaticResource Radius.Full}" />
+        <Setter Property="Padding" Value="11,3" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="Background" Value="{DynamicResource Brush.SurfaceAlt}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.badge TextBlock">
+        <Setter Property="FontSize" Value="{StaticResource Font.SizeCaption}" />
+        <Setter Property="FontWeight" Value="{StaticResource Font.WeightStrong}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text}" />
+    </Style>
+    <Style Selector="Border.badge.solid">
+        <Setter Property="Background" Value="{DynamicResource Brush.Primary}" />
+    </Style>
+    <Style Selector="Border.badge.solid TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.OnPrimary}" />
+    </Style>
+    <Style Selector="Border.badge.category">
+        <Setter Property="CornerRadius" Value="{StaticResource Radius.S}" />
+        <Setter Property="Padding" Value="7,2" />
+    </Style>
+    <Style Selector="Border.badge.category TextBlock">
+        <Setter Property="FontWeight" Value="{StaticResource Font.WeightRegular}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.PrimaryText}" />
+    </Style>
+    <Style Selector="Border.badge.danger">
+        <Setter Property="Background" Value="{DynamicResource Brush.DangerBadge}" />
+    </Style>
+    <Style Selector="Border.badge.danger TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.DangerText}" />
+    </Style>
+    <Style Selector="Border.badge.success">
+        <Setter Property="Background" Value="{DynamicResource Brush.SuccessSurface}" />
+    </Style>
+    <Style Selector="Border.badge.success TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.SuccessText}" />
+    </Style>
+
+</Styles>

@@ -1,0 +1,560 @@
+// Full database schema of the Moisson Montreal receipt app
+// Paste this file into https://dbdiagram.io to render the diagram.
+// Matches the migrations 20261103000127_CreateUsersAndRoles, 20261105163138_CreateDonorsAndFoodItems,
+// 20261107041912_CreateReceipts, 20261110175320_CreateCatalogItemsAndPrices,
+// 20261112060008_CreateQualityClasses, 20261117040905_AddCatalogItemDetails,
+// 20261120031640_MakeCatalogItemQualityClassOptional, 20261124214039_AddBcItemMappings, 20261127052039_AddReceiptStatus,
+// 20261127053347_AddReceiptNumbers, 20261128005314_AddDonorProfile, 20261128222105_AddDonorListSearch,
+// 20261204061822_AddUserAccountChanges, 20261204063259_AddDonationImports and 20261204164838_AddImportErrorItemDetails.
+
+Project moisson_montreal {
+  database_type: 'PostgreSQL'
+  Note: 'Accounts of the employees, donors and their donated food with its quality class, the tax receipts with the prices used to value them, and the price grid'
+}
+
+Table roles {
+  id integer [not null, note: 'Fixed values, inserted by the migration']
+  code varchar(50) [not null, note: 'Stable identifier used by the permission checks']
+  name varchar(100) [not null, note: 'Label shown in the app']
+
+  indexes {
+    id [pk, name: 'pk_roles']
+    code [unique, name: 'ix_roles_code']
+    name [unique, name: 'ix_roles_name']
+  }
+
+  Note: 'Department-based roles that determine what a user can see and do'
+}
+
+Table users {
+  id integer [not null, increment]
+  email varchar(256) [not null, note: 'Work email, always lowercase']
+  entra_object_id uuid [null, note: 'Microsoft Entra id, filled on the first permission check']
+  display_name varchar(200) [not null]
+  role_id integer [not null]
+  is_active boolean [not null, default: true, note: 'False once the admin removes access']
+  created_at timestamptz [not null, default: `now()`, note: 'Stored in UTC']
+  updated_at timestamptz [null, note: 'Stored in UTC, empty if never changed']
+
+  indexes {
+    id [pk, name: 'pk_users']
+    email [unique, name: 'ix_users_email']
+    entra_object_id [unique, name: 'ix_users_entra_object_id']
+    role_id [name: 'ix_users_role_id']
+  }
+
+  checks {
+    `email = lower(email)` [name: 'ck_users_email_lowercase']
+  }
+
+  Note: 'Employees allowed to use the app'
+}
+
+Table user_account_changes {
+  id uuid [not null, default: `gen_random_uuid()`]
+  user_id integer [not null, note: 'Account that was changed']
+  action varchar(20) [not null, note: 'Created, Updated, RoleChanged, Deactivated or Reactivated']
+  old_email varchar(256) [null, note: 'Empty when the action did not touch the email']
+  new_email varchar(256) [null]
+  old_display_name varchar(200) [null, note: 'Empty when the action did not touch the name']
+  new_display_name varchar(200) [null]
+  old_role_id integer [null, note: 'Empty when the action did not touch the role']
+  new_role_id integer [null]
+  old_is_active boolean [null, note: 'Empty when the action did not touch the access']
+  new_is_active boolean [null]
+  changed_by_user_id integer [not null, note: 'Administrator who made the change']
+  changed_at timestamptz [not null, default: `now()`, note: 'Stored in UTC']
+
+  indexes {
+    id [pk, name: 'pk_user_account_changes']
+    user_id [name: 'ix_user_account_changes_user_id']
+    changed_by_user_id [name: 'ix_user_account_changes_changed_by_user_id']
+    old_role_id [name: 'ix_user_account_changes_old_role_id']
+    new_role_id [name: 'ix_user_account_changes_new_role_id']
+  }
+
+  Note: 'History of every change made to an account, with the before and after values. Only the values the action touched are filled'
+}
+
+Table donors {
+  id uuid [not null, default: `gen_random_uuid()`]
+  name varchar(255) [not null, note: 'Full name of a person, or name of an organization']
+  type varchar(20) [not null, note: 'individual or organization']
+  address text [null, note: 'Street address']
+  city varchar(100) [null]
+  province varchar(50) [null]
+  postal_code varchar(20) [null]
+  contact_person varchar(255) [null]
+  email varchar(254) [null]
+  phone varchar(30) [null]
+  notes text [null]
+  business_central_code varchar(50) [null, note: 'Unique code used to match the donor in Business Central, empty if none']
+  created_at timestamptz [not null, default: `now()`, note: 'Stored in UTC']
+  updated_at timestamptz [null, note: 'Stored in UTC, empty if never changed']
+  is_active boolean [not null, default: true, note: 'False when the donor is deactivated, hidden from the donor list by default']
+  search_name varchar(255) [not null, note: 'Name in lowercase, without accents and with one space between words, used by the search']
+
+  indexes {
+    id [pk, name: 'pk_donors']
+    business_central_code [unique, name: 'ix_donors_business_central_code']
+    search_name [name: 'ix_donors_search_name', note: 'Trigram index (GIN, gin_trgm_ops) used by the search by name']
+  }
+
+  checks {
+    `length(name) > 0` [name: 'ck_donors_name_not_empty']
+    `type IN ('individual', 'organization')` [name: 'ck_donors_type']
+    `length(business_central_code) > 0` [name: 'ck_donors_business_central_code_not_empty']
+  }
+
+  Note: 'Organizations or people who give food'
+}
+
+Table food_items {
+  id uuid [not null, default: `gen_random_uuid()`]
+  donor_id uuid [not null]
+  name varchar(255) [not null]
+  quantity numeric(12,2) [not null]
+  unit varchar(20) [not null]
+  donation_date date [not null, note: 'Date the food was received']
+  quality varchar(1) [not null, note: 'Code of the quality class']
+  catalog_item_id uuid [null, note: 'Catalog item of the donation, which gives its price. Empty until it is matched to the catalog']
+  created_at timestamptz [not null, default: `now()`, note: 'Stored in UTC']
+  business_central_code varchar(50) [null, note: 'Business Central item code, for an imported donation']
+  unit_price numeric(12,4) [null, note: 'Price of one unit copied from the price grid when the donation was imported']
+  price_effective_date date [null, note: 'Date that price started to apply']
+  quality_percent numeric(5,2) [null, note: 'Percentage of the price kept, copied when the donation was imported']
+  value numeric(12,2) [null, note: 'quantity x unit_price x quality_percent / 100, rounded to the cent']
+  donation_import_id uuid [null, note: 'Import that created the donation, empty for a donation entered by hand']
+  source_key varchar(120) [null, note: 'Business Central line the donation comes from, such as COMA-000295/1000112#2']
+
+  indexes {
+    id [pk, name: 'pk_food_items']
+    (id, donor_id) [unique, name: 'ak_food_items_id_donor_id', note: 'Lets receipt_items check the donor']
+    donor_id [name: 'ix_food_items_donor_id']
+    catalog_item_id [name: 'ix_food_items_catalog_item_id']
+    quality [name: 'ix_food_items_quality']
+    donation_import_id [name: 'ix_food_items_donation_import_id']
+    source_key [unique, name: 'ix_food_items_source_key']
+  }
+
+  checks {
+    `length(name) > 0` [name: 'ck_food_items_name_not_empty']
+    `quantity > 0` [name: 'ck_food_items_quantity_positive']
+    `length(unit) > 0` [name: 'ck_food_items_unit_not_empty']
+    `unit_price > 0` [name: 'ck_food_items_unit_price_positive']
+    `quality_percent BETWEEN 0 AND 100` [name: 'ck_food_items_quality_percent_range']
+    `value >= 0` [name: 'ck_food_items_value_not_negative']
+    `(unit_price IS NULL) = (price_effective_date IS NULL) AND (unit_price IS NULL) = (quality_percent IS NULL) AND (unit_price IS NULL) = (value IS NULL)` [name: 'ck_food_items_frozen_value_complete']
+    `(donation_import_id IS NULL) = (source_key IS NULL)` [name: 'ck_food_items_imported_has_source_key']
+  }
+
+  Note: 'Food donated by a donor, with its date and quality'
+}
+
+Table donation_imports {
+  id uuid [not null, default: `gen_random_uuid()`]
+  file_name varchar(255) [not null]
+  file_sha256 character(64) [not null, note: 'SHA-256 checksum of the file, to detect a second import of the same file']
+  document_number varchar(50) [not null, note: 'Business Central purchase order number, such as COMA-000295']
+  donor_code varchar(50) [not null, note: 'Business Central code of the donor, as entered for the import']
+  donor_id uuid [null, note: 'Donor that has this code, empty when no donor has it']
+  donation_date date [not null]
+  status varchar(30) [not null, note: 'Imported, ImportedWithErrors or NothingImported']
+  rows_read integer [not null]
+  rows_imported integer [not null]
+  rows_rejected integer [not null]
+  rows_already_imported integer [not null, note: 'Lines skipped because an earlier import already created them']
+  total_value numeric(14,2) [not null, note: 'Sum of the values of the imported lines, in dollars']
+  imported_by_user_id integer [not null]
+  imported_at timestamptz [not null, default: `now()`, note: 'Stored in UTC']
+
+  indexes {
+    id [pk, name: 'pk_donation_imports']
+    file_sha256 [name: 'ix_donation_imports_file_sha256']
+    imported_at [name: 'ix_donation_imports_imported_at']
+    donor_id [name: 'ix_donation_imports_donor_id']
+    imported_by_user_id [name: 'ix_donation_imports_imported_by_user_id']
+  }
+
+  checks {
+    `length(file_name) > 0` [name: 'ck_donation_imports_file_name_not_empty']
+    `file_sha256 ~ '^[0-9a-f]{64}$'` [name: 'ck_donation_imports_file_sha256_format']
+    `length(document_number) > 0` [name: 'ck_donation_imports_document_number_not_empty']
+    `length(donor_code) > 0` [name: 'ck_donation_imports_donor_code_not_empty']
+    `status IN ('Imported', 'ImportedWithErrors', 'NothingImported')` [name: 'ck_donation_imports_status_valid']
+    `rows_imported >= 0 AND rows_rejected >= 0 AND rows_already_imported >= 0 AND rows_read = rows_imported + rows_rejected + rows_already_imported` [name: 'ck_donation_imports_counts_add_up']
+    `total_value >= 0` [name: 'ck_donation_imports_total_value_not_negative']
+  }
+
+  Note: 'One row per import of a Business Central export: the file, who imported it, when, and the counts of the report'
+}
+
+Table donation_import_errors {
+  id uuid [not null, default: `gen_random_uuid()`]
+  donation_import_id uuid [not null]
+  row_number integer [not null, note: 'Row of the Excel file']
+  code varchar(30) [not null, note: 'Error code, such as UnmappedItem']
+  message varchar(500) [not null, note: 'What is wrong and how to fix it']
+  business_central_code varchar(50) [null, note: 'Business Central item code of the row, when there is one']
+  description varchar(255) [null, note: 'Item description of the row, so an unmatched item can be shown with its label']
+  unit varchar(20) [null, note: 'Unit of the row, such as KG or CA']
+
+  indexes {
+    id [pk, name: 'pk_donation_import_errors']
+    (donation_import_id, row_number) [name: 'ix_donation_import_errors_donation_import_id_row_number']
+  }
+
+  checks {
+    `row_number >= 1` [name: 'ck_donation_import_errors_row_number_positive']
+    `code IN ('ExcelError', 'NotAnItemLine', 'MissingItemCode', 'MissingQuantity', 'InvalidQuantity', 'NegativeQuantity', 'MissingUnit', 'MissingQuality', 'UnknownQuality', 'UnknownDonor', 'UnmappedItem', 'InactiveCatalogItem', 'UnitMismatch', 'NoPriceOnDate')` [name: 'ck_donation_import_errors_code_valid']
+    `length(message) > 0` [name: 'ck_donation_import_errors_message_not_empty']
+  }
+
+  Note: 'Rows of an import that were rejected, with the reason'
+}
+
+Table quality_classes {
+  code varchar(1) [not null, note: 'One capital letter from A to Z, such as A, B or C']
+  name varchar(100) [not null]
+  percentage numeric(5,2) [not null, note: 'Percentage of the price applied by default']
+  min_percentage numeric(5,2) [not null, note: 'Lowest percentage allowed']
+  max_percentage numeric(5,2) [not null, note: 'Highest percentage allowed']
+
+  indexes {
+    code [pk, name: 'pk_quality_classes']
+    name [unique, name: 'ix_quality_classes_name']
+  }
+
+  checks {
+    `code ~ '^[A-Z]$'` [name: 'ck_quality_classes_code_format']
+    `length(name) > 0` [name: 'ck_quality_classes_name_not_empty']
+    `min_percentage >= 0 AND min_percentage <= max_percentage AND max_percentage <= 100` [name: 'ck_quality_classes_range_valid']
+    `percentage BETWEEN min_percentage AND max_percentage` [name: 'ck_quality_classes_percentage_in_range']
+  }
+
+  Note: 'Quality classes of donated food. Initial values follow the PRD and are to be confirmed with Nafissa'
+}
+
+Table receipts {
+  id uuid [not null, default: `gen_random_uuid()`]
+  donor_id uuid [not null]
+  total_amount numeric(12,2) [not null, note: 'Sum of the rounded line values, in dollars']
+  receipt_date date [not null, default: `(now() AT TIME ZONE 'America/Montreal')::date`, note: 'Date in Montreal time, used for the tax year']
+  created_at timestamptz [not null, default: `now()`, note: 'Stored in UTC']
+  status varchar(30) [not null, default: 'Draft', note: 'Where the receipt is in the approval process. See receipt-statuses.md']
+  receipt_number varchar(10) [null, note: 'Unique number such as DEN_000001, given when the receipt is issued and kept if it is cancelled']
+  advantage_amount numeric(12,2) [not null, default: 0.0, note: 'Value of the advantage the donor received, in dollars. Eligible amount = total_amount - advantage_amount']
+  issued_at timestamptz [null, note: 'Stored in UTC, empty until the receipt is issued']
+  donor_name varchar(255) [null, note: 'Donor name frozen when the receipt is issued']
+  donor_address text [null, note: 'Donor street address frozen when the receipt is issued']
+  donor_city varchar(100) [null, note: 'Donor city frozen when the receipt is issued']
+  donor_province varchar(50) [null, note: 'Donor province frozen when the receipt is issued']
+  donor_postal_code varchar(20) [null, note: 'Donor postal code frozen when the receipt is issued']
+  replaces_receipt_id uuid [null, note: 'Cancelled receipt this one replaces, empty if none']
+
+  indexes {
+    id [pk, name: 'pk_receipts']
+    (id, donor_id) [unique, name: 'ak_receipts_id_donor_id', note: 'Lets receipt_items check the donor']
+    donor_id [name: 'ix_receipts_donor_id']
+    receipt_number [unique, name: 'ix_receipts_receipt_number']
+    replaces_receipt_id [unique, name: 'ix_receipts_replaces_receipt_id']
+  }
+
+  checks {
+    `total_amount >= 0` [name: 'ck_receipts_total_amount_not_negative']
+    `status IN ('Draft', 'PendingSupplyApproval', 'PendingFinanceApproval', 'Approved', 'Issued', 'Cancelled')` [name: 'ck_receipts_status_valid']
+    `receipt_number ~ '^DEN_[0-9]{6}$'` [name: 'ck_receipts_receipt_number_format']
+    `status <> 'Issued' OR receipt_number IS NOT NULL` [name: 'ck_receipts_issued_has_receipt_number']
+    `status IN ('Issued', 'Cancelled') OR receipt_number IS NULL` [name: 'ck_receipts_receipt_number_only_once_issued']
+    `advantage_amount >= 0 AND (advantage_amount = 0 OR advantage_amount <= total_amount)` [name: 'ck_receipts_advantage_amount_range']
+    `receipt_number IS NULL OR (issued_at IS NOT NULL AND donor_name IS NOT NULL)` [name: 'ck_receipts_issued_details_frozen']
+    `replaces_receipt_id <> id` [name: 'ck_receipts_replaces_another_receipt']
+  }
+
+  Note: 'Tax receipts given to donors'
+}
+
+Table receipt_status_changes {
+  id uuid [not null, default: `gen_random_uuid()`]
+  receipt_id uuid [not null]
+  from_status varchar(30) [not null, note: 'Status before the change']
+  to_status varchar(30) [not null, note: 'Status after the change']
+  changed_by_user_id integer [not null, note: 'Employee who made the change']
+  changed_at timestamptz [not null, default: `now()`, note: 'Stored in UTC']
+  reason varchar(1000) [null, note: 'Required when a receipt is refused or cancelled']
+
+  indexes {
+    id [pk, name: 'pk_receipt_status_changes']
+    (receipt_id, changed_at) [name: 'ix_receipt_status_changes_receipt_id_changed_at']
+    changed_by_user_id [name: 'ix_receipt_status_changes_changed_by_user_id']
+  }
+
+  checks {
+    `from_status IN ('Draft', 'PendingSupplyApproval', 'PendingFinanceApproval', 'Approved', 'Issued', 'Cancelled')` [name: 'ck_receipt_status_changes_from_status_valid']
+    `to_status IN ('Draft', 'PendingSupplyApproval', 'PendingFinanceApproval', 'Approved', 'Issued', 'Cancelled')` [name: 'ck_receipt_status_changes_to_status_valid']
+    `from_status <> to_status` [name: 'ck_receipt_status_changes_status_differs']
+    `length(reason) > 0` [name: 'ck_receipt_status_changes_reason_not_empty']
+    `to_status NOT IN ('Draft', 'Cancelled') OR reason IS NOT NULL` [name: 'ck_receipt_status_changes_reason_required']
+  }
+
+  Note: 'One row per status change of a receipt: who made it, when, and why'
+}
+
+Table receipt_events {
+  id uuid [not null, default: `gen_random_uuid()`]
+  receipt_id uuid [not null]
+  kind varchar(20) [not null, note: 'Created, LineAdded, LineChanged or LineRemoved']
+  food_item_id uuid [null, note: 'Food item concerned, empty when the event is about the whole receipt']
+  item_name varchar(255) [null, note: 'Name of the food item at that time']
+  old_values varchar(100) [null, note: 'Quantity, class and percentage before the change']
+  new_values varchar(100) [null, note: 'Quantity, class and percentage after the change']
+  user_id integer [not null, note: 'Employee who made the change']
+  occurred_at timestamptz [not null, default: `now()`, note: 'Stored in UTC']
+
+  indexes {
+    id [pk, name: 'pk_receipt_events']
+    (receipt_id, occurred_at) [name: 'ix_receipt_events_receipt_id_occurred_at']
+    user_id [name: 'ix_receipt_events_user_id']
+  }
+
+  checks {
+    `kind IN ('Created', 'LineAdded', 'LineChanged', 'LineRemoved')` [name: 'ck_receipt_events_kind_valid']
+    `kind = 'Created' OR item_name IS NOT NULL` [name: 'ck_receipt_events_line_has_item']
+  }
+
+  Note: 'Changes made to the content of a receipt before it is issued. Rows are only added'
+}
+
+Table receipt_number_counters {
+  series varchar(10) [not null, note: 'Series of receipt numbers. DEN for food donations']
+  last_number integer [not null, note: 'Last number given in the series, 0 before the first receipt is issued']
+
+  indexes {
+    series [pk, name: 'pk_receipt_number_counters']
+  }
+
+  checks {
+    `last_number BETWEEN 0 AND 999999` [name: 'ck_receipt_number_counters_last_number_in_range']
+  }
+
+  Note: 'One row per series. Locked while a receipt is issued, so two receipts never get the same number and no number is skipped'
+}
+
+Table receipt_items {
+  receipt_id uuid [not null]
+  food_item_id uuid [not null]
+  donor_id uuid [not null, note: 'Donor of both the receipt and the food item']
+  quantity numeric(12,2) [not null, note: 'Copied from the food item when the receipt was made']
+  unit varchar(20) [not null, note: 'Copied from the food item when the receipt was made']
+  unit_price numeric(12,4) [not null, note: 'Price of one unit when the receipt was made']
+  quality_percent numeric(5,2) [not null, note: 'A = 100, B = 50 to 75, C = 0']
+  receipt_cancelled boolean [not null, default: false, note: 'True once the receipt is cancelled. The line is kept, but the food item is free again']
+  description varchar(255) [null, note: 'Food item name frozen when the receipt is issued']
+  donation_date date [null, note: 'Donation date frozen when the receipt is issued']
+  quality varchar(1) [null, note: 'Code of the quality class used, copied from the food item. Empty on the lines made before this column existed']
+
+  indexes {
+    (receipt_id, food_item_id) [pk, name: 'pk_receipt_items']
+    food_item_id [unique, name: 'ix_receipt_items_food_item_id', note: 'Partial index where `NOT receipt_cancelled`: a food item can be on only one receipt that is not cancelled']
+    (food_item_id, donor_id) [name: 'ix_receipt_items_food_item_id_donor_id']
+    (receipt_id, donor_id) [name: 'ix_receipt_items_receipt_id_donor_id']
+  }
+
+  checks {
+    `quantity > 0` [name: 'ck_receipt_items_quantity_positive']
+    `length(unit) > 0` [name: 'ck_receipt_items_unit_not_empty']
+    `unit_price > 0` [name: 'ck_receipt_items_unit_price_positive']
+    `quality_percent BETWEEN 0 AND 100` [name: 'ck_receipt_items_quality_percent_range']
+  }
+
+  Note: 'Food items on a receipt. Line value = round(quantity x unit_price x quality_percent / 100, 2), half away from zero'
+}
+
+Table catalog_items {
+  id uuid [not null, default: `gen_random_uuid()`]
+  name varchar(255) [not null]
+  category varchar(100) [not null]
+  business_central_code varchar(50) [not null, note: 'Unique code used to match the item in Business Central']
+  unit varchar(20) [not null, note: 'Free text until the price of one unit is decided']
+  quality_class varchar(1) [note: 'Code of the quality class. The class lives on the catalog item. Empty until someone picks it, as for items imported from Business Central']
+  is_active boolean [not null, default: true, note: 'False once the item is removed from the price grid. The row is kept for history']
+  created_at timestamptz [not null, default: `now()`, note: 'Stored in UTC']
+  updated_at timestamptz [null, note: 'Stored in UTC, empty if never changed']
+
+  indexes {
+    id [pk, name: 'pk_catalog_items']
+    business_central_code [unique, name: 'ix_catalog_items_business_central_code']
+    quality_class [name: 'ix_catalog_items_quality_class']
+  }
+
+  checks {
+    `length(name) > 0` [name: 'ck_catalog_items_name_not_empty']
+    `length(category) > 0` [name: 'ck_catalog_items_category_not_empty']
+    `length(business_central_code) > 0` [name: 'ck_catalog_items_business_central_code_not_empty']
+    `length(unit) > 0` [name: 'ck_catalog_items_unit_not_empty']
+  }
+
+  Note: 'Types of food recognized by the app, with the Business Central code and the quality class'
+}
+
+Table prices {
+  id uuid [not null, default: `gen_random_uuid()`]
+  catalog_item_id uuid [not null]
+  unit_price numeric(12,4) [not null, note: 'Price of one unit, in dollars']
+  effective_date date [not null, note: 'First day the price applies']
+  created_at timestamptz [not null, default: `now()`, note: 'Stored in UTC']
+  source varchar(500) [null, note: 'Where the price comes from, empty if not given']
+  created_by_user_id integer [null, note: 'Employee who entered the price, empty if not recorded']
+
+  indexes {
+    id [pk, name: 'pk_prices']
+    created_by_user_id [name: 'ix_prices_created_by_user_id']
+    (catalog_item_id, effective_date) [unique, name: 'ix_prices_catalog_item_id_effective_date', note: 'Only one price per item and effective date']
+  }
+
+  checks {
+    `unit_price > 0` [name: 'ck_prices_unit_price_positive']
+  }
+
+  Note: 'Price history: a new price is added as a new row, earlier prices are kept'
+}
+
+Table bc_item_mappings {
+  id uuid [not null, default: `gen_random_uuid()`]
+  business_central_code varchar(50) [not null, note: 'Item code found in the Business Central donation export']
+  catalog_item_id uuid [not null, note: 'Catalog item used to value this Business Central item']
+  confirmed_by_user_id integer [not null, note: 'User who last confirmed the mapping']
+  confirmed_at timestamptz [not null, note: 'Stored in UTC']
+
+  indexes {
+    id [pk, name: 'pk_bc_item_mappings']
+    business_central_code [unique, name: 'ix_bc_item_mappings_business_central_code', note: 'A code can only have one mapping']
+    catalog_item_id [name: 'ix_bc_item_mappings_catalog_item_id']
+    confirmed_by_user_id [name: 'ix_bc_item_mappings_confirmed_by_user_id']
+  }
+
+  checks {
+    `length(business_central_code) > 0` [name: 'ck_bc_item_mappings_business_central_code_not_empty']
+  }
+
+  Note: 'Confirmed matches between Business Central item codes and catalog items, reused on every import. A mapping to an inactive catalog item must be reviewed'
+}
+
+Table bc_item_mapping_changes {
+  id uuid [not null, default: `gen_random_uuid()`]
+  business_central_code varchar(50) [not null, note: 'Copied, not linked, so the history stays after a mapping is deleted']
+  action varchar(20) [not null, note: 'Created, Updated or Deleted']
+  old_catalog_item_id uuid [null, note: 'Empty when the mapping was created']
+  new_catalog_item_id uuid [null, note: 'Empty when the mapping was deleted']
+  changed_by_user_id integer [not null]
+  changed_at timestamptz [not null, default: `now()`, note: 'Stored in UTC']
+
+  indexes {
+    id [pk, name: 'pk_bc_item_mapping_changes']
+    business_central_code [name: 'ix_bc_item_mapping_changes_business_central_code']
+    old_catalog_item_id [name: 'ix_bc_item_mapping_changes_old_catalog_item_id']
+    new_catalog_item_id [name: 'ix_bc_item_mapping_changes_new_catalog_item_id']
+    changed_by_user_id [name: 'ix_bc_item_mapping_changes_changed_by_user_id']
+  }
+
+  Note: 'History of every change made to a mapping, with its author'
+}
+
+Ref fk_food_items_donation_imports_donation_import_id: food_items.donation_import_id > donation_imports.id [delete: restrict]
+
+Ref fk_donation_imports_donors_donor_id: donation_imports.donor_id > donors.id [delete: restrict]
+
+Ref fk_donation_imports_users_imported_by_user_id: donation_imports.imported_by_user_id > users.id [delete: restrict]
+
+Ref fk_donation_import_errors_donation_imports_donation_import_id: donation_import_errors.donation_import_id > donation_imports.id [delete: cascade]
+
+Ref fk_users_roles_role_id: users.role_id > roles.id [delete: restrict]
+
+Ref fk_user_account_changes_users_user_id: user_account_changes.user_id > users.id [delete: restrict]
+
+Ref fk_user_account_changes_users_changed_by_user_id: user_account_changes.changed_by_user_id > users.id [delete: restrict]
+
+Ref fk_user_account_changes_roles_old_role_id: user_account_changes.old_role_id > roles.id [delete: restrict]
+
+Ref fk_user_account_changes_roles_new_role_id: user_account_changes.new_role_id > roles.id [delete: restrict]
+
+Ref fk_food_items_donors_donor_id: food_items.donor_id > donors.id [delete: restrict]
+
+Ref fk_food_items_catalog_items_catalog_item_id: food_items.catalog_item_id > catalog_items.id [delete: restrict]
+
+Ref fk_food_items_quality_classes_quality: food_items.quality > quality_classes.code [delete: restrict]
+
+Ref fk_receipts_donors_donor_id: receipts.donor_id > donors.id [delete: restrict]
+
+Ref fk_receipts_receipts_replaces_receipt_id: receipts.replaces_receipt_id > receipts.id [delete: restrict]
+
+Ref fk_receipt_items_receipts_receipt_id_donor_id: receipt_items.(receipt_id, donor_id) > receipts.(id, donor_id) [delete: cascade]
+
+Ref fk_receipt_items_food_items_food_item_id_donor_id: receipt_items.(food_item_id, donor_id) > food_items.(id, donor_id) [delete: restrict]
+
+Ref fk_receipt_status_changes_receipts_receipt_id: receipt_status_changes.receipt_id > receipts.id [delete: restrict]
+
+Ref fk_receipt_status_changes_users_changed_by_user_id: receipt_status_changes.changed_by_user_id > users.id [delete: restrict]
+
+Ref fk_prices_catalog_items_catalog_item_id: prices.catalog_item_id > catalog_items.id [delete: restrict]
+
+Ref fk_catalog_items_quality_classes_quality_class: catalog_items.quality_class > quality_classes.code [delete: restrict]
+
+Ref fk_bc_item_mappings_catalog_items_catalog_item_id: bc_item_mappings.catalog_item_id > catalog_items.id [delete: restrict]
+
+Ref fk_bc_item_mappings_users_confirmed_by_user_id: bc_item_mappings.confirmed_by_user_id > users.id [delete: restrict]
+
+Ref fk_bc_item_mapping_changes_catalog_items_old_catalog_item_id: bc_item_mapping_changes.old_catalog_item_id > catalog_items.id [delete: restrict]
+
+Ref fk_bc_item_mapping_changes_catalog_items_new_catalog_item_id: bc_item_mapping_changes.new_catalog_item_id > catalog_items.id [delete: restrict]
+
+Ref fk_bc_item_mapping_changes_users_changed_by_user_id: bc_item_mapping_changes.changed_by_user_id > users.id [delete: restrict]
+
+TableGroup accounts {
+  roles
+  users
+  user_account_changes
+}
+
+TableGroup donations {
+  donors
+  food_items
+  quality_classes
+  donation_imports
+  donation_import_errors
+}
+
+TableGroup tax_receipts {
+  receipts
+  receipt_items
+  receipt_status_changes
+  receipt_events
+  receipt_number_counters
+}
+
+TableGroup price_grid {
+  catalog_items
+  prices
+  bc_item_mappings
+  bc_item_mapping_changes
+}
+
+Records roles(id, code, name) {
+  1, 'Supply', 'Supply'
+  2, 'SupplyDirector', 'Supply Director'
+  3, 'Finance', 'Finance'
+  4, 'Admin', 'Admin'
+}
+
+Records receipt_number_counters(series, last_number) {
+  'DEN', 0
+}
+
+Records quality_classes(code, name, percentage, min_percentage, max_percentage) {
+  'A', 'Grocery quality', 100.00, 100.00, 100.00
+  'B', 'Imperfect', 50.00, 50.00, 75.00
+  'C', 'Near expiry', 0.00, 0.00, 0.00
+}
+Ref fk_prices_users_created_by_user_id: prices.created_by_user_id > users.id [delete: restrict]
+Ref fk_receipt_events_receipts_receipt_id: receipt_events.receipt_id > receipts.id [delete: restrict]
+Ref fk_receipt_events_users_user_id: receipt_events.user_id > users.id [delete: restrict]

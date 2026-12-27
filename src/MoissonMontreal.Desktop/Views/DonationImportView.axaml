@@ -1,0 +1,119 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:MoissonMontreal.Desktop.ViewModels"
+             xmlns:m="using:MoissonMontreal.Desktop.Models"
+             xmlns:dto="using:MoissonMontreal.Core.Dtos"
+             xmlns:ui="using:MoissonMontreal.Desktop.Controls"
+             xmlns:design="using:MoissonMontreal.Desktop.Design"
+             x:Class="MoissonMontreal.Desktop.Views.DonationImportView"
+             x:DataType="vm:DonationImportViewModel"
+             x:Name="Root">
+
+    <StackPanel Spacing="{StaticResource Space.L}">
+        <Border Classes="card">
+            <StackPanel Spacing="{StaticResource Space.M}">
+                <TextBlock Classes="muted" Text="Exportez les lignes du bon de commande depuis Business Central (.xlsx), puis choisissez le fichier." TextWrapping="Wrap" />
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                    <Button Content="Choisir le fichier" Command="{Binding ChooseFileCommand}" />
+                    <TextBlock Text="{Binding FileName}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <Grid ColumnDefinitions="1.4*,*,*" ColumnSpacing="14">
+                    <ui:FormField Label="Donateur" IsRequired="True">
+                        <AutoCompleteBox DataContext="{Binding DonorPicker}" Classes="search" AsyncPopulator="{Binding Search}" SelectedItem="{Binding Selected}" Text="{Binding Text}" PlaceholderText="Commencez à écrire le nom" />
+                    </ui:FormField>
+                    <ui:FormField Grid.Column="1" Label="N° de bon de commande" IsRequired="True">
+                        <TextBox Text="{Binding DocumentNumber}" PlaceholderText="COMA-000295" />
+                    </ui:FormField>
+                    <ui:FormField Grid.Column="2" Label="Date de réception" IsRequired="True">
+                        <CalendarDatePicker SelectedDate="{Binding DonationDate}" HorizontalAlignment="Stretch" />
+                    </ui:FormField>
+                </Grid>
+                <ui:Alert Severity="Error" Message="{Binding ErrorMessage}" IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <ui:Alert Severity="Warning" Message="{Binding DuplicateWarning}" IsVisible="{Binding DuplicateWarning, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <Button Content="Importer de nouveau" Command="{Binding ImportAnywayCommand}" />
+                </ui:Alert>
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                    <Button Classes="primary" Content="Importer" Command="{Binding ImportCommand}" />
+                    <ui:Spinner IsVisible="{Binding IsBusy}" VerticalAlignment="Center" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <Border Classes="card" IsVisible="{Binding HasReport}">
+            <StackPanel Spacing="{StaticResource Space.M}">
+                <TextBlock Classes="h3" Text="Résultat de l'import" />
+                <TextBlock Text="{Binding ReportTitle}" TextWrapping="Wrap" />
+                <UniformGrid Rows="1" ColumnSpacing="14">
+                    <Border Classes="tile">
+                        <StackPanel Spacing="2">
+                            <TextBlock Classes="label" Text="Lignes importées" />
+                            <TextBlock Classes="h3" Text="{Binding RowsText}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="tile" Classes.danger="{Binding !IsComplete}">
+                        <StackPanel Spacing="2">
+                            <TextBlock Classes="label" Text="Lignes refusées" />
+                            <TextBlock Classes="h3" Text="{Binding RejectedText}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="tile">
+                        <StackPanel Spacing="2">
+                            <TextBlock Classes="label" Text="Valeur" />
+                            <TextBlock Classes="h3" Text="{Binding ValueText}" />
+                        </StackPanel>
+                    </Border>
+                </UniformGrid>
+                <ui:Alert Severity="Warning" Message="{Binding UnknownDonorText}" IsVisible="{Binding UnknownDonorText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <ui:Alert Severity="Warning" Message="{Binding UnmappedText}" IsVisible="{Binding UnmappedText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <StackPanel Spacing="6" IsVisible="{Binding HasErrors}">
+                    <TextBlock Classes="strong" Text="Lignes refusées" />
+                    <ItemsControl ItemsSource="{Binding Errors}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,2" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <ui:Pagination IsVisible="{Binding HasErrorPages}" Page="{Binding ErrorsPage}" TotalPages="{Binding ErrorsTotalPages}"
+                                   PreviousCommand="{Binding PreviousErrorsCommand}" NextCommand="{Binding NextErrorsCommand}" />
+                </StackPanel>
+                <Button Classes="primary" Content="Préparer le reçu" Command="{Binding PrepareCommand}" IsVisible="{Binding CanPrepare}" />
+            </StackPanel>
+        </Border>
+
+        <StackPanel Spacing="{StaticResource Space.S}" IsVisible="{Binding HasRecent}">
+            <TextBlock Classes="h3" Text="Derniers imports" />
+            <StackPanel>
+                <Border Classes="table-header">
+                    <Grid ColumnDefinitions="130,*,110,90,110,1.2*,130" ColumnSpacing="12">
+                        <TextBlock Text="Bon de commande" />
+                        <TextBlock Grid.Column="1" Text="Donateur" />
+                        <TextBlock Grid.Column="2" Text="Reçu le" />
+                        <TextBlock Grid.Column="3" Classes="right" Text="Lignes" />
+                        <TextBlock Grid.Column="4" Classes="right" Text="Valeur" />
+                        <TextBlock Grid.Column="5" Text="Importé" />
+                    </Grid>
+                </Border>
+                <ItemsControl ItemsSource="{Binding Recent}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ImportRow">
+                            <Border Classes="table-line">
+                                <Grid ColumnDefinitions="130,*,110,90,110,1.2*,130" ColumnSpacing="12">
+                                    <TextBlock Classes="medium" Text="{Binding Import.DocumentNumber}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Grid.Column="1" Text="{Binding DonorText}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Grid.Column="2" Text="{Binding DateText}" />
+                                    <TextBlock Grid.Column="3" Classes="right" Text="{Binding RowsText}" />
+                                    <TextBlock Grid.Column="4" Classes="right" Text="{Binding ValueText}" />
+                                    <TextBlock Grid.Column="5" Classes="muted" Text="{Binding ImportedText}" TextTrimming="CharacterEllipsis" />
+                                    <Button Grid.Column="6" Classes="link" Content="Préparer le reçu" HorizontalAlignment="Right" IsVisible="{Binding CanPrepare}"
+                                            Command="{Binding #Root.((vm:DonationImportViewModel)DataContext).PrepareCommand}" CommandParameter="{Binding}" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </StackPanel>
+    </StackPanel>
+
+</UserControl>

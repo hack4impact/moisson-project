@@ -1,0 +1,14 @@
+<Project Sdk="WixToolset.Sdk/5.0.2">
+
+  <!-- Built by build.ps1, which publishes the application first and gives its folder in AppFolder. -->
+  <PropertyGroup>
+    <OutputName>MoissonMontreal</OutputName>
+    <InstallerPlatform>x64</InstallerPlatform>
+    <DefineConstants>Version=$(Version)</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <BindPath Include="$(AppFolder)" BindName="app" />
+  </ItemGroup>
+
+</Project>

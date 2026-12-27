@@ -1,0 +1,122 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:MoissonMontreal.Desktop.ViewModels"
+             xmlns:m="using:MoissonMontreal.Desktop.Models"
+             xmlns:views="using:MoissonMontreal.Desktop.Views"
+             xmlns:ui="using:MoissonMontreal.Desktop.Controls"
+             xmlns:design="using:MoissonMontreal.Desktop.Design"
+             x:Class="MoissonMontreal.Desktop.Views.DonorsView"
+             x:DataType="vm:DonorsViewModel"
+             x:Name="Root"
+             Design.DataContext="{x:Static design:DesignData.Donors}">
+
+    <ScrollViewer>
+        <StackPanel Margin="{StaticResource Padding.Page}" Spacing="{StaticResource Space.L}">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="+ Ajouter un donateur" Command="{Binding NewCommand}"
+                        IsVisible="{Binding CanManage}" />
+                <Button Classes="back" Content="← Retour" Command="{Binding BackCommand}" HorizontalAlignment="Left" />
+            </DockPanel>
+            <Border Classes="form-panel" MaxWidth="900">
+                <StackPanel Spacing="{StaticResource Space.L}">
+                    <TextBlock Classes="h2" Text="{Binding FormTitle}" TextAlignment="Center" />
+                    <ui:Alert Severity="Error" Message="{Binding StatusMessage}" IsVisible="{Binding ShowsFailure}">
+                        <Button Content="Recharger la fiche" Command="{Binding LoadCommand}" IsVisible="{Binding IsOutdated}" />
+                    </ui:Alert>
+                    <ui:Alert Severity="Success" Message="{Binding StatusMessage}" IsVisible="{Binding ShowsSuccess}" />
+                    <StackPanel Spacing="{StaticResource Space.M}" IsEnabled="{Binding CanManage}">
+                        <ui:FormField Classes="inline" Label="Type" IsRequired="True" ErrorText="{Binding TypeError}">
+                            <ComboBox ItemsSource="{Binding Types}" SelectedItem="{Binding Type}" PlaceholderText="Choisir..." HorizontalAlignment="Stretch">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="x:String">
+                                        <TextBlock Text="{Binding Converter={x:Static m:DisplayText.DonorTypeName}}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </ui:FormField>
+                        <ui:FormField Classes="inline" Label="Nom" IsRequired="True" ErrorText="{Binding NameError}">
+                            <TextBox Text="{Binding Name}" />
+                        </ui:FormField>
+                        <ui:FormField Classes="inline" Label="Adresse" IsRequired="True" ErrorText="{Binding AddressError}">
+                            <TextBox Text="{Binding Address}" />
+                        </ui:FormField>
+                        <ui:FormField Classes="inline" Label="Ville" IsRequired="True" ErrorText="{Binding CityError}">
+                            <TextBox Text="{Binding City}" />
+                        </ui:FormField>
+                        <ui:FormField Classes="inline" Label="Province" IsRequired="True" ErrorText="{Binding ProvinceError}">
+                            <TextBox Text="{Binding Province}" />
+                        </ui:FormField>
+                        <ui:FormField Classes="inline" Label="Code postal" IsRequired="True" ErrorText="{Binding PostalCodeError}">
+                            <TextBox Text="{Binding PostalCode}" />
+                        </ui:FormField>
+                        <ui:FormField Classes="inline" Label="Numéro de téléphone" ErrorText="{Binding PhoneError}">
+                            <TextBox Text="{Binding Phone}" />
+                        </ui:FormField>
+                        <ui:FormField Classes="inline" Label="Nom de la personne contact" ErrorText="{Binding ContactPersonError}">
+                            <TextBox Text="{Binding ContactPerson}" />
+                        </ui:FormField>
+                        <ui:FormField Classes="inline" Label="Courriel" ErrorText="{Binding EmailError}">
+                            <TextBox Text="{Binding Email}" />
+                        </ui:FormField>
+                        <ui:FormField Classes="inline" Label="Code Business Central" ErrorText="{Binding BusinessCentralCodeError}">
+                            <TextBox Text="{Binding BusinessCentralCode}" />
+                        </ui:FormField>
+                        <ui:FormField Classes="inline" Label="Notes" ErrorText="{Binding NotesError}">
+                            <TextBox Text="{Binding Notes}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="72" />
+                        </ui:FormField>
+                    </StackPanel>
+                    <StackPanel Classes="form-actions" HorizontalAlignment="Right">
+                        <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space.S}" IsVisible="{Binding IsBusy}" VerticalAlignment="Center">
+                            <ui:Spinner />
+                            <TextBlock Text="Un instant..." />
+                        </StackPanel>
+                        <Button Classes="primary" Content="Enregistrer" Command="{Binding SaveCommand}" IsVisible="{Binding CanManage}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+            <Border Classes="card" MaxWidth="900" IsVisible="{Binding HasActivity}">
+                <StackPanel Spacing="{StaticResource Space.M}">
+                    <TextBlock Classes="h3" Text="Dons et reçus" />
+                    <UniformGrid Rows="1" ColumnSpacing="14">
+                        <Border Classes="tile">
+                            <StackPanel Spacing="2">
+                                <TextBlock Classes="label" Text="Dons" />
+                                <TextBlock Classes="h3" Text="{Binding Activity.DonationCount, FallbackValue='-'}" />
+                            </StackPanel>
+                        </Border>
+                        <Border Classes="tile">
+                            <StackPanel Spacing="2">
+                                <TextBlock Classes="label" Text="Reçus émis" />
+                                <TextBlock Classes="h3" Text="{Binding Activity.IssuedReceiptCount, FallbackValue='-'}" />
+                            </StackPanel>
+                        </Border>
+                        <Border Classes="tile">
+                            <StackPanel Spacing="2">
+                                <TextBlock Classes="label" Text="Valeur des reçus émis" />
+                                <TextBlock Classes="h3" Text="{Binding IssuedValueText}" />
+                            </StackPanel>
+                        </Border>
+                    </UniformGrid>
+                    <TextBlock Classes="muted" Text="Aucun reçu pour ce donateur." IsVisible="{Binding !HasReceipts}" />
+                    <ItemsControl ItemsSource="{Binding Receipts}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="m:ReceiptRow">
+                                <Border Classes="table-line">
+                                    <Grid ColumnDefinitions="110,*,110,140,90" ColumnSpacing="12">
+                                        <TextBlock Text="{Binding DateText}" />
+                                        <TextBlock Grid.Column="1" Classes="muted" Text="{Binding NumberText}" />
+                                        <TextBlock Grid.Column="2" Classes="right" Text="{Binding ValueText}" />
+                                        <views:DonationBadge Grid.Column="3" />
+                                        <Button Grid.Column="4" Classes="link" Content="Ouvrir" HorizontalAlignment="Right"
+                                                Command="{Binding #Root.((vm:DonorsViewModel)DataContext).OpenReceiptCommand}" CommandParameter="{Binding}" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+
+</UserControl>

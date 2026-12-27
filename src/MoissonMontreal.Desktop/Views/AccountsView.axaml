@@ -1,0 +1,141 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:MoissonMontreal.Desktop.ViewModels"
+             xmlns:dto="using:MoissonMontreal.Core.Dtos"
+             xmlns:m="using:MoissonMontreal.Desktop.Models"
+             xmlns:ui="using:MoissonMontreal.Desktop.Controls"
+             xmlns:design="using:MoissonMontreal.Desktop.Design"
+             x:Class="MoissonMontreal.Desktop.Views.AccountsView"
+             x:DataType="vm:AccountsViewModel"
+             ClipToBounds="False"
+             Design.DataContext="{x:Static design:DesignData.Accounts}">
+
+    <Grid>
+        <ScrollViewer>
+        <StackPanel Margin="{StaticResource Padding.Page}">
+            <StackPanel Spacing="{StaticResource Space.L}" Margin="0,0,0,16">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="Actualiser" Command="{Binding LoadCommand}" />
+                    <TextBlock Classes="h1" Text="{Binding Title}" VerticalAlignment="Center" />
+                </DockPanel>
+
+                <ui:Alert Severity="Success" Message="{Binding StatusMessage}"
+                          IsVisible="{Binding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <ui:Alert Severity="Error" Message="{Binding ErrorMessage}"
+                          IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                <Border Classes="card">
+                    <StackPanel Spacing="{StaticResource Space.M}">
+                        <TextBlock Classes="h3" Text="Ajouter un membre du personnel" />
+                        <WrapPanel>
+                            <ui:FormField Label="Courriel de travail" IsRequired="True" Width="260" Margin="0,0,16,0">
+                                <TextBox Text="{Binding NewEmail}" PlaceholderText="nom@moissonmontreal.org" />
+                            </ui:FormField>
+                            <ui:FormField Label="Nom" IsRequired="True" Width="200" Margin="0,0,16,0">
+                                <TextBox Text="{Binding NewDisplayName}" />
+                            </ui:FormField>
+                            <ui:FormField Label="Rôle" IsRequired="True" Width="250" Margin="0,0,16,0">
+                                <ComboBox ItemsSource="{Binding Roles}" SelectedItem="{Binding NewRole}"
+                                          PlaceholderText="Choisir..." HorizontalAlignment="Stretch">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="dto:RoleDto">
+                                            <TextBlock Text="{Binding Code, Converter={x:Static m:DisplayText.RoleName}}" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                            </ui:FormField>
+                            <Button Classes="primary" Content="Ajouter" Command="{Binding AddCommand}" VerticalAlignment="Bottom" />
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <Grid ColumnDefinitions="*,24,*">
+                <Border Grid.Column="0" Classes="card" Padding="0,4" VerticalAlignment="Top">
+                    <DockPanel>
+                        <Border DockPanel.Dock="Top" Classes="table-header">
+                            <TextBlock Text="Personnel" />
+                        </Border>
+                        <ListBox Classes="table" ItemsSource="{Binding Accounts}" SelectedItem="{Binding SelectedAccount}"
+                                 AutomationProperties.Name="Personnel">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="dto:AccountDto">
+                                    <StackPanel Spacing="2">
+                                        <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" />
+                                        <TextBlock Classes="muted" Text="{Binding Email}" />
+                                        <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space.S}">
+                                            <TextBlock Text="{Binding RoleCode, Converter={x:Static m:DisplayText.RoleName}}" VerticalAlignment="Center" />
+                                            <Border Classes="badge danger" IsVisible="{Binding !IsActive}">
+                                                <TextBlock Text="Désactivé" />
+                                            </Border>
+                                            <Border Classes="badge" IsVisible="{Binding !IsLinked}">
+                                                <TextBlock Text="Jamais connecté" />
+                                            </Border>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </DockPanel>
+                </Border>
+
+                <Panel Grid.Column="2">
+                    <StackPanel Classes="form" IsVisible="{Binding HasSelection}">
+                        <TextBlock Classes="h3" Text="Modifier le compte" />
+                        <ui:FormField Label="Courriel de travail" IsRequired="True">
+                            <TextBox Text="{Binding EditEmail}" />
+                        </ui:FormField>
+                        <ui:FormField Label="Nom" IsRequired="True">
+                            <TextBox Text="{Binding EditDisplayName}" />
+                        </ui:FormField>
+                        <StackPanel Classes="form-actions">
+                            <Button Classes="primary" Content="Enregistrer" Command="{Binding SaveDetailsCommand}" />
+                        </StackPanel>
+
+                        <ui:Alert Severity="Info"
+                                  Message="Vous ne pouvez pas changer votre propre rôle ni retirer votre propre accès. Demandez à une autre personne de l'administration."
+                                  IsVisible="{Binding IsOwnAccountSelected}" />
+
+                        <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space.S}">
+                            <ui:FormField Label="Rôle" Width="250">
+                                <ComboBox ItemsSource="{Binding Roles}" SelectedItem="{Binding EditRole}"
+                                          IsEnabled="{Binding CanChangeRoleOrAccess}" HorizontalAlignment="Stretch">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="dto:RoleDto">
+                                            <TextBlock Text="{Binding Code, Converter={x:Static m:DisplayText.RoleName}}" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                            </ui:FormField>
+                            <Button Content="Changer le rôle" Command="{Binding AskChangeRoleCommand}"
+                                    IsEnabled="{Binding CanChangeRoleOrAccess}" VerticalAlignment="Bottom" />
+                        </StackPanel>
+
+                        <TextBlock Classes="h3" Text="Accès" />
+                        <StackPanel Classes="form-actions">
+                            <Button Classes="danger" Content="Retirer l'accès" Command="{Binding AskDeactivateCommand}"
+                                    IsEnabled="{Binding CanChangeRoleOrAccess}"
+                                    IsVisible="{Binding SelectedAccount.IsActive, FallbackValue=False}" />
+                            <Button Content="Redonner l'accès" Command="{Binding AskReactivateCommand}"
+                                    IsVisible="{Binding !SelectedAccount.IsActive, FallbackValue=False}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Panel>
+            </Grid>
+        </StackPanel>
+        </ScrollViewer>
+
+        <ui:Modal Title="Confirmer le changement"
+                  IsOpen="{Binding IsConfirmationVisible}"
+                  CloseCommand="{Binding CancelConfirmationCommand}">
+            <StackPanel Spacing="{StaticResource Space.L}">
+                <TextBlock Text="{Binding ConfirmationMessage}" TextWrapping="Wrap" />
+                <StackPanel Classes="form-actions">
+                    <Button Content="Annuler" Command="{Binding CancelConfirmationCommand}" />
+                    <Button Classes="primary" Content="Confirmer" Command="{Binding ConfirmCommand}" />
+                </StackPanel>
+            </StackPanel>
+        </ui:Modal>
+    </Grid>
+
+</UserControl>

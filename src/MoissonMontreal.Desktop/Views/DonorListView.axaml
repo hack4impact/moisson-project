@@ -1,0 +1,59 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:MoissonMontreal.Desktop.ViewModels"
+             xmlns:dto="using:MoissonMontreal.Core.Dtos"
+             xmlns:m="using:MoissonMontreal.Desktop.Models"
+             xmlns:ui="using:MoissonMontreal.Desktop.Controls"
+             xmlns:design="using:MoissonMontreal.Desktop.Design"
+             x:Class="MoissonMontreal.Desktop.Views.DonorListView"
+             x:DataType="vm:DonorListViewModel"
+             x:Name="Root"
+             Design.DataContext="{x:Static design:DesignData.DonorList}">
+
+    <ScrollViewer>
+        <StackPanel Margin="{StaticResource Padding.Page}" Spacing="{StaticResource Space.L}">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Classes="primary" Content="+ Ajouter un donateur" Command="{Binding NewCommand}" IsVisible="{Binding CanAdd}" />
+                <TextBlock Classes="h1" Text="{Binding Title}" VerticalAlignment="Center" />
+            </DockPanel>
+            <ui:FormField Label="Recherche">
+                <TextBox Text="{Binding SearchText}" PlaceholderText="Nom du donateur" />
+            </ui:FormField>
+            <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space.S}" IsVisible="{Binding IsLoading}">
+                <ui:Spinner />
+                <TextBlock Text="Chargement..." />
+            </StackPanel>
+            <ui:Alert Severity="Error" Message="{Binding ErrorMessage}" IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <Button Content="Réessayer" Command="{Binding LoadCommand}" />
+            </ui:Alert>
+            <ui:EmptyState Title="Aucun donateur" Text="{Binding EmptyMessage}" IsVisible="{Binding EmptyMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <ItemsControl ItemsSource="{Binding Donors}" IsVisible="{Binding HasDonors}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Spacing="8" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="dto:DonorSummaryDto">
+                        <Button Classes="panel-row"
+                                Command="{Binding #Root.((vm:DonorListViewModel)DataContext).OpenCommand}"
+                                CommandParameter="{Binding}"
+                                AutomationProperties.Name="{Binding Name}">
+                            <StackPanel Spacing="2">
+                                <TextBlock Classes="strong" FontSize="{StaticResource Font.SizeSubtitle}" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding Converter={x:Static m:DisplayText.DonorContact}}" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <ui:Pagination IsVisible="{Binding HasDonors}"
+                           Page="{Binding Page}"
+                           TotalPages="{Binding TotalPages}"
+                           Summary="{Binding CountText}"
+                           PreviousCommand="{Binding PreviousPageCommand}"
+                           NextCommand="{Binding NextPageCommand}" />
+        </StackPanel>
+    </ScrollViewer>
+
+</UserControl>

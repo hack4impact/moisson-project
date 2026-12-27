@@ -1,0 +1,77 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:MoissonMontreal.Desktop.ViewModels"
+             xmlns:m="using:MoissonMontreal.Desktop.Models"
+             xmlns:dto="using:MoissonMontreal.Core.Dtos"
+             xmlns:ui="using:MoissonMontreal.Desktop.Controls"
+             xmlns:design="using:MoissonMontreal.Desktop.Design"
+             x:Class="MoissonMontreal.Desktop.Views.ReconciliationView"
+             x:DataType="vm:ReconciliationViewModel"
+             x:Name="Root">
+
+    <StackPanel Spacing="{StaticResource Space.L}">
+        <TextBlock Classes="muted" TextWrapping="Wrap"
+                   Text="Ces articles de Business Central ont été refusés à l'import, car ils ne sont associés à aucun article de la grille de prix. Les plus fréquents sont en premier." />
+        <ui:Alert Severity="Error" Message="{Binding ErrorMessage}" IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        <ui:Alert Severity="Success" Message="{Binding SuccessMessage}" IsVisible="{Binding SuccessMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        <Grid ColumnDefinitions="*,1.3*" ColumnSpacing="20">
+            <StackPanel Spacing="{StaticResource Space.M}">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Classes="link" Content="Actualiser" Command="{Binding LoadCommand}" />
+                    <TextBlock Classes="h3" Text="{Binding CounterText}" />
+                </DockPanel>
+                <ListBox Classes="table" ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}" AutomationProperties.Name="Articles à associer">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="dto:UnmatchedBcItemDto">
+                            <StackPanel Spacing="2">
+                                <TextBlock Classes="medium" Text="{Binding Description, TargetNullValue='Sans description'}" TextWrapping="Wrap" />
+                                <TextBlock Classes="caption muted">
+                                    <Run Text="{Binding BusinessCentralCode}" /><Run Text=" - unité " /><Run Text="{Binding Unit}" /><Run Text=" - lignes refusées : " /><Run Text="{Binding Rows}" />
+                                </TextBlock>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <ui:Pagination Page="{Binding Page}" TotalPages="{Binding TotalPages}" IsVisible="{Binding HasPages}"
+                               PreviousCommand="{Binding PreviousPageCommand}" NextCommand="{Binding NextPageCommand}" />
+            </StackPanel>
+            <Border Grid.Column="1" Classes="card" VerticalAlignment="Top">
+                <StackPanel Spacing="{StaticResource Space.M}">
+                    <TextBlock Classes="h3" Text="Articles semblables de la grille" />
+                    <TextBlock Classes="muted" Text="Choisissez un article dans la liste." IsVisible="{Binding !HasSelection}" />
+                    <TextBlock Classes="strong" Text="{Binding SelectionText}" TextWrapping="Wrap" IsVisible="{Binding HasSelection}" />
+                    <TextBlock Classes="muted" Text="{Binding SuggestionsMessage}" TextWrapping="Wrap" IsVisible="{Binding SuggestionsMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    <ItemsControl ItemsSource="{Binding Suggestions}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:SuggestionRow">
+                                <Border Classes="table-line" Padding="0,10">
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Content="Associer" VerticalAlignment="Center" Margin="12,0,0,0"
+                                                Command="{Binding #Root.((vm:ReconciliationViewModel)DataContext).ChooseCommand}" CommandParameter="{Binding}" />
+                                        <StackPanel Spacing="2">
+                                            <TextBlock Classes="medium" Text="{Binding Title}" TextWrapping="Wrap" />
+                                            <TextBlock Classes="caption muted" Text="{Binding Details}" TextWrapping="Wrap" />
+                                            <TextBlock Classes="caption danger" Text="{Binding Warning}" TextWrapping="Wrap" IsVisible="{Binding Warning, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Border Classes="tile" IsVisible="{Binding HasPending}">
+                        <StackPanel Spacing="{StaticResource Space.M}">
+                            <TextBlock Classes="strong" Text="Confirmer l'association" />
+                            <TextBlock Text="{Binding PendingText}" TextWrapping="Wrap" />
+                            <TextBlock Classes="danger" Text="{Binding Pending.Warning, FallbackValue=''}" TextWrapping="Wrap" />
+                            <StackPanel Classes="form-actions">
+                                <Button Classes="primary" Content="Confirmer" Command="{Binding ConfirmCommand}" />
+                                <Button Content="Annuler" Command="{Binding CancelCommand}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </StackPanel>
+
+</UserControl>
