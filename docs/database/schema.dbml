@@ -5,7 +5,7 @@
 // 20261112060008_CreateQualityClasses, 20261117040905_AddCatalogItemDetails,
 // 20261120031640_MakeCatalogItemQualityClassOptional, 20261124214039_AddBcItemMappings, 20261127052039_AddReceiptStatus,
 // 20261127053347_AddReceiptNumbers, 20261128005314_AddDonorProfile, 20261128222105_AddDonorListSearch,
-// 20261204061822_AddUserAccountChanges and 20261204063259_AddDonationImports.
+// 20261204061822_AddUserAccountChanges, 20261204063259_AddDonationImports and 20261204164838_AddImportErrorItemDetails.
 
 Project moisson_montreal {
   database_type: 'PostgreSQL'
@@ -196,6 +196,8 @@ Table donation_import_errors {
   code varchar(30) [not null, note: 'Error code, such as UnmappedItem']
   message varchar(500) [not null, note: 'What is wrong and how to fix it']
   business_central_code varchar(50) [null, note: 'Business Central item code of the row, when there is one']
+  description varchar(255) [null, note: 'Item description of the row, so an unmatched item can be shown with its label']
+  unit varchar(20) [null, note: 'Unit of the row, such as KG or CA']
 
   indexes {
     id [pk, name: 'pk_donation_import_errors']

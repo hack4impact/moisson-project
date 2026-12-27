@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Net;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -89,6 +90,12 @@ public partial class MainViewModel : ViewModelBase, INavigator
     public bool IsDemo => _donationData.IsSample;
 
     /// <summary>
+    /// <c>true</c> when the role of the signed-in employee can import donations. Shows the Donations button; the API checks it again on every request.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool CanManageDonations { get; set; }
+
+    /// <summary>
     /// Creates the main ViewModel and shows the login page.
     /// </summary>
     /// <param name="createApiClient">Function that returns a new API client on each call.</param>
@@ -124,6 +131,7 @@ public partial class MainViewModel : ViewModelBase, INavigator
         _currentUser = me.Value;
         ShowUser(me.Value?.Name ?? me.Value?.Email ?? _authService.UserName);
         IsAdmin = me.Value?.Role == RoleCodes.Admin;
+        CanManageDonations = me.Value?.Role is { } role && Permissions.AllowedRoles[Permissions.ManageDonations].Contains(role);
         IsSignedIn = true;
         ShowHome();
     }
@@ -179,13 +187,16 @@ public partial class MainViewModel : ViewModelBase, INavigator
     }
 
     /// <summary>
-    /// Shows the page of a new donation.
+    /// Shows the donations area: import, items to match and calculation. Only offered to roles that manage donations.
     /// </summary>
     [RelayCommand]
     private void ShowDonations()
     {
-        CurrentPage = new DonationsViewModel();
-        SelectedTab = AppTab.None;
+        if (CanManageDonations)
+        {
+            CurrentPage = new Temporary.TemporaryDonationsViewModel(_createApiClient());
+            SelectedTab = AppTab.None;
+        }
     }
 
     /// <summary>
@@ -321,6 +332,7 @@ public partial class MainViewModel : ViewModelBase, INavigator
 
         _currentUser = null;
         IsAdmin = false;
+        CanManageDonations = false;
         IsSignedIn = false;
         CurrentPage = loginPage;
     }

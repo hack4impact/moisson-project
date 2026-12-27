@@ -128,6 +128,8 @@ public class DonationImporter(MoissonDbContext db, UserLookupService users, BcIt
                 Code = error.Code,
                 Message = Truncate(error.Message, DonationImportError.MessageMaxLength),
                 BusinessCentralCode = error.BusinessCentralCode,
+                Description = error.Description is null ? null : Truncate(error.Description, DonationImportError.DescriptionMaxLength),
+                Unit = error.Unit is null ? null : Truncate(error.Unit, DonationImportError.UnitMaxLength),
             });
         }
 
@@ -205,7 +207,7 @@ public class DonationImporter(MoissonDbContext db, UserLookupService users, BcIt
         Truncate($"{documentNumber}/{line.LineKey}", FoodItemConfiguration.SourceKeyMaxLength);
 
     private static DonationImportErrorDto Error(DonationExportLine line, DonationImportErrorCode code, string message) =>
-        new(line.RowNumber, code, message, line.ItemCode);
+        new(line.RowNumber, code, message, line.ItemCode, line.Description.Length > 0 ? line.Description : null, line.Unit);
 
     private static string Truncate(string text, int maxLength) => text.Length <= maxLength ? text : text[..maxLength];
 }

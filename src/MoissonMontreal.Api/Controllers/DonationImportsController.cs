@@ -187,7 +187,7 @@ public class DonationImportsController(DonationImporter importer, MoissonDbConte
             await errors
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
-                .Select(e => new DonationImportErrorDto(e.RowNumber, e.Code, e.Message, e.BusinessCentralCode))
+                .Select(e => new DonationImportErrorDto(e.RowNumber, e.Code, e.Message, e.BusinessCentralCode, e.Description, e.Unit))
                 .ToListAsync(cancellationToken),
             page,
             pageSize,

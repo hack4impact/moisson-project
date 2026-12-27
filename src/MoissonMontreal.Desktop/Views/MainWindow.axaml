@@ -76,7 +76,7 @@
                         <Button Classes="tab" Content="Grilles de prix" Command="{Binding ShowPricesCommand}"
                                 Classes.active="{Binding SelectedTab, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:AppTab.Prices}}" />
                     </StackPanel>
-                    <Button Grid.Column="1" Classes="primary" Content="+ Nouveau don" Command="{Binding ShowDonationsCommand}" Margin="12,0,0,8" />
+                    <Button Grid.Column="1" Classes="primary" Content="+ Nouveau don" Command="{Binding ShowDonationsCommand}" IsVisible="{Binding CanManageDonations}" Margin="12,0,0,8" />
                 </Grid>
                 <!-- The card is as tall as its page, then the page scrolls. ZIndex: a dialog also covers the tabs. -->
                 <Border Grid.Row="1"

@@ -87,4 +87,9 @@ public static class DesignData
         var apiClient = new FakeApiClient();
         return new MainViewModel(() => apiClient, new FakeAuthService(), new SampleDonationData());
     }
+
+    /// <summary>
+    /// Temporary donations area backed by a <see cref="FakeApiClient"/>.
+    /// </summary>
+    public static ViewModels.Temporary.TemporaryDonationsViewModel TemporaryDonations { get; } = new(new FakeApiClient());
 }
