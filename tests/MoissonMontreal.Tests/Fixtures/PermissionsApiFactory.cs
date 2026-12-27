@@ -29,6 +29,7 @@ public class PermissionsApiFactory : AuthenticatedApiFactory, IAsyncLifetime
     {
         base.ConfigureWebHost(builder);
         builder.UseSetting("ConnectionStrings:Moisson", _postgres.ConnectionString);
+        TestReceiptIssuer.Apply(builder);
         builder.ConfigureTestServices(services => services
             .AddControllers()
             .AddApplicationPart(typeof(PermissionTestController).Assembly));

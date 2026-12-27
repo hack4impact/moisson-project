@@ -26,6 +26,13 @@ One row per tax receipt.
 | status | Where the receipt is in the approval process: Draft, PendingSupplyApproval, PendingFinanceApproval, Approved, Issued or Cancelled. A new receipt starts as Draft. |
 | receipt_number | Unique number of the receipt, such as DEN_000001. Empty until the receipt is issued, then kept even if the receipt is cancelled. |
 
+Columns added for the PDF of the receipt (migration [20261204154702_AddReceiptIssueDetails](../../src/MoissonMontreal.Api/Data/Migrations/20261204154702_AddReceiptIssueDetails.cs)):
+
+- advantage_amount: value of the advantage the donor received in return for the gift, in dollars. 0 for a plain food donation. The eligible amount printed on the receipt is total_amount minus advantage_amount.
+- issued_at: date and time the receipt was issued, stored in UTC. Empty until then. Its date in Montreal time is the date of issue printed on the receipt.
+- donor_name, donor_address, donor_city, donor_province, donor_postal_code: name and address of the donor, copied from the donor profile when the receipt is issued. The PDF of an issued receipt uses these columns, never the donor profile, so a later change to the donor does not change a receipt already given.
+- replaces_receipt_id: the cancelled receipt this one replaces, or empty. A receipt can be replaced only once.
+
 ### receipt_items
 
 One row per food item on a receipt.
@@ -40,6 +47,11 @@ One row per food item on a receipt.
 | unit_price | Price of one unit of the item when the receipt was made, in dollars, with up to 4 decimal places. For example, $0.125 per kg. |
 | quality_percent | Share of the price kept for the item's quality grade: 100 for grade A, between 50 and 75 for grade B, 0 for grade C |
 | receipt_cancelled | Yes once the receipt is cancelled. The line is kept as a record of the cancelled receipt, but the food item can then go on a new receipt. |
+
+Columns added for the PDF of the receipt:
+
+- description: name of the food item, copied when the receipt is issued and printed as the description of the line.
+- donation_date: day the food was received, copied when the receipt is issued and printed on the line.
 
 ### receipt_status_changes
 
@@ -141,6 +153,10 @@ created_at is a precise moment, stored and read back in UTC. Convert it to Ameri
 15. Two receipts cannot have the same number.
 16. An issued receipt must have a number, and a receipt that was never issued (Draft, waiting for approval or Approved) cannot have one. A receipt cancelled after it was issued keeps its number.
 17. A receipt number is DEN_ followed by 6 digits.
+18. The advantage cannot be negative, and cannot be larger than the total.
+19. A receipt with a number must have its date of issue and the donor name frozen on it.
+20. A receipt cannot replace itself, and two receipts cannot replace the same receipt.
+21. Once a receipt has a number, the database refuses any change to it: only its status can go from Issued to Cancelled, and receipt_cancelled can only be turned on for its lines. It cannot be deleted, and no line can be added to it, removed from it, or moved to or from it. Two triggers enforce this: tr_receipts_issued_read_only and tr_receipt_items_issued_read_only. To correct an issued receipt, cancel it and issue a replacement (see [the tax receipt PDF](../receipts/tax-receipt-pdf.md)).
 
 Because donor_id is part of both links, the app cannot change the donor of a receipt or of a food item once it is saved.
 
@@ -157,6 +173,8 @@ A cancelled receipt keeps its lines, so the original stays readable. Cancelling 
 | Table settings | [ReceiptConfiguration.cs](../../src/MoissonMontreal.Api/Data/Configurations/ReceiptConfiguration.cs) and [ReceiptItemConfiguration.cs](../../src/MoissonMontreal.Api/Data/Configurations/ReceiptItemConfiguration.cs) |
 | Receipt number migration | [20261127053347_AddReceiptNumbers](../../src/MoissonMontreal.Api/Data/Migrations/20261127053347_AddReceiptNumbers.cs), with [0010_add_receipt_numbers.sql](sql/0010_add_receipt_numbers.sql) and [ReceiptNumberCounterConfiguration.cs](../../src/MoissonMontreal.Api/Data/Configurations/ReceiptNumberCounterConfiguration.cs) |
 | Status and history migration | [20261127052039_AddReceiptStatus](../../src/MoissonMontreal.Api/Data/Migrations/20261127052039_AddReceiptStatus.cs), with [0009_add_receipt_status.sql](sql/0009_add_receipt_status.sql) and [ReceiptStatusChangeConfiguration.cs](../../src/MoissonMontreal.Api/Data/Configurations/ReceiptStatusChangeConfiguration.cs) |
+
+The PDF details migration is [20261204154702_AddReceiptIssueDetails](../../src/MoissonMontreal.Api/Data/Migrations/20261204154702_AddReceiptIssueDetails.cs), with [0015_add_receipt_issue_details.sql](sql/0015_add_receipt_issue_details.sql). It freezes the receipts already issued with the donor and the food items as they are when it runs, and the date of their first issue (or their creation date when their history has none).
 
 The SQL script is generated from the migration with `dotnet ef migrations script CreateDonorsAndFoodItems CreateReceipts --project src/MoissonMontreal.Api --output docs/database/sql/0003_create_receipts.sql`. It must be run after [0001_create_users_and_roles.sql](sql/0001_create_users_and_roles.sql) and [0002_create_donors_and_food_items.sql](sql/0002_create_donors_and_food_items.sql). It records itself in the migration history, so Entity Framework will not apply it a second time.
 

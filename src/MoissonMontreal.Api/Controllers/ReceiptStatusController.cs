@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Mvc;
 using MoissonMontreal.Api.Receipts;
 using MoissonMontreal.Core.Authorization;
 using MoissonMontreal.Core.Dtos;
-using MoissonMontreal.Core.Entities;
 using MoissonMontreal.Core.Receipts;
 
 namespace MoissonMontreal.Api.Controllers;
@@ -80,20 +79,22 @@ public class ReceiptStatusController(ReceiptStatusService statuses) : Controller
         {
             return StatusCode(StatusCodes.Status403Forbidden, CreateProblem(StatusCodes.Status403Forbidden, "Cannot approve your own receipt", e.Message));
         }
+        catch (ReceiptDataMissingException e)
+        {
+            return UnprocessableEntity(ReceiptProblems.DataMissing(ProblemDetailsFactory, HttpContext, e));
+        }
     }
 
     private ProblemDetails CreateProblem(int status, string title, string detail) =>
         ProblemDetailsFactory.CreateProblemDetails(HttpContext, status, title: title, detail: detail);
 
-    private static ReceiptStatusChangeDto ToDto(AppliedReceiptAction applied) => ToDto(applied.Change, applied.ReceiptNumber);
-
-    private static ReceiptStatusChangeDto ToDto(ReceiptStatusChange change, string? receiptNumber) => new(
-        change.ReceiptId,
-        receiptNumber,
-        change.FromStatus,
-        change.ToStatus,
-        change.ChangedBy.DisplayName,
-        change.ChangedAt,
-        change.Reason,
-        ReceiptStateMachine.AllowedActions(change.ToStatus));
+    private static ReceiptStatusChangeDto ToDto(AppliedReceiptAction applied) => new(
+        applied.Change.ReceiptId,
+        applied.ReceiptNumber,
+        applied.Change.FromStatus,
+        applied.Change.ToStatus,
+        applied.Change.ChangedBy.DisplayName,
+        applied.Change.ChangedAt,
+        applied.Change.Reason,
+        applied.AllowedActions);
 }

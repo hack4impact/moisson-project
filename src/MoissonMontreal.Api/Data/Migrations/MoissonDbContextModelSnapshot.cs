@@ -686,15 +686,50 @@ namespace MoissonMontreal.Api.Data.Migrations
                         .HasColumnName("id")
                         .HasDefaultValueSql("gen_random_uuid()");
 
+                    b.Property<decimal>("AdvantageAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("advantage_amount");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at")
                         .HasDefaultValueSql("now()");
 
+                    b.Property<string>("DonorAddress")
+                        .HasColumnType("text")
+                        .HasColumnName("donor_address");
+
+                    b.Property<string>("DonorCity")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("donor_city");
+
                     b.Property<Guid>("DonorId")
                         .HasColumnType("uuid")
                         .HasColumnName("donor_id");
+
+                    b.Property<string>("DonorName")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("donor_name");
+
+                    b.Property<string>("DonorPostalCode")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("donor_postal_code");
+
+                    b.Property<string>("DonorProvince")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("donor_province");
+
+                    b.Property<DateTimeOffset?>("IssuedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("issued_at");
 
                     b.Property<DateOnly>("ReceiptDate")
                         .ValueGeneratedOnAdd()
@@ -706,6 +741,10 @@ namespace MoissonMontreal.Api.Data.Migrations
                         .HasMaxLength(10)
                         .HasColumnType("character varying(10)")
                         .HasColumnName("receipt_number");
+
+                    b.Property<Guid?>("ReplacesReceiptId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("replaces_receipt_id");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -733,13 +772,23 @@ namespace MoissonMontreal.Api.Data.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_receipts_receipt_number");
 
+                    b.HasIndex("ReplacesReceiptId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_receipts_replaces_receipt_id");
+
                     b.ToTable("receipts", null, t =>
                         {
+                            t.HasCheckConstraint("ck_receipts_advantage_amount_range", "advantage_amount >= 0 AND (advantage_amount = 0 OR advantage_amount <= total_amount)");
+
+                            t.HasCheckConstraint("ck_receipts_issued_details_frozen", "receipt_number IS NULL OR (issued_at IS NOT NULL AND donor_name IS NOT NULL)");
+
                             t.HasCheckConstraint("ck_receipts_issued_has_receipt_number", "status <> 'Issued' OR receipt_number IS NOT NULL");
 
                             t.HasCheckConstraint("ck_receipts_receipt_number_format", "receipt_number ~ '^DEN_[0-9]{6}$'");
 
                             t.HasCheckConstraint("ck_receipts_receipt_number_only_once_issued", "status IN ('Issued', 'Cancelled') OR receipt_number IS NULL");
+
+                            t.HasCheckConstraint("ck_receipts_replaces_another_receipt", "replaces_receipt_id <> id");
 
                             t.HasCheckConstraint("ck_receipts_status_valid", "status IN ('Draft', 'PendingSupplyApproval', 'PendingFinanceApproval', 'Approved', 'Issued', 'Cancelled')");
 
@@ -756,6 +805,15 @@ namespace MoissonMontreal.Api.Data.Migrations
                     b.Property<Guid>("FoodItemId")
                         .HasColumnType("uuid")
                         .HasColumnName("food_item_id");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("description");
+
+                    b.Property<DateOnly?>("DonationDate")
+                        .HasColumnType("date")
+                        .HasColumnName("donation_date");
 
                     b.Property<Guid>("DonorId")
                         .HasColumnType("uuid")
@@ -1260,7 +1318,15 @@ namespace MoissonMontreal.Api.Data.Migrations
                         .IsRequired()
                         .HasConstraintName("fk_receipts_donors_donor_id");
 
+                    b.HasOne("MoissonMontreal.Core.Entities.Receipt", "ReplacesReceipt")
+                        .WithOne()
+                        .HasForeignKey("MoissonMontreal.Core.Entities.Receipt", "ReplacesReceiptId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_receipts_receipts_replaces_receipt_id");
+
                     b.Navigation("Donor");
+
+                    b.Navigation("ReplacesReceipt");
                 });
 
             modelBuilder.Entity("MoissonMontreal.Core.Entities.ReceiptItem", b =>

@@ -241,12 +241,21 @@ Table receipts {
   created_at timestamptz [not null, default: `now()`, note: 'Stored in UTC']
   status varchar(30) [not null, default: 'Draft', note: 'Where the receipt is in the approval process. See receipt-statuses.md']
   receipt_number varchar(10) [null, note: 'Unique number such as DEN_000001, given when the receipt is issued and kept if it is cancelled']
+  advantage_amount numeric(12,2) [not null, default: 0.0, note: 'Value of the advantage the donor received, in dollars. Eligible amount = total_amount - advantage_amount']
+  issued_at timestamptz [null, note: 'Stored in UTC, empty until the receipt is issued']
+  donor_name varchar(255) [null, note: 'Donor name frozen when the receipt is issued']
+  donor_address text [null, note: 'Donor street address frozen when the receipt is issued']
+  donor_city varchar(100) [null, note: 'Donor city frozen when the receipt is issued']
+  donor_province varchar(50) [null, note: 'Donor province frozen when the receipt is issued']
+  donor_postal_code varchar(20) [null, note: 'Donor postal code frozen when the receipt is issued']
+  replaces_receipt_id uuid [null, note: 'Cancelled receipt this one replaces, empty if none']
 
   indexes {
     id [pk, name: 'pk_receipts']
     (id, donor_id) [unique, name: 'ak_receipts_id_donor_id', note: 'Lets receipt_items check the donor']
     donor_id [name: 'ix_receipts_donor_id']
     receipt_number [unique, name: 'ix_receipts_receipt_number']
+    replaces_receipt_id [unique, name: 'ix_receipts_replaces_receipt_id']
   }
 
   checks {
@@ -255,6 +264,9 @@ Table receipts {
     `receipt_number ~ '^DEN_[0-9]{6}$'` [name: 'ck_receipts_receipt_number_format']
     `status <> 'Issued' OR receipt_number IS NOT NULL` [name: 'ck_receipts_issued_has_receipt_number']
     `status IN ('Issued', 'Cancelled') OR receipt_number IS NULL` [name: 'ck_receipts_receipt_number_only_once_issued']
+    `advantage_amount >= 0 AND (advantage_amount = 0 OR advantage_amount <= total_amount)` [name: 'ck_receipts_advantage_amount_range']
+    `receipt_number IS NULL OR (issued_at IS NOT NULL AND donor_name IS NOT NULL)` [name: 'ck_receipts_issued_details_frozen']
+    `replaces_receipt_id <> id` [name: 'ck_receipts_replaces_another_receipt']
   }
 
   Note: 'Tax receipts given to donors'
@@ -310,6 +322,8 @@ Table receipt_items {
   unit_price numeric(12,4) [not null, note: 'Price of one unit when the receipt was made']
   quality_percent numeric(5,2) [not null, note: 'A = 100, B = 50 to 75, C = 0']
   receipt_cancelled boolean [not null, default: false, note: 'True once the receipt is cancelled. The line is kept, but the food item is free again']
+  description varchar(255) [null, note: 'Food item name frozen when the receipt is issued']
+  donation_date date [null, note: 'Donation date frozen when the receipt is issued']
 
   indexes {
     (receipt_id, food_item_id) [pk, name: 'pk_receipt_items']
@@ -440,6 +454,8 @@ Ref fk_food_items_catalog_items_catalog_item_id: food_items.catalog_item_id > ca
 Ref fk_food_items_quality_classes_quality: food_items.quality > quality_classes.code [delete: restrict]
 
 Ref fk_receipts_donors_donor_id: receipts.donor_id > donors.id [delete: restrict]
+
+Ref fk_receipts_receipts_replaces_receipt_id: receipts.replaces_receipt_id > receipts.id [delete: restrict]
 
 Ref fk_receipt_items_receipts_receipt_id_donor_id: receipt_items.(receipt_id, donor_id) > receipts.(id, donor_id) [delete: cascade]
 

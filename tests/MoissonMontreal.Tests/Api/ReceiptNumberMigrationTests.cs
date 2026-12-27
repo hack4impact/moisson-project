@@ -143,6 +143,8 @@ public class ReceiptNumberMigrationTests(PostgresFixture postgres) : IClassFixtu
         TotalAmount = 44.97m,
         Status = status,
         ReceiptNumber = number,
+        IssuedAt = number is null ? null : DateTimeOffset.UtcNow,
+        DonorName = number is null ? null : "Boulangerie Saint-Laurent",
     };
 
     private MoissonDbContext CreateContext(string? database = null)

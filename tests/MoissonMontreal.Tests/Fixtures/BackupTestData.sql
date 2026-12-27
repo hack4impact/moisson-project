@@ -6,9 +6,10 @@ INSERT INTO users (email, display_name, role_id)
 SELECT 'employee' || i || '@example.org', 'Employee ' || i, i % 4 + 1
 FROM generate_series(1, 20) AS i;
 
-INSERT INTO donors (id, name, type, business_central_code, city, notes)
+INSERT INTO donors (id, name, search_name, type, business_central_code, city, notes)
 SELECT md5('donor' || i)::uuid,
        'Donor ' || i,
+       'donor ' || i,
        CASE WHEN i % 3 = 0 THEN 'individual' ELSE 'organization' END,
        'D' || lpad(i::text, 6, '0'),
        'Montréal',
@@ -33,13 +34,14 @@ SELECT 'BCX' || i, 'Created', md5('catalog' || i)::uuid, (SELECT min(id) FROM us
 FROM generate_series(1, 500) AS i;
 
 -- One receipt in four is issued and gets a receipt number; the others are at an earlier status.
-INSERT INTO receipts (id, donor_id, total_amount, receipt_date, status, receipt_number)
+-- The issued ones are inserted as Approved and issued once their lines are added, below, because the database refuses
+-- any new line on a receipt that has a number.
+INSERT INTO receipts (id, donor_id, total_amount, receipt_date, status)
 SELECT md5('receipt' || r)::uuid,
        md5('donor' || ((r - 1) % 2000 + 1))::uuid,
        round((r * 37 % 100000) / 100.0, 2),
        DATE '2026-01-01' + r % 300,
-       (ARRAY['Issued', 'Draft', 'PendingFinanceApproval', 'Approved'])[r % 4 + 1],
-       CASE WHEN r % 4 = 0 THEN 'DEN_' || lpad((r / 4)::text, 6, '0') END
+       (ARRAY['Approved', 'Draft', 'PendingFinanceApproval', 'Approved'])[r % 4 + 1]
 FROM generate_series(1, 10000) AS r;
 
 UPDATE receipt_number_counters SET last_number = 2500 WHERE series = 'DEN';
@@ -69,3 +71,23 @@ SELECT md5('receipt' || ((f - 1) / 5 + 1))::uuid,
        round((f % 500 + 1) / 100.0 + 0.99, 2),
        (ARRAY[100, 50, 0])[f % 3 + 1]
 FROM generate_series(1, 50000) AS f;
+
+-- Issue one receipt in four: copy the description and date of its food items onto its lines, then give it its number
+-- and freeze the donor's name and address on it, as the API does.
+UPDATE receipt_items AS i
+SET description = f.name, donation_date = f.donation_date
+FROM food_items AS f
+WHERE f.id = i.food_item_id
+  AND i.receipt_id IN (SELECT md5('receipt' || r)::uuid FROM generate_series(4, 10000, 4) AS r);
+
+UPDATE receipts AS rc
+SET status = 'Issued',
+    receipt_number = 'DEN_' || lpad((n.r / 4)::text, 6, '0'),
+    issued_at = TIMESTAMPTZ '2026-11-01 12:00:00+00',
+    donor_name = d.name,
+    donor_address = d.address,
+    donor_city = d.city,
+    donor_province = d.province,
+    donor_postal_code = d.postal_code
+FROM generate_series(4, 10000, 4) AS n(r), donors AS d
+WHERE rc.id = md5('receipt' || n.r)::uuid AND d.id = rc.donor_id;

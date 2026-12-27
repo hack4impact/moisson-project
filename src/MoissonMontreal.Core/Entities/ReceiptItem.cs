@@ -56,4 +56,15 @@ public class ReceiptItem
     /// free again, so it can go on a new receipt.
     /// </summary>
     public bool ReceiptCancelled { get; set; }
+
+    /// <summary>
+    /// Description of the food as printed on the receipt, copied from the food item when the receipt is issued.
+    /// Empty until then.
+    /// </summary>
+    public string? Description { get; set; }
+
+    /// <summary>
+    /// Day the food was received, copied from the food item when the receipt is issued. Empty until then.
+    /// </summary>
+    public DateOnly? DonationDate { get; set; }
 }

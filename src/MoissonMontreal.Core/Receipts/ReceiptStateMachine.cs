@@ -33,10 +33,32 @@ public static class ReceiptStateMachine
         [.. Transitions.Where(t => t.From == status).Select(t => t.Action)];
 
     /// <summary>
+    /// Returns the actions possible on a receipt, given whether it replaces a cancelled receipt. A replacement cannot be
+    /// cancelled before it is issued: the receipt it replaces is already cancelled and cannot be replaced again, so the donor
+    /// would be left with no valid receipt. Once issued, it can be cancelled or replaced like any other receipt.
+    /// </summary>
+    public static IReadOnlyList<ReceiptAction> AllowedActions(ReceiptStatus status, bool replacesAnotherReceipt) =>
+        replacesAnotherReceipt && status != ReceiptStatus.Issued
+            ? [.. AllowedActions(status).Where(a => a != ReceiptAction.Cancel)]
+            : AllowedActions(status);
+
+    /// <summary>
     /// Returns the transition for an action on a receipt in a given status.
     /// </summary>
     /// <exception cref="InvalidReceiptTransitionException">The action is not allowed from that status.</exception>
     public static ReceiptTransition GetTransition(ReceiptStatus status, ReceiptAction action) =>
         Transitions.SingleOrDefault(t => t.From == status && t.Action == action)
         ?? throw new InvalidReceiptTransitionException(status, action, AllowedActions(status));
+
+    /// <summary>
+    /// Returns the transition for an action on a receipt, given whether it replaces a cancelled receipt.
+    /// </summary>
+    /// <exception cref="InvalidReceiptTransitionException">The action is not allowed on that receipt.</exception>
+    public static ReceiptTransition GetTransition(ReceiptStatus status, ReceiptAction action, bool replacesAnotherReceipt)
+    {
+        var allowed = AllowedActions(status, replacesAnotherReceipt);
+        return allowed.Contains(action)
+            ? GetTransition(status, action)
+            : throw new InvalidReceiptTransitionException(status, action, allowed);
+    }
 }

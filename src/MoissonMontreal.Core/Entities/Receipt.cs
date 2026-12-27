@@ -58,4 +58,51 @@ public class Receipt
     /// Every status change of this receipt, with who made it and when.
     /// </summary>
     public ICollection<ReceiptStatusChange> StatusChanges { get; set; } = [];
+
+    /// <summary>
+    /// Value of the advantage the donor received in return for the gift, in dollars. Zero for a plain food donation.
+    /// The eligible amount printed on the receipt is <see cref="TotalAmount"/> minus this amount.
+    /// </summary>
+    public decimal AdvantageAmount { get; set; }
+
+    /// <summary>
+    /// Date and time the receipt was issued, stored in UTC. Empty until the receipt is issued.
+    /// </summary>
+    public DateTimeOffset? IssuedAt { get; set; }
+
+    /// <summary>
+    /// Name of the donor as printed on the receipt, copied from the donor profile when the receipt is issued.
+    /// A later change to the donor does not change it. Empty until the receipt is issued.
+    /// </summary>
+    public string? DonorName { get; set; }
+
+    /// <summary>
+    /// Street address of the donor, copied from the donor profile when the receipt is issued.
+    /// </summary>
+    public string? DonorAddress { get; set; }
+
+    /// <summary>
+    /// City of the donor, copied from the donor profile when the receipt is issued.
+    /// </summary>
+    public string? DonorCity { get; set; }
+
+    /// <summary>
+    /// Province of the donor, copied from the donor profile when the receipt is issued.
+    /// </summary>
+    public string? DonorProvince { get; set; }
+
+    /// <summary>
+    /// Postal code of the donor, copied from the donor profile when the receipt is issued.
+    /// </summary>
+    public string? DonorPostalCode { get; set; }
+
+    /// <summary>
+    /// Identifier of the cancelled receipt this one replaces, or null if it replaces none.
+    /// </summary>
+    public Guid? ReplacesReceiptId { get; set; }
+
+    /// <summary>
+    /// Cancelled receipt this one replaces, or null if it replaces none.
+    /// </summary>
+    public Receipt? ReplacesReceipt { get; set; }
 }
