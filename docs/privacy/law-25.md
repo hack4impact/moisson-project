@@ -15,15 +15,15 @@ No password is kept: Microsoft handles the sign-in. The app does not collect hea
 
 ## Where it is
 
-The database, the backups and the logs are in Canada (Canada Central, with a copy of the backups in Canada East). The sign-in goes through the existing Microsoft 365 of Moisson Montréal.
+The database is hosted by Supabase in Canada (Central). The API and the encrypted backups are hosted by Google Cloud in Montréal. Both are American companies, and the logs of Google Cloud can be kept outside Quebec, which the privacy impact assessment should consider. The sign-in goes through the existing Microsoft 365 of Moisson Montréal.
 
 On the computers, the app keeps the Microsoft sign-in, encrypted by Windows for the current user. A PDF opened from the app goes to a temporary folder, emptied when the app starts and closes. A file saved by an employee is under their responsibility.
 
 ## How it is protected
 
 - Every request requires a Microsoft account of the organization and an active account in the app. The API checks the role on each action.
-- Connections are encrypted (HTTPS and TLS). Azure encrypts the database and the storage.
-- Backups are encrypted with a key that Azure does not have.
+- Connections are encrypted (HTTPS and TLS). Supabase and Google encrypt what they store.
+- Backups are encrypted with a key that neither company has.
 - The history of a receipt cannot be changed or deleted, even by the API.
 - The logs do not record the values sent to the database.
 
@@ -38,7 +38,7 @@ On the computers, the app keeps the Microsoft sign-in, encrypted by Windows for 
 ## Incident
 
 1. Remove the access of the account concerned in Comptes, and ask IT to block it in Microsoft 365.
-2. Keep the logs (30 days in Azure) and note what happened, when, and whose information is concerned.
+2. Keep the logs (30 days in Google Cloud) and note what happened, when, and whose information is concerned.
 3. The person in charge evaluates the risk of serious injury. If there is one, they notify the Commission d'accès à l'information and the persons concerned.
 4. Record the incident in the register of the organization.
 

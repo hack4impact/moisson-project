@@ -1,5 +1,3 @@
-using Azure.Monitor.OpenTelemetry.AspNetCore;
-
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
@@ -20,13 +18,6 @@ var connectionString = builder.Configuration.GetConnectionString("Moisson")
     ?? throw new InvalidOperationException(
         "La chaîne de connexion 'Moisson' est absente. Définissez ConnectionStrings__Moisson " +
         "ou utilisez 'dotnet user-secrets'.");
-
-// Sends the logs, the errors and the response times to Application Insights. Nothing is sent without this setting,
-// so a developer's machine and the tests stay offline.
-if (!string.IsNullOrWhiteSpace(builder.Configuration["APPLICATIONINSIGHTS_CONNECTION_STRING"]))
-{
-    builder.Services.AddOpenTelemetry().UseAzureMonitor();
-}
 
 // Add services to the container.
 builder.Services.AddDbContext<MoissonDbContext>(options => options.UseNpgsql(connectionString));

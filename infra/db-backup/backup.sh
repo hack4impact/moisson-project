@@ -1,13 +1,11 @@
 #!/usr/bin/env bash
-# Backs up the PostgreSQL database into one encrypted file with its checksum, sends both to Azure Blob Storage,
-# then deletes the backups older than the retention period.
+# Backs up the tables of the application into one encrypted file with its checksum, copies both to the backup folder,
+# then deletes the backups older than the retention period. In production, this folder is a Google Cloud Storage bucket.
 #
 # Reads its settings from environment variables, never from this file:
 #   PGHOST, PGPORT, PGUSER, PGPASSWORD, PGDATABASE  connection to the database (standard PostgreSQL variables)
 #   BACKUP_AGE_RECIPIENT                            public age key that encrypts the backup
-#   BACKUP_STORAGE_URL                              URL of the Blob Storage container that keeps the backups
-#   BACKUP_STORAGE_SAS                              SAS token that gives access to that container. Not needed in Azure,
-#                                                   where the managed identity of the job is used instead
+#   BACKUP_DIRECTORY                                folder that keeps the backups
 #   BACKUP_RETENTION_DAYS                           number of days a backup is kept (default: 30, temporary value)
 set -Eeuo pipefail
 
@@ -27,52 +25,23 @@ fail() {
 }
 
 step="settings"
-required=(PGHOST PGUSER PGDATABASE BACKUP_AGE_RECIPIENT BACKUP_STORAGE_URL)
-# Azure gives IDENTITY_ENDPOINT and IDENTITY_HEADER to a job that has a managed identity.
-[ -n "${IDENTITY_ENDPOINT:-}" ] || required+=(BACKUP_STORAGE_SAS)
-for setting in "${required[@]}"; do
+for setting in PGHOST PGUSER PGDATABASE BACKUP_AGE_RECIPIENT BACKUP_DIRECTORY; do
     [ -n "${!setting:-}" ] || fail "missing=${setting}"
 done
+[ -d "${BACKUP_DIRECTORY}" ] || fail "reason=the folder ${BACKUP_DIRECTORY} does not exist"
 retention_days="${BACKUP_RETENTION_DAYS:-30}"
 [[ "${retention_days}" =~ ^[1-9][0-9]*$ ]] || fail "reason=BACKUP_RETENTION_DAYS must be a whole number of days, at least 1"
 
-# Gets a token of the managed identity for Blob Storage and keeps it in a file only this user can read, so it never
-# shows in the list of processes. Does nothing when a SAS token is given.
-authorize() {
-    [ -z "${BACKUP_STORAGE_SAS:-}" ] || return 0
-    local token
-    token=$(curl --silent --show-error --fail --header "X-IDENTITY-HEADER: ${IDENTITY_HEADER}" \
-        "${IDENTITY_ENDPOINT}?resource=https://storage.azure.com/&api-version=2019-08-01" \
-        | grep --only-matching '"access_token": *"[^"]*"' | cut --delimiter='"' --fields=4)
-    [ -n "${token}" ] || fail "reason=the managed identity gave no token"
-    (umask 077 && echo "Authorization: Bearer ${token}" > "${work_dir}/authorization")
-}
-
-# Sends one request to the Blob Storage container. Extra curl options can be added after the blob name.
-storage() {
-    local method="$1" blob="$2"
-    shift 2
-    curl --silent --show-error --fail --request "${method}" --header "x-ms-version: 2021-08-06" \
-        --header "@${work_dir}/authorization" "$@" "${BACKUP_STORAGE_URL}/${blob}?${BACKUP_STORAGE_SAS:-}"
-}
-
-# Prints the name of every backup file in the container, one per line.
-list_backups() {
-    curl --silent --show-error --fail --header "x-ms-version: 2021-08-06" --header "@${work_dir}/authorization" \
-        "${BACKUP_STORAGE_URL}?restype=container&comp=list&prefix=moisson-&${BACKUP_STORAGE_SAS:-}" \
-        | { grep --only-matching '<Name>[^<]*</Name>' || true; } | sed 's/<[^>]*>//g'
-}
-
 work_dir="$(mktemp -d)"
-: > "${work_dir}/authorization"
 trap 'rm -rf "${work_dir}"' EXIT
 trap 'log "FAILED step=${step}"; exit 1' ERR
 
 started=$(date +%s%N)
 name="moisson-$(date -u +%Y%m%dT%H%M%SZ)"
 
+# Only the application: Supabase keeps its own tables in other schemas, which belong to it.
 step="dump"
-pg_dump --format=custom --file="${work_dir}/database.dump"
+pg_dump --format=custom --schema=public --extension=pg_trgm --file="${work_dir}/database.dump"
 
 step="manifest"
 pg_restore --data-only --file=- "${work_dir}/database.dump" \
@@ -90,22 +59,23 @@ tar --create --directory="${work_dir}" database.dump manifest.tsv \
 step="checksum"
 (cd "${work_dir}" && sha256sum "${name}.tar.age" > "${name}.tar.age.sha256")
 
-# The checksum is sent last: a backup without its checksum file is incomplete and restore.sh refuses it.
-step="upload"
-authorize
-storage PUT "${name}.tar.age" --header "x-ms-blob-type: BlockBlob" --upload-file "${work_dir}/${name}.tar.age"
-storage PUT "${name}.tar.age.sha256" --header "x-ms-blob-type: BlockBlob" --upload-file "${work_dir}/${name}.tar.age.sha256"
+# The checksum is copied last: a backup without its checksum file is incomplete and restore.sh refuses it.
+# The copy is then read again, to be sure that the folder holds what was sent.
+step="store"
+cp "${work_dir}/${name}.tar.age" "${BACKUP_DIRECTORY}/"
+cp "${work_dir}/${name}.tar.age.sha256" "${BACKUP_DIRECTORY}/"
+(cd "${BACKUP_DIRECTORY}" && sha256sum --check --status "${name}.tar.age.sha256")
 
-# Runs only after a successful upload, so a failing job never deletes the last good backups.
+# Runs only after a successful copy, so a failing job never deletes the last good backups.
 step="purge"
 oldest_kept=$(date -u --date="-${retention_days} days" +%Y%m%dT%H%M%SZ)
-backups=$(list_backups)
 purged=0
-for blob in ${backups}; do
-    blob_date="${blob:8:16}"
-    if [[ "${blob_date}" =~ ^[0-9]{8}T[0-9]{6}Z$ ]] && [[ "${blob_date}" < "${oldest_kept}" ]]; then
-        storage DELETE "${blob}"
-        log "PURGED blob=${blob}"
+for file in "${BACKUP_DIRECTORY}"/moisson-*; do
+    backup="$(basename "${file}")"
+    backup_date="${backup:8:16}"
+    if [[ "${backup_date}" =~ ^[0-9]{8}T[0-9]{6}Z$ ]] && [[ "${backup_date}" < "${oldest_kept}" ]]; then
+        rm "${file}"
+        log "PURGED file=${backup}"
         purged=$((purged + 1))
     fi
 done

@@ -7,7 +7,7 @@ Publishes the application with .NET included, so nothing else has to be installe
 .msi file in installer/output. With a certificate, the program and the installer are signed. See docs/deployment/installer.md.
 
 .EXAMPLE
-./installer/build.ps1 -Version 1.0.0 -ApiUrl https://moisson-api.example.azurecontainerapps.io -CertificateThumbprint 0123...
+./installer/build.ps1 -Version 1.0.0 -ApiUrl https://moisson-api-example.a.run.app -CertificateThumbprint 0123...
 #>
 [CmdletBinding()]
 param(

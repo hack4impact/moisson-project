@@ -41,9 +41,9 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      - run: az bicep build --file infra/main.bicep --stdout > /dev/null
-      - run: shellcheck infra/deploy.sh infra/db-backup/*.sh
+      - run: shellcheck infra/*.sh infra/db-backup/*.sh
       - run: docker build --file infra/api/Dockerfile .
+      - run: docker build infra/db-backup
 
   installer:
     name: Windows installer

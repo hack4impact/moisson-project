@@ -1,9 +1,9 @@
 name: Deploy
 
-# Publishes the images of every version of main, then deploys them once Azure is ready:
-# the deploy job only runs when the repository variable AZURE_DEPLOY_ENABLED is true.
-# The organization only allows actions made by GitHub, so Docker and Azure are used from the command line.
-# Settings to add in GitHub: docs/azure/deployment.md.
+# Publishes the images of every version of main, then deploys them once Google Cloud is ready:
+# the deploy job only runs when the repository variable GCP_PROJECT_ID is set.
+# The organization only allows actions made by GitHub, so Docker and Google Cloud are used from the command line.
+# Settings to add in GitHub: docs/hosting/deployment.md.
 on:
   workflow_run:
     workflows: [CI]
@@ -55,9 +55,9 @@ jobs:
 
   deploy:
     needs: images
-    if: vars.AZURE_DEPLOY_ENABLED == 'true'
+    if: vars.GCP_PROJECT_ID != ''
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 20
     environment: production
     permissions:
       contents: read
@@ -66,22 +66,18 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ env.TAG }}
-      - name: Sign in to Azure with OpenID Connect
+      - name: Sign in to Google Cloud with OpenID Connect
         run: |
-          token=$(curl --fail --silent --show-error --header "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" \
-            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=api://AzureADTokenExchange" | jq --exit-status --raw-output .value)
-          echo "::add-mask::${token}"
-          az login --service-principal --username "${AZURE_CLIENT_ID}" --tenant "${AZURE_TENANT_ID}" --federated-token "${token}" --output none
-          az account set --subscription "${AZURE_SUBSCRIPTION_ID}"
+          gcloud iam workload-identity-pools create-cred-config "${PROVIDER}" --output-file "${RUNNER_TEMP}/google.json" \
+            --service-account "moisson-deploy@${PROJECT_ID}.iam.gserviceaccount.com" \
+            --credential-source-url "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=https://iam.googleapis.com/${PROVIDER}" \
+            --credential-source-headers "Authorization=Bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" \
+            --credential-source-type json --credential-source-field-name value
+          gcloud auth login --quiet --cred-file "${RUNNER_TEMP}/google.json"
         env:
-          AZURE_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
-          AZURE_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
-          AZURE_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+          PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+          PROVIDER: ${{ vars.GCP_IDENTITY_PROVIDER }}
       - run: ./infra/deploy.sh
         env:
+          PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
           IMAGE_TAG: ${{ env.TAG }}
-          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
-          BACKUP_AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
-          ALERT_EMAIL: ${{ vars.ALERT_EMAIL }}
-          FIRST_ADMIN_EMAIL: ${{ vars.FIRST_ADMIN_EMAIL }}
-          RECEIPT_ISSUER: ${{ vars.RECEIPT_ISSUER }}
