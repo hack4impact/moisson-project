@@ -2,7 +2,7 @@
 
 The desktop app's design tokens and reusable components. Every screen should use them, rather than its own colors, sizes or layout of messages.
 
-> **Placeholders.** The colors and the typography below are placeholders, chosen only to pass WCAG AA. They must be replaced with the real ones once the color palette and the fonts are chosen, then checked by the person who produced the mockups. See [Changing the palette](#changing-the-palette).
+> The colors and the font come from the high-fidelity mockups in Figma.
 
 ## Files
 
@@ -32,53 +32,62 @@ The desktop app's design tokens and reusable components. Every screen should use
 
 ### Colors
 
-| Token | Placeholder value | Used for |
+| Token | Value | Used for |
 | --- | --- | --- |
-| `Color.Primary` | `#1F5FAD` | Primary button, accent of the built-in controls |
-| `Color.PrimaryHover` | `#194E8F` | Primary button, hovered |
-| `Color.PrimaryPressed` | `#143F73` | Primary button, pressed |
+| `Color.Primary` | `#237A22` | Primary button, accent of the built-in controls |
+| `Color.PrimaryHover` | `#1F5E1F` | Primary button, hovered |
+| `Color.PrimaryPressed` | `#174817` | Primary button, pressed |
 | `Color.OnPrimary` | `#FFFFFF` | Text on the primary color |
-| `Color.Text` | `#1A1A1A` | Text |
-| `Color.TextMuted` | `#595959` | Help text, secondary text, placeholders |
+| `Color.Text` | `#1F2A1F` | Text |
+| `Color.TextMuted` | `#5E6B5E` | Help text, secondary text, placeholders |
 | `Color.Background` | `#FFFFFF` | Page, fields, secondary button |
-| `Color.Surface` | `#F5F5F5` | Hovered row or secondary button |
-| `Color.SurfaceAlt` | `#EBEBEB` | Table header, pressed row, neutral badge |
-| `Color.Border` | `#D0D0D0` | Table and card borders, row separators (decorative) |
-| `Color.BorderStrong` | `#767676` | Border of fields, selects and secondary buttons |
-| `Color.Selection` | `#E8F0FB` | Selected row |
-| `Color.Focus` | `#1F5FAD` | Keyboard focus outline, focused field border |
-| `Color.Danger` | `#B3261E` | Danger button, border of a field in error, error alert icon |
-| `Color.DangerHover` | `#8C1D18` | Danger button, hovered or pressed |
+| `Color.Surface` | `#F3F7EE` | Hovered row or secondary button |
+| `Color.SurfaceAlt` | `#EEF4E6` | Table header, pressed row, neutral badge |
+| `Color.Border` | `#92A193` | Table and card borders, row separators (decorative) |
+| `Color.Separator` | `#E3E8DF` | Lines between table rows (decorative) |
+| `Color.BorderStrong` | `#7C8C7D` | Border of fields, selects and secondary buttons |
+| `Color.Selection` | `#E6F1DA` | Selected row |
+| `Color.Focus` | `#1F5E1F` | Keyboard focus outline, focused field border |
+| `Color.PrimaryText` | `#1F5E1F` | Text of secondary buttons, tabs and chips |
+| `Color.Page` | `#DCE7CE` | Page behind the card |
+| `Color.Panel` | `#DAE8CA` | Donor of the list, panel of the donor form, profile button |
+| `Color.PanelField` | `#AED77D` | Fields of the donor form |
+| `Color.Tab` | `#AED581` | Tab that is not selected |
+| `Color.Danger` | `#B33000` | Danger button, border of a field in error, error alert icon |
+| `Color.DangerHover` | `#8F2600` | Danger button, hovered or pressed |
 | `Color.OnDanger` | `#FFFFFF` | Text on the danger color |
-| `Color.DangerSurface` | `#FDECEA` | Error alert, danger badge |
-| `Color.DangerText` | `#8C1D18` | Error messages, required star |
-| `Color.Success` | `#1E7B34` | Success alert icon and border |
-| `Color.SuccessSurface` | `#E8F5EC` | Success alert, success badge |
-| `Color.SuccessText` | `#14532D` | Success messages |
-| `Color.Warning` | `#B26A00` | Warning alert icon and border |
-| `Color.WarningSurface` | `#FFF4E0` | Warning alert |
-| `Color.WarningText` | `#7A4A00` | Warning messages |
-| `Color.Info` | `#1F5FAD` | Information alert icon and border |
-| `Color.InfoSurface` | `#E8F0FB` | Information alert |
-| `Color.InfoText` | `#174A87` | Information messages |
-| `Color.DisabledBackground` | `#E6E6E6` | Disabled button or field |
-| `Color.DisabledText` | `#6B6B6B` | Text of a disabled button or field |
-| `Color.Overlay` | `#66000000` | Dims the page behind a modal |
+| `Color.DangerSurface` | `#FFF1EA` | Error alert, danger badge |
+| `Color.DangerText` | `#B33000` | Error messages, required star |
+| `Color.DangerBadge` | `#FFE3D6` | Danger badge |
+| `Color.Success` | `#237A22` | Success alert icon and border |
+| `Color.SuccessSurface` | `#D9F0D8` | Success alert, success badge |
+| `Color.SuccessText` | `#1E7A1D` | Success messages |
+| `Color.Warning` | `#E24A12` | Warning alert icon and border |
+| `Color.WarningSurface` | `#FFFFFF` | Warning alert |
+| `Color.WarningText` | `#1F2A1F` | Warning messages |
+| `Color.Info` | `#237A22` | Information alert icon and border |
+| `Color.InfoSurface` | `#F3F7EE` | Information alert |
+| `Color.InfoText` | `#1F2A1F` | Information messages |
+| `Color.DisabledBackground` | `#E9EDE5` | Disabled button or field |
+| `Color.DisabledText` | `#667266` | Text of a disabled button or field |
+| `Color.Overlay` | `#801F2A1F` | Dims the page behind a modal |
 
 Each color also exists as a brush, used in the views: `Brush.Primary` for `Color.Primary`, and so on. Use brushes with `DynamicResource`.
 
 ### Typography
 
-| Token | Placeholder value | Used for |
+| Token | Value | Used for |
 | --- | --- | --- |
-| `Font.Family` | Inter | Every text |
+| `Font.Family` | Nunito Sans, bundled in `Assets/Fonts` (SIL Open Font License) | Every text |
 | `Font.SizePageTitle` | 24 | Page title, class `h1` |
 | `Font.SizeTitle` | 20 | Section title and modal title, class `h2` |
 | `Font.SizeSubtitle` | 16 | Subtitle, such as the title of a form, class `h3` |
 | `Font.SizeBody` | 14 | Body text, buttons, fields |
 | `Font.SizeCaption` | 12 | Help texts, error messages, badges, class `caption` |
-| `Font.WeightRegular` | Normal | Body text, table rows |
-| `Font.WeightStrong` | SemiBold | Titles, labels, buttons, table headers |
+| `Font.SizeValue` | 28 | Figure of a tile, class `value` |
+| `Font.WeightRegular` | Medium | Body text, table rows |
+| `Font.WeightMedium` | SemiBold | Names in the lists, class `medium` |
+| `Font.WeightStrong` | Bold | Titles, labels, buttons, table headers |
 
 `TextBlock` classes: `h1`, `h2`, `h3`, `caption` and `muted` (secondary text color). They can be combined, such as `caption muted`.
 
@@ -92,13 +101,16 @@ Each color also exists as a brush, used in the views: `Brush.Primary` for `Color
 | `Space.L` | 16 | Between fields, between blocks of a page |
 | `Space.XL` | 24 | Between sections |
 | `Space.XXL` | 32 | Between large parts of a page |
-| `Padding.Control` | 12,8 | Inside buttons, fields and selects |
+| `Padding.Control` | 12,8 | Inside fields and selects |
 | `Padding.Cell` | 12,10 | Inside table cells and headers |
 | `Padding.Card` | 16 | Inside alerts and bordered blocks |
-| `Padding.Page` | 24 | Around a page and inside a modal |
-| `Radius.S` | 4 | Color swatches |
-| `Radius.M` | 6 | Buttons, fields, selects, tables, alerts |
-| `Radius.L` | 8 | Modal |
+| `Padding.Button` | 18,8 | Inside buttons |
+| `Padding.Page` | 28 | Around a page and inside a modal |
+| `Radius.S` | 6 | Color swatches, category badges |
+| `Radius.M` | 8 | Fields, selects |
+| `Radius.L` | 10 | Cards, tiles, alerts, modal |
+| `Radius.Button` | 15 | Buttons |
+| `Radius.Tab` | 8,8,0,0 | Tabs |
 | `Radius.Full` | 999 | Badges |
 | `Focus.Thickness` | 2 | Keyboard focus outline |
 
@@ -153,13 +165,13 @@ Two variants, both inside a `Border Classes="table"` with a header `Border Class
 
 ### Pagination
 
-`ui:Pagination` shows Previous, "Page 2 of 7", Next and an optional summary, such as "152 donors":
+`ui:Pagination` shows Précédent, "Page 2 sur 7", Suivant and an optional summary, such as "152 donateurs":
 
 `<ui:Pagination Page="{Binding Page}" TotalPages="{Binding TotalPages}" Summary="{Binding CountText}" PreviousCommand="{Binding PreviousPageCommand}" NextCommand="{Binding NextPageCommand}" />`
 
 - **States:** Previous is disabled on the first page and Next on the last, through the commands' `CanExecute`.
 - **Keyboard:** Tab to reach the buttons, Enter or Space to change the page.
-- **Accessibility:** screen readers announce the new page, and the buttons are named "Previous page" and "Next page".
+- **Accessibility:** screen readers announce the new page, and the buttons are named "Page précédente" and "Page suivante".
 
 ### Alert
 
@@ -187,6 +199,8 @@ A short status in a list, such as "Deactivated":
 | --- | --- | --- |
 | Neutral | `badge` | A plain status, such as "Not signed in yet" |
 | Success | `badge success` | A good status, such as "Active" |
+| Done | `badge solid` | A finished status, such as "Terminé" |
+| Category | `badge category` | Category of an article |
 | Danger | `badge danger` | A blocked status, such as "Deactivated" |
 
 ### Modal
@@ -207,7 +221,7 @@ A short status in a list, such as "Deactivated":
 
 ### Spinner
 
-`ui:Spinner` is a small turning circle that shows that something is loading. It takes the color of the text around it. Always put a word next to it, such as "Loading..." or "Saving...". Screen readers read it as "Loading".
+`ui:Spinner` is a small turning circle that shows that something is loading. It takes the color of the text around it. Always put a word next to it, such as "Loading..." or "Saving...". Screen readers read it as "Chargement".
 
 ### Form
 
@@ -223,9 +237,33 @@ A form puts the parts above together:
   - The primary action comes first, such as Save, then Cancel.
   - Save shows its loading state while the request runs.
 
+### Card and tile
+
+- `<Border Classes="card">` is a bordered block inside a page, such as "Activité récente".
+- `<Border Classes="tile">` is a tinted block that shows one figure: a `TextBlock Classes="label"` above a `TextBlock Classes="value"`. Add `danger` for a figure that needs attention.
+
+### Tab, link and chip
+
+- `<Button Classes="tab" Classes.active="..." />` is a tab of the main window.
+- `<Button Classes="link" />` is an underlined text action, such as "Tout voir". `<Button Classes="back" />` goes back to the page before.
+- `<Button Classes="chip" />` is a filter in use, which removes itself when pressed.
+
+### Empty state
+
+`ui:EmptyState` takes the place of an empty list: a title, an explanation and an optional button given as content.
+
+`<ui:EmptyState Title="Aucun donateur" Text="{Binding EmptyMessage}" />`
+
+### Field with its label on the left
+
+`<ui:FormField Classes="inline" />` puts the label on the left, as on the donor form. Inside a `Border Classes="form-panel"`, the fields are green.
+
 ## Screens using the library
 
-- **Donor list** (`DonorListView`): field, primary button, table with row buttons, pagination, error alert with Retry, empty state, loading state.
-- **Account management** (`AccountsView`): fields, selects, primary and danger buttons, selectable table, badges, success and error alerts, modal for the confirmation.
+Every screen of the app uses the library. `dotnet run --project src/MoissonMontreal.Desktop -- --demo` opens the app with made-up data, without the API and without a password.
 
-The other screens still use the temporary style. [replacement-plan.md](replacement-plan.md) gives the order and the estimate to move them to the library.
+| Screen | Data |
+| --- | --- |
+| Sign-in, donor list, donor form, accounts, price grid, price history | From the API |
+| Home, history, requests in progress, calculation, receipt preview | Empty until the API can list the donations and the receipts. Implement `IDonationData` with these routes, in place of `PendingDonationData` |
+| New donation | Title only: the screen has no mockup yet |

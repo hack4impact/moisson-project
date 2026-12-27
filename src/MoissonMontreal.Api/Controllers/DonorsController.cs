@@ -43,7 +43,11 @@ public class DonorsController(MoissonDbContext db) : ControllerBase
         donor.Type,
         donor.City,
         donor.BusinessCentralCode,
-        donor.IsActive);
+        donor.IsActive,
+        donor.Address,
+        donor.Phone,
+        donor.ContactPerson,
+        donor.Email);
 
     private static readonly Expression<Func<Donor, DonorDto>> AsDto = donor => new DonorDto(
         donor.Id,

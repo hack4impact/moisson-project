@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MoissonMontreal.Core.Authorization;
 using MoissonMontreal.Core.Dtos;
+using MoissonMontreal.Desktop.Models;
 using MoissonMontreal.Desktop.Services;
 
 namespace MoissonMontreal.Desktop.ViewModels;
@@ -12,13 +13,13 @@ namespace MoissonMontreal.Desktop.ViewModels;
 /// <summary>
 /// Logic of the main window: decides which page is shown and handles navigation.
 /// </summary>
-public partial class MainViewModel : ViewModelBase
+public partial class MainViewModel : ViewModelBase, INavigator
 {
     /// <summary>
     /// Message shown to an employee who signed in with Microsoft but has no active account in the app.
     /// It is the same for a deactivated account and an account never added, so it does not reveal which accounts exist.
     /// </summary>
-    private const string NoAccessMessage = "You do not have access to this app. Contact an administrator.";
+    private const string NoAccessMessage = "Vous n'avez pas accès à cette application. Communiquez avec l'administration.";
 
     /// <summary>
     /// Creates a new API client each time a page needs one.
@@ -29,6 +30,11 @@ public partial class MainViewModel : ViewModelBase
     /// Signs the user in and out, shared by the whole app.
     /// </summary>
     private readonly IAuthService _authService;
+
+    /// <summary>
+    /// Gives the donations to the screens.
+    /// </summary>
+    private readonly IDonationData _donationData;
 
     /// <summary>
     /// Signed-in employee and their role, or null before sign-in or when the API could not be reached.
@@ -42,24 +48,55 @@ public partial class MainViewModel : ViewModelBase
     public partial ViewModelBase CurrentPage { get; set; }
 
     /// <summary>
-    /// <c>true</c> once the user has signed in, <c>false</c> after sign-out. Shows the navigation bar and the Sign out button.
+    /// <c>true</c> once the user has signed in, <c>false</c> after sign-out. Shows the tabs and the profile menu.
     /// </summary>
     [ObservableProperty]
     public partial bool IsSignedIn { get; set; }
 
     /// <summary>
-    /// <c>true</c> when the signed-in employee is an administrator. Shows the Accounts button; the API checks it again on every request.
+    /// <c>true</c> when the signed-in employee is an administrator. Shows Comptes in the profile menu; the API checks it again on every request.
     /// </summary>
     [ObservableProperty]
     public partial bool IsAdmin { get; set; }
+
+    /// <summary>
+    /// Tab of the current page, highlighted in the navigation.
+    /// </summary>
+    [ObservableProperty]
+    public partial AppTab SelectedTab { get; set; }
+
+    /// <summary>
+    /// Greeting shown in the header, such as "BONJOUR, FLORENCE".
+    /// </summary>
+    [ObservableProperty]
+    public partial string Greeting { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Initials shown in the profile button, such as "FP".
+    /// </summary>
+    [ObservableProperty]
+    public partial string Initials { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Full name shown at the top of the profile menu.
+    /// </summary>
+    [ObservableProperty]
+    public partial string UserName { get; set; } = string.Empty;
+
+    /// <summary>
+    /// <c>true</c> when the app shows made-up data. The header then says so.
+    /// </summary>
+    public bool IsDemo => _donationData.IsSample;
 
     /// <summary>
     /// Creates the main ViewModel and shows the login page.
     /// </summary>
     /// <param name="createApiClient">Function that returns a new API client on each call.</param>
     /// <param name="authService">Service that signs the user in and out.</param>
-    public MainViewModel(Func<IApiClient> createApiClient, IAuthService authService)
+    /// <param name="donationData">Gives the donations to the screens.</param>
+    public MainViewModel(Func<IApiClient> createApiClient, IAuthService authService, IDonationData donationData)
     {
+        _donationData = donationData;
         _createApiClient = createApiClient;
         _authService = authService;
         CurrentPage = CreateLoginPage();
@@ -85,9 +122,27 @@ public partial class MainViewModel : ViewModelBase
         }
 
         _currentUser = me.Value;
+        ShowUser(me.Value?.Name ?? me.Value?.Email ?? _authService.UserName);
         IsAdmin = me.Value?.Role == RoleCodes.Admin;
         IsSignedIn = true;
         ShowHome();
+    }
+
+    /// <summary>
+    /// Fills the greeting, the initials and the name of the header.
+    /// </summary>
+    /// <param name="name">Name or email of the employee, or null when it is not known.</param>
+    private void ShowUser(string? name)
+    {
+        var words = (name ?? string.Empty).Split('@')[0].Split([' ', '.'], StringSplitOptions.RemoveEmptyEntries);
+        UserName = name ?? string.Empty;
+        Greeting = words.Length == 0 ? "BONJOUR" : $"BONJOUR, {words[0].ToUpper(DisplayText.Culture)}";
+        Initials = words.Length switch
+        {
+            0 => "?",
+            1 => words[0][..1].ToUpper(DisplayText.Culture),
+            _ => $"{words[0][0]}{words[^1][0]}".ToUpper(DisplayText.Culture),
+        };
     }
 
     /// <summary>
@@ -108,7 +163,7 @@ public partial class MainViewModel : ViewModelBase
         {
             if (CurrentPage is LoginViewModel loginPage)
             {
-                loginPage.ErrorMessage = "Could not restore your session. Check your internet connection and sign in again.";
+                loginPage.ErrorMessage = "Impossible de rétablir votre session. Vérifiez votre connexion Internet, puis reconnectez-vous.";
             }
         }
     }
@@ -119,16 +174,18 @@ public partial class MainViewModel : ViewModelBase
     [RelayCommand]
     private void ShowHome()
     {
-        CurrentPage = new HomeViewModel(_createApiClient());
+        CurrentPage = new HomeViewModel(_createApiClient(), _donationData, this);
+        SelectedTab = AppTab.Home;
     }
 
     /// <summary>
-    /// Shows the donations page.
+    /// Shows the page of a new donation.
     /// </summary>
     [RelayCommand]
     private void ShowDonations()
     {
         CurrentPage = new DonationsViewModel();
+        SelectedTab = AppTab.None;
     }
 
     /// <summary>
@@ -143,6 +200,86 @@ public partial class MainViewModel : ViewModelBase
             _createApiClient(),
             donorId => CurrentPage = new DonorsViewModel(_createApiClient(), donorId, () => CurrentPage = list!));
         CurrentPage = list;
+        SelectedTab = AppTab.Donors;
+    }
+
+    /// <summary>
+    /// Shows the history of the donations.
+    /// </summary>
+    [RelayCommand]
+    private void ShowHistory()
+    {
+        CurrentPage = new HistoryViewModel(_donationData, this);
+        SelectedTab = AppTab.History;
+    }
+
+    /// <summary>
+    /// Shows the requests in progress.
+    /// </summary>
+    [RelayCommand]
+    private void ShowRequests()
+    {
+        CurrentPage = new RequestsViewModel(_donationData, this);
+        SelectedTab = AppTab.Requests;
+    }
+
+    /// <summary>
+    /// Shows the price grid. The history of an item comes back to the same grid, with its search and its page.
+    /// </summary>
+    [RelayCommand]
+    private void ShowPrices()
+    {
+        PriceGridViewModel? grid = null;
+        grid = new PriceGridViewModel(
+            _createApiClient(),
+            _donationData,
+            item => CurrentPage = new PriceHistoryViewModel(_createApiClient(), _donationData, item, () => CurrentPage = grid!));
+        CurrentPage = grid;
+        SelectedTab = AppTab.Prices;
+    }
+
+    /// <inheritdoc/>
+    public void Open(AppTab tab)
+    {
+        switch (tab)
+        {
+            case AppTab.Donors: ShowDonors(); break;
+            case AppTab.History: ShowHistory(); break;
+            case AppTab.Requests: ShowRequests(); break;
+            case AppTab.Prices: ShowPrices(); break;
+            default: ShowHome(); break;
+        }
+    }
+
+    /// <inheritdoc/>
+    public void OpenCalculation(DonationRecord donation, AppTab from)
+    {
+        var back = CurrentPage;
+        CalculationViewModel? page = null;
+        page = new CalculationViewModel(
+            donation,
+            () => GoBack(back, from),
+            () => CurrentPage = new ReceiptViewModel(donation, () => CurrentPage = page!));
+        CurrentPage = page;
+        SelectedTab = donation.IsOpen ? AppTab.Requests : from;
+    }
+
+    /// <inheritdoc/>
+    public void OpenReceipt(DonationRecord donation, AppTab from)
+    {
+        var back = CurrentPage;
+        CurrentPage = new ReceiptViewModel(donation, () => GoBack(back, from));
+    }
+
+    /// <summary>
+    /// Shows again the page another one was opened from, as it was.
+    /// </summary>
+    /// <param name="page">Page to show.</param>
+    /// <param name="tab">Tab of this page.</param>
+    private void GoBack(ViewModelBase page, AppTab tab)
+    {
+        CurrentPage = page;
+        SelectedTab = tab;
     }
 
     /// <summary>
@@ -154,6 +291,7 @@ public partial class MainViewModel : ViewModelBase
         if (IsAdmin)
         {
             CurrentPage = new AccountsViewModel(_createApiClient(), _currentUser?.Email);
+            SelectedTab = AppTab.None;
         }
     }
 
@@ -178,7 +316,7 @@ public partial class MainViewModel : ViewModelBase
         }
         catch (Exception)
         {
-            loginPage.ErrorMessage = "Sign-out failed: your session may still be saved on this computer. Restart the app and sign out again.";
+            loginPage.ErrorMessage = "La déconnexion a échoué : votre session est peut-être encore enregistrée sur cet ordinateur. Redémarrez l'application, puis déconnectez-vous de nouveau.";
         }
 
         _currentUser = null;

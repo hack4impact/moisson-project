@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MoissonMontreal.Core.Dtos;
+using MoissonMontreal.Desktop.Models;
 using MoissonMontreal.Desktop.Services;
 
 namespace MoissonMontreal.Desktop.ViewModels;
@@ -34,7 +35,7 @@ public partial class AccountsViewModel : ViewModelBase
     /// <summary>
     /// Title of the page.
     /// </summary>
-    public string Title => "Accounts";
+    public string Title => "Comptes";
 
     /// <summary>
     /// Every account, active ones first, as returned by the API.
@@ -190,7 +191,7 @@ public partial class AccountsViewModel : ViewModelBase
     private async Task AddAsync()
     {
         var result = await _apiClient.CreateAccountAsync(new AccountCreateRequest(NewEmail, NewDisplayName, NewRole?.Code));
-        if (await ShowResultAsync(result, $"{NewDisplayName} was added. They can sign in with {NewEmail}."))
+        if (await ShowResultAsync(result, $"Le compte de {NewDisplayName} a été ajouté. La connexion se fait avec {NewEmail}."))
         {
             NewEmail = string.Empty;
             NewDisplayName = string.Empty;
@@ -211,7 +212,7 @@ public partial class AccountsViewModel : ViewModelBase
 
         var result = await _apiClient.UpdateAccountAsync(
             account.Id, new AccountUpdateRequest(EditEmail, EditDisplayName, account.Version));
-        await ShowResultAsync(result, "The name and email were saved.");
+        await ShowResultAsync(result, "Le nom et le courriel ont été enregistrés.");
     }
 
     /// <summary>
@@ -226,10 +227,10 @@ public partial class AccountsViewModel : ViewModelBase
         }
 
         Ask(
-            $"Change the role of {account.DisplayName} from {account.RoleName} to {role.Name}? It takes effect on their next action.",
+            $"Changer le rôle de {account.DisplayName} de « {DisplayText.Role(account.RoleCode)} » à « {DisplayText.Role(role.Code)} » ? Le changement s'applique dès la prochaine action.",
             async () => await ShowResultAsync(
                 await _apiClient.ChangeAccountRoleAsync(account.Id, new AccountRoleRequest(role.Code, account.Version)),
-                $"{account.DisplayName} is now {role.Name}."));
+                $"Nouveau rôle de {account.DisplayName} : {DisplayText.Role(role.Code)}."));
     }
 
     /// <summary>
@@ -244,10 +245,10 @@ public partial class AccountsViewModel : ViewModelBase
         }
 
         Ask(
-            $"Remove the access of {account.DisplayName}? They are refused from their next action. The account and its history are kept.",
+            $"Retirer l'accès de {account.DisplayName} ? L'accès est refusé dès la prochaine action. Le compte et son historique sont conservés.",
             async () => await ShowResultAsync(
                 await _apiClient.DeactivateAccountAsync(account.Id, account.Version),
-                $"{account.DisplayName} no longer has access."));
+                $"L'accès de {account.DisplayName} a été retiré."));
     }
 
     /// <summary>
@@ -262,10 +263,10 @@ public partial class AccountsViewModel : ViewModelBase
         }
 
         Ask(
-            $"Give the access back to {account.DisplayName}?",
+            $"Redonner l'accès à {account.DisplayName} ?",
             async () => await ShowResultAsync(
                 await _apiClient.ReactivateAccountAsync(account.Id, account.Version),
-                $"{account.DisplayName} has access again."));
+                $"L'accès de {account.DisplayName} a été rétabli."));
     }
 
     /// <summary>

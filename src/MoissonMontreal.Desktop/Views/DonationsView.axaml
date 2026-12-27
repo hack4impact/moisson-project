@@ -8,8 +8,9 @@
         <vm:DonationsViewModel />
     </Design.DataContext>
 
-    <TextBlock Text="{Binding Title}"
-               HorizontalAlignment="Center"
-               VerticalAlignment="Center" />
+    <StackPanel Margin="{StaticResource Padding.Page}" Spacing="{StaticResource Space.L}">
+        <TextBlock Classes="h1" Text="{Binding Title}" />
+        <TextBlock Classes="muted" Text="La saisie d'un don n'est pas encore disponible." TextWrapping="Wrap" />
+    </StackPanel>
 
 </UserControl>

@@ -1,0 +1,173 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:MoissonMontreal.Desktop.ViewModels"
+             xmlns:m="using:MoissonMontreal.Desktop.Models"
+             xmlns:views="using:MoissonMontreal.Desktop.Views"
+             xmlns:ui="using:MoissonMontreal.Desktop.Controls"
+             xmlns:design="using:MoissonMontreal.Desktop.Design"
+             x:Class="MoissonMontreal.Desktop.Views.HistoryView"
+             x:DataType="vm:HistoryViewModel"
+             x:Name="Root"
+             Design.DataContext="{x:Static design:DesignData.History}">
+
+    <ScrollViewer>
+        <StackPanel Margin="{StaticResource Padding.Page}" Spacing="{StaticResource Space.L}">
+            <TextBlock Classes="h1" Text="Historique" />
+            <Grid ColumnDefinitions="1.3*,*,*,*" ColumnSpacing="14">
+                <ui:FormField Label="Recherche">
+                    <TextBox Text="{Binding SearchText}" PlaceholderText="Nom du donateur ou n° de reçu" />
+                </ui:FormField>
+                <ui:FormField Grid.Column="1" Label="Date">
+                    <ComboBox ItemsSource="{Binding Periods}" SelectedItem="{Binding SelectedPeriod}" HorizontalAlignment="Stretch" />
+                </ui:FormField>
+                <ui:FormField Grid.Column="2" Label="Donateur">
+                    <ComboBox ItemsSource="{Binding Donors}" SelectedItem="{Binding SelectedDonor}" HorizontalAlignment="Stretch" />
+                </ui:FormField>
+                <ui:FormField Grid.Column="3" Label="Statut">
+                    <ComboBox ItemsSource="{Binding Statuses}" SelectedItem="{Binding SelectedStatus}" HorizontalAlignment="Stretch" />
+                </ui:FormField>
+            </Grid>
+            <DockPanel IsVisible="{Binding !IsPending}">
+                <TextBlock DockPanel.Dock="Right" Classes="caption muted" Text="{Binding CountText}" VerticalAlignment="Center"
+                           AutomationProperties.LiveSetting="Polite" />
+                <StackPanel Orientation="Horizontal" Spacing="10" MinHeight="28">
+                    <ItemsControl ItemsSource="{Binding Filters}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal" Spacing="8" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:FilterChip">
+                                <Button Classes="chip" Command="{Binding RemoveCommand}" AutomationProperties.Name="{Binding RemoveName}">
+                                    <StackPanel Orientation="Horizontal" Spacing="7">
+                                        <TextBlock Text="{Binding Label}" />
+                                        <Path Data="M0 0 L8 8 M8 0 L0 8" Stroke="{DynamicResource Brush.PrimaryText}" StrokeThickness="1.6" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Button Classes="link" Content="Effacer les filtres" Command="{Binding ClearFiltersCommand}" IsVisible="{Binding HasFilters}" />
+                </StackPanel>
+            </DockPanel>
+
+            <ui:EmptyState IsVisible="{Binding IsPending}"
+                              Title="L'historique n'est pas encore disponible"
+                              Text="Les dons s'afficheront ici dès que le serveur pourra les fournir." />
+            <ui:EmptyState IsVisible="{Binding HasNoMatch}"
+                              Title="Aucun don ne correspond à ces filtres"
+                              Text="Essayez une autre période, un autre donateur ou un autre statut.">
+                <Button Content="Effacer les filtres" Command="{Binding ClearFiltersCommand}" HorizontalAlignment="Center" />
+            </ui:EmptyState>
+
+            <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding HasResults}">
+                <StackPanel>
+                    <Border Classes="table-header" Padding="12,10">
+                        <Grid ColumnDefinitions="100,110,*,95,80,110,70" ColumnSpacing="10">
+                            <TextBlock Text="Date" />
+                            <TextBlock Grid.Column="1" Text="N° de reçu" />
+                            <TextBlock Grid.Column="2" Text="Donateur" />
+                            <TextBlock Grid.Column="3" Classes="right" Text="Valeur" />
+                            <TextBlock Grid.Column="4" Classes="right" Text="Poids" />
+                            <TextBlock Grid.Column="5" Text="Statut" Margin="10,0,0,0" />
+                            <TextBlock Grid.Column="6" Classes="right" Text="Reçu" />
+                        </Grid>
+                    </Border>
+                    <ListBox Classes="table" ItemsSource="{Binding Results}" SelectedItem="{Binding Selected}" AutomationProperties.Name="Dons">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="m:DonationRecord">
+                                <Grid ColumnDefinitions="100,110,*,95,80,110,70" ColumnSpacing="10" MinHeight="32">
+                                    <TextBlock Text="{Binding SubmittedText}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1" Classes="muted" Text="{Binding NumberText}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="2" Classes="medium" Text="{Binding Donor}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Grid.Column="3" Classes="right" Text="{Binding ValueText}" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="4" Classes="right" Text="{Binding WeightText}" VerticalAlignment="Center" />
+                                    <views:DonationBadge Grid.Column="5" Margin="10,0,0,0" />
+                                    <Button Grid.Column="6" Classes="link" Content="Voir" HorizontalAlignment="Right"
+                                            IsVisible="{Binding IsIssued}"
+                                            Command="{Binding #Root.((vm:HistoryViewModel)DataContext).ShowReceiptCommand}"
+                                            CommandParameter="{Binding}" />
+                                    <TextBlock Grid.Column="6" Classes="right muted" Text="-" VerticalAlignment="Center" IsVisible="{Binding !IsIssued}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </StackPanel>
+
+                <Border Grid.Column="1" Classes="card" Width="330" Margin="20,0,0,0" VerticalAlignment="Top" IsVisible="{Binding HasSelection}">
+                    <ContentControl Content="{Binding Selected}">
+                        <ContentControl.ContentTemplate>
+                            <DataTemplate x:DataType="m:DonationRecord">
+                                <StackPanel Spacing="14">
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Classes="icon" AutomationProperties.Name="Fermer le détail"
+                                                Command="{Binding #Root.((vm:HistoryViewModel)DataContext).CloseDetailCommand}">
+                                            <Path Data="M0 0 L10 10 M10 0 L0 10" Stroke="{DynamicResource Brush.TextMuted}" StrokeThickness="2" />
+                                        </Button>
+                                        <StackPanel>
+                                            <TextBlock Classes="h3" Text="{Binding Donor}" TextWrapping="Wrap" />
+                                            <TextBlock Classes="caption muted" Text="{Binding ReceiptNumber, StringFormat='Reçu {0}'}"
+                                                       IsVisible="{Binding IsIssued}" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <views:DonationBadge />
+                                    <UniformGrid Columns="2" ColumnSpacing="10" RowSpacing="10">
+                                        <Border Classes="tile" Padding="12,9">
+                        <StackPanel Spacing="2">
+                            <TextBlock Classes="label" Text="Valeur du don" />
+                            <TextBlock Classes="h3" Text="{Binding ValueText}" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Border>
+                                        <Border Classes="tile" Padding="12,9">
+                        <StackPanel Spacing="2">
+                            <TextBlock Classes="label" Text="Poids total" />
+                            <TextBlock Classes="h3" Text="{Binding WeightText}" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Border>
+                                        <Border Classes="tile" Padding="12,9">
+                        <StackPanel Spacing="2">
+                            <TextBlock Classes="label" Text="Reçu le" />
+                            <TextBlock Classes="strong" Text="{Binding ReceivedText}" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Border>
+                                        <Border Classes="tile" Padding="12,9">
+                        <StackPanel Spacing="2">
+                            <TextBlock Classes="label" Text="Saisi par" />
+                            <TextBlock Classes="strong" Text="{Binding EnteredBy}" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Border>
+                                    </UniformGrid>
+                                    <TextBlock Classes="label" Text="Activité" />
+                                    <Border BorderBrush="{DynamicResource Brush.Tab}" BorderThickness="2,0,0,0" Padding="12,0,0,0">
+                                        <ItemsControl ItemsSource="{Binding Steps}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <StackPanel Spacing="10" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="m:DonationStep">
+                                                    <StackPanel>
+                                                        <TextBlock Classes="strong" Text="{Binding Title}" Foreground="{DynamicResource Brush.Primary}" IsVisible="{Binding IsCurrent}" />
+                                                        <TextBlock Text="{Binding Title}" IsVisible="{Binding !IsCurrent}" />
+                                                        <TextBlock Classes="caption muted" Text="{Binding Detail}" TextWrapping="Wrap" />
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </Border>
+                                    <TextBlock Classes="caption muted" Text="Le reçu sera disponible une fois émis." TextWrapping="Wrap" IsVisible="{Binding !IsIssued}" />
+                                    <Button Content="Voir le calcul" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                                            Command="{Binding #Root.((vm:HistoryViewModel)DataContext).ShowCalculationCommand}"
+                                            CommandParameter="{Binding}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ContentControl.ContentTemplate>
+                    </ContentControl>
+                </Border>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+
+</UserControl>

@@ -1,48 +1,55 @@
 <!--
     Design tokens of the desktop app: colors, typography, spacing and corner radii.
-    Every value is a PLACEHOLDER until the color palette and the typography are chosen.
+    The colors and the font come from the high-fidelity mockups in Figma.
     Change the values here only: the components and the screens use these keys.
     DesignTokenContrastTests checks the color pairs against WCAG AA, and docs/design/components.md lists every value.
 -->
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <Color x:Key="Color.Primary">#1F5FAD</Color>
-    <Color x:Key="Color.PrimaryHover">#194E8F</Color>
-    <Color x:Key="Color.PrimaryPressed">#143F73</Color>
+    <Color x:Key="Color.Primary">#237A22</Color>
+    <Color x:Key="Color.PrimaryHover">#1F5E1F</Color>
+    <Color x:Key="Color.PrimaryPressed">#174817</Color>
     <Color x:Key="Color.OnPrimary">#FFFFFF</Color>
 
-    <Color x:Key="Color.Text">#1A1A1A</Color>
-    <Color x:Key="Color.TextMuted">#595959</Color>
+    <Color x:Key="Color.Text">#1F2A1F</Color>
+    <Color x:Key="Color.TextMuted">#5E6B5E</Color>
     <Color x:Key="Color.Background">#FFFFFF</Color>
-    <Color x:Key="Color.Surface">#F5F5F5</Color>
-    <Color x:Key="Color.SurfaceAlt">#EBEBEB</Color>
-    <Color x:Key="Color.Border">#D0D0D0</Color>
-    <Color x:Key="Color.BorderStrong">#767676</Color>
-    <Color x:Key="Color.Selection">#E8F0FB</Color>
-    <Color x:Key="Color.Focus">#1F5FAD</Color>
+    <Color x:Key="Color.Surface">#F3F7EE</Color>
+    <Color x:Key="Color.SurfaceAlt">#EEF4E6</Color>
+    <Color x:Key="Color.Border">#92A193</Color>
+    <Color x:Key="Color.Separator">#E3E8DF</Color>
+    <Color x:Key="Color.BorderStrong">#7C8C7D</Color>
+    <Color x:Key="Color.Selection">#E6F1DA</Color>
+    <Color x:Key="Color.Focus">#1F5E1F</Color>
+    <Color x:Key="Color.PrimaryText">#1F5E1F</Color>
+    <Color x:Key="Color.Page">#DCE7CE</Color>
+    <Color x:Key="Color.Panel">#DAE8CA</Color>
+    <Color x:Key="Color.PanelField">#AED77D</Color>
+    <Color x:Key="Color.Tab">#AED581</Color>
 
-    <Color x:Key="Color.Danger">#B3261E</Color>
-    <Color x:Key="Color.DangerHover">#8C1D18</Color>
+    <Color x:Key="Color.Danger">#B33000</Color>
+    <Color x:Key="Color.DangerHover">#8F2600</Color>
     <Color x:Key="Color.OnDanger">#FFFFFF</Color>
-    <Color x:Key="Color.DangerSurface">#FDECEA</Color>
-    <Color x:Key="Color.DangerText">#8C1D18</Color>
+    <Color x:Key="Color.DangerSurface">#FFF1EA</Color>
+    <Color x:Key="Color.DangerText">#B33000</Color>
+    <Color x:Key="Color.DangerBadge">#FFE3D6</Color>
 
-    <Color x:Key="Color.Success">#1E7B34</Color>
-    <Color x:Key="Color.SuccessSurface">#E8F5EC</Color>
-    <Color x:Key="Color.SuccessText">#14532D</Color>
+    <Color x:Key="Color.Success">#237A22</Color>
+    <Color x:Key="Color.SuccessSurface">#D9F0D8</Color>
+    <Color x:Key="Color.SuccessText">#1E7A1D</Color>
 
-    <Color x:Key="Color.Warning">#B26A00</Color>
-    <Color x:Key="Color.WarningSurface">#FFF4E0</Color>
-    <Color x:Key="Color.WarningText">#7A4A00</Color>
+    <Color x:Key="Color.Warning">#E24A12</Color>
+    <Color x:Key="Color.WarningSurface">#FFFFFF</Color>
+    <Color x:Key="Color.WarningText">#1F2A1F</Color>
 
-    <Color x:Key="Color.Info">#1F5FAD</Color>
-    <Color x:Key="Color.InfoSurface">#E8F0FB</Color>
-    <Color x:Key="Color.InfoText">#174A87</Color>
+    <Color x:Key="Color.Info">#237A22</Color>
+    <Color x:Key="Color.InfoSurface">#F3F7EE</Color>
+    <Color x:Key="Color.InfoText">#1F2A1F</Color>
 
-    <Color x:Key="Color.DisabledBackground">#E6E6E6</Color>
-    <Color x:Key="Color.DisabledText">#6B6B6B</Color>
-    <Color x:Key="Color.Overlay">#66000000</Color>
+    <Color x:Key="Color.DisabledBackground">#E9EDE5</Color>
+    <Color x:Key="Color.DisabledText">#667266</Color>
+    <Color x:Key="Color.Overlay">#801F2A1F</Color>
 
     <SolidColorBrush x:Key="Brush.Primary" Color="{StaticResource Color.Primary}" />
     <SolidColorBrush x:Key="Brush.PrimaryHover" Color="{StaticResource Color.PrimaryHover}" />
@@ -54,14 +61,21 @@
     <SolidColorBrush x:Key="Brush.Surface" Color="{StaticResource Color.Surface}" />
     <SolidColorBrush x:Key="Brush.SurfaceAlt" Color="{StaticResource Color.SurfaceAlt}" />
     <SolidColorBrush x:Key="Brush.Border" Color="{StaticResource Color.Border}" />
+    <SolidColorBrush x:Key="Brush.Separator" Color="{StaticResource Color.Separator}" />
     <SolidColorBrush x:Key="Brush.BorderStrong" Color="{StaticResource Color.BorderStrong}" />
     <SolidColorBrush x:Key="Brush.Selection" Color="{StaticResource Color.Selection}" />
     <SolidColorBrush x:Key="Brush.Focus" Color="{StaticResource Color.Focus}" />
+    <SolidColorBrush x:Key="Brush.PrimaryText" Color="{StaticResource Color.PrimaryText}" />
+    <SolidColorBrush x:Key="Brush.Page" Color="{StaticResource Color.Page}" />
+    <SolidColorBrush x:Key="Brush.Panel" Color="{StaticResource Color.Panel}" />
+    <SolidColorBrush x:Key="Brush.PanelField" Color="{StaticResource Color.PanelField}" />
+    <SolidColorBrush x:Key="Brush.Tab" Color="{StaticResource Color.Tab}" />
     <SolidColorBrush x:Key="Brush.Danger" Color="{StaticResource Color.Danger}" />
     <SolidColorBrush x:Key="Brush.DangerHover" Color="{StaticResource Color.DangerHover}" />
     <SolidColorBrush x:Key="Brush.OnDanger" Color="{StaticResource Color.OnDanger}" />
     <SolidColorBrush x:Key="Brush.DangerSurface" Color="{StaticResource Color.DangerSurface}" />
     <SolidColorBrush x:Key="Brush.DangerText" Color="{StaticResource Color.DangerText}" />
+    <SolidColorBrush x:Key="Brush.DangerBadge" Color="{StaticResource Color.DangerBadge}" />
     <SolidColorBrush x:Key="Brush.Success" Color="{StaticResource Color.Success}" />
     <SolidColorBrush x:Key="Brush.SuccessSurface" Color="{StaticResource Color.SuccessSurface}" />
     <SolidColorBrush x:Key="Brush.SuccessText" Color="{StaticResource Color.SuccessText}" />
@@ -75,14 +89,16 @@
     <SolidColorBrush x:Key="Brush.DisabledText" Color="{StaticResource Color.DisabledText}" />
     <SolidColorBrush x:Key="Brush.Overlay" Color="{StaticResource Color.Overlay}" />
 
-    <FontFamily x:Key="Font.Family">fonts:Inter#Inter, $Default</FontFamily>
+    <FontFamily x:Key="Font.Family">avares://MoissonMontreal.Desktop/Assets/Fonts#Nunito Sans, $Default</FontFamily>
     <x:Double x:Key="Font.SizeCaption">12</x:Double>
     <x:Double x:Key="Font.SizeBody">14</x:Double>
     <x:Double x:Key="Font.SizeSubtitle">16</x:Double>
     <x:Double x:Key="Font.SizeTitle">20</x:Double>
     <x:Double x:Key="Font.SizePageTitle">24</x:Double>
-    <FontWeight x:Key="Font.WeightRegular">Normal</FontWeight>
-    <FontWeight x:Key="Font.WeightStrong">SemiBold</FontWeight>
+    <x:Double x:Key="Font.SizeValue">28</x:Double>
+    <FontWeight x:Key="Font.WeightRegular">Medium</FontWeight>
+    <FontWeight x:Key="Font.WeightMedium">SemiBold</FontWeight>
+    <FontWeight x:Key="Font.WeightStrong">Bold</FontWeight>
 
     <x:Double x:Key="Space.XS">4</x:Double>
     <x:Double x:Key="Space.S">8</x:Double>
@@ -93,11 +109,14 @@
     <Thickness x:Key="Padding.Control">12,8</Thickness>
     <Thickness x:Key="Padding.Cell">12,10</Thickness>
     <Thickness x:Key="Padding.Card">16</Thickness>
-    <Thickness x:Key="Padding.Page">24</Thickness>
+    <Thickness x:Key="Padding.Button">18,8</Thickness>
+    <Thickness x:Key="Padding.Page">28</Thickness>
 
-    <CornerRadius x:Key="Radius.S">4</CornerRadius>
-    <CornerRadius x:Key="Radius.M">6</CornerRadius>
-    <CornerRadius x:Key="Radius.L">8</CornerRadius>
+    <CornerRadius x:Key="Radius.S">6</CornerRadius>
+    <CornerRadius x:Key="Radius.M">8</CornerRadius>
+    <CornerRadius x:Key="Radius.L">10</CornerRadius>
+    <CornerRadius x:Key="Radius.Button">15</CornerRadius>
+    <CornerRadius x:Key="Radius.Tab">8,8,0,0</CornerRadius>
     <CornerRadius x:Key="Radius.Full">999</CornerRadius>
 
     <Thickness x:Key="Focus.Thickness">2</Thickness>

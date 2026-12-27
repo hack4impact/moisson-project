@@ -19,7 +19,7 @@ public class ApiClient : IApiClient
     /// <summary>
     /// Message shown when the API cannot be reached at all.
     /// </summary>
-    private const string ServerUnavailableMessage = "The server is unavailable. Check your internet connection and try again.";
+    private const string ServerUnavailableMessage = "Le serveur ne répond pas. Vérifiez votre connexion Internet, puis réessayez.";
 
     /// <summary>
     /// HTTP client configured in <c>App</c> with the API's base address and timeout.
@@ -87,6 +87,14 @@ public class ApiClient : IApiClient
     public Task<ApiResult<AccountDto>> ReactivateAccountAsync(int id, uint version, CancellationToken cancellationToken = default) =>
         SendAsync<AccountDto>(HttpMethod.Post, $"api/accounts/{id}/reactivate", new AccountVersionRequest(version), cancellationToken);
 
+    /// <inheritdoc/>
+    public Task<ApiResult<List<CatalogItemDto>>> GetCatalogItemsAsync(CancellationToken cancellationToken = default) =>
+        SendAsync<List<CatalogItemDto>>(HttpMethod.Get, "api/catalog-items", null, cancellationToken);
+
+    /// <inheritdoc/>
+    public Task<ApiResult<PriceHistoryDto>> GetPriceHistoryAsync(Guid catalogItemId, CancellationToken cancellationToken = default) =>
+        SendAsync<PriceHistoryDto>(HttpMethod.Get, $"api/catalog-items/{catalogItemId}/prices", null, cancellationToken);
+
     /// <summary>
     /// Sends a request and turns the answer into a value or a message the screen can show.
     /// </summary>
@@ -114,7 +122,7 @@ public class ApiClient : IApiClient
 
             var value = await response.Content.ReadFromJsonAsync<T>(cancellationToken);
             return value is null
-                ? ApiResult<T>.Fail(response.StatusCode, "The server sent an empty answer.")
+                ? ApiResult<T>.Fail(response.StatusCode, "Le serveur a envoyé une réponse vide.")
                 : ApiResult<T>.Ok(value, response.StatusCode);
         }
         catch (HttpRequestException)
@@ -160,9 +168,9 @@ public class ApiClient : IApiClient
 
         return response.StatusCode switch
         {
-            HttpStatusCode.Unauthorized => "Your session has expired. Sign out and sign in again.",
-            HttpStatusCode.Forbidden => "You do not have access to this action.",
-            _ => $"The server refused the request ({(int)response.StatusCode}).",
+            HttpStatusCode.Unauthorized => "Votre session a expiré. Déconnectez-vous, puis reconnectez-vous.",
+            HttpStatusCode.Forbidden => "Vous n'avez pas accès à cette action.",
+            _ => $"Le serveur a refusé la demande ({(int)response.StatusCode}).",
         };
     }
 

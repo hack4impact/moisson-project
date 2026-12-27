@@ -51,6 +51,17 @@ public class DesignTokenTests
         { "Color.Success", "Color.SuccessSurface", Graphic },
         { "Color.Warning", "Color.WarningSurface", Graphic },
         { "Color.Info", "Color.InfoSurface", Graphic },
+        { "Color.PrimaryText", "Color.Background", Text },
+        { "Color.PrimaryText", "Color.Surface", Text },
+        { "Color.PrimaryText", "Color.SurfaceAlt", Text },
+        { "Color.PrimaryText", "Color.Tab", Text },
+        { "Color.PrimaryText", "Color.Panel", Text },
+        { "Color.Primary", "Color.Surface", Text },
+        { "Color.Text", "Color.Panel", Text },
+        { "Color.Text", "Color.PanelField", Text },
+        { "Color.TextMuted", "Color.PanelField", Graphic },
+        { "Color.DangerText", "Color.Panel", Text },
+        { "Color.DangerText", "Color.DangerBadge", Text },
     };
 
     /// <summary>

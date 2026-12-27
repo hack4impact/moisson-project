@@ -1,0 +1,52 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:MoissonMontreal.Desktop.ViewModels"
+             xmlns:m="using:MoissonMontreal.Desktop.Models"
+             xmlns:views="using:MoissonMontreal.Desktop.Views"
+             xmlns:ui="using:MoissonMontreal.Desktop.Controls"
+             xmlns:design="using:MoissonMontreal.Desktop.Design"
+             x:Class="MoissonMontreal.Desktop.Views.RequestsView"
+             x:DataType="vm:RequestsViewModel"
+             x:Name="Root"
+             Design.DataContext="{x:Static design:DesignData.Requests}">
+
+    <ScrollViewer>
+        <StackPanel Margin="{StaticResource Padding.Page}" Spacing="{StaticResource Space.L}">
+            <StackPanel Spacing="2">
+                <TextBlock Classes="h1" Text="Demandes en cours" />
+                <TextBlock Classes="muted" Text="Dons dont le reçu n'est pas encore émis." />
+            </StackPanel>
+            <ui:EmptyState Title="Aucune demande en cours" Text="{Binding EmptyMessage}" IsVisible="{Binding EmptyMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <StackPanel IsVisible="{Binding HasRequests}">
+                <Border Classes="table-header">
+                    <Grid ColumnDefinitions="110,*,110,90,140,100" ColumnSpacing="12">
+                        <TextBlock Text="Soumis le" />
+                        <TextBlock Grid.Column="1" Text="Donateur" />
+                        <TextBlock Grid.Column="2" Classes="right" Text="Valeur" />
+                        <TextBlock Grid.Column="3" Classes="right" Text="Poids" />
+                        <TextBlock Grid.Column="4" Text="Statut" Margin="16,0,0,0" />
+                    </Grid>
+                </Border>
+                <ItemsControl ItemsSource="{Binding Requests}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="m:DonationRecord">
+                            <Border Classes="table-line">
+                                <Grid ColumnDefinitions="110,*,110,90,140,100" ColumnSpacing="12">
+                                    <TextBlock Text="{Binding SubmittedText}" />
+                                    <TextBlock Grid.Column="1" Classes="medium" Text="{Binding Donor}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Grid.Column="2" Classes="right" Text="{Binding ValueText}" />
+                                    <TextBlock Grid.Column="3" Classes="right" Text="{Binding WeightText}" />
+                                    <views:DonationBadge Grid.Column="4" Margin="16,0,0,0" />
+                                    <Button Grid.Column="5" Content="Ouvrir" HorizontalAlignment="Right"
+                                            Command="{Binding #Root.((vm:RequestsViewModel)DataContext).OpenCommand}"
+                                            CommandParameter="{Binding}" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+
+</UserControl>

@@ -280,7 +280,7 @@ public class DonorListEndpointTests(CatalogApiFactory factory) : IClassFixture<C
             ["items", "page", "pageSize", "totalCount", "totalPages"],
             json.RootElement.EnumerateObject().Select(p => p.Name).Order());
         Assert.Equal(
-            ["businessCentralCode", "city", "id", "isActive", "name", "type"],
+            ["address", "businessCentralCode", "city", "contactPerson", "email", "id", "isActive", "name", "phone", "type"],
             json.RootElement.GetProperty("items")[0].EnumerateObject().Select(p => p.Name).Order());
     }
 

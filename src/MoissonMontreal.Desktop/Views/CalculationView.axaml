@@ -1,0 +1,125 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:MoissonMontreal.Desktop.ViewModels"
+             xmlns:m="using:MoissonMontreal.Desktop.Models"
+             xmlns:views="using:MoissonMontreal.Desktop.Views"
+             xmlns:ui="using:MoissonMontreal.Desktop.Controls"
+             xmlns:design="using:MoissonMontreal.Desktop.Design"
+             x:Class="MoissonMontreal.Desktop.Views.CalculationView"
+             x:DataType="vm:CalculationViewModel"
+             Design.DataContext="{x:Static design:DesignData.Calculation}">
+
+    <ScrollViewer>
+        <StackPanel Margin="{StaticResource Padding.Page}" Spacing="{StaticResource Space.L}">
+            <Button Classes="back" Content="← Retour" Command="{Binding BackCommand}" HorizontalAlignment="Left" />
+            <DockPanel>
+                <views:DonationBadge DockPanel.Dock="Right" DataContext="{Binding Donation}" />
+                <StackPanel Spacing="2">
+                    <TextBlock Classes="h1" Text="Détail du calcul" />
+                    <TextBlock Classes="muted" Text="{Binding Subtitle}" TextWrapping="Wrap" />
+                </StackPanel>
+            </DockPanel>
+            <ui:Alert Severity="Info" Message="{Binding Notice}" IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <UniformGrid Rows="1" ColumnSpacing="14">
+                    <Border Classes="tile">
+                        <StackPanel Spacing="2">
+                            <TextBlock Classes="label" Text="N° de bon de commande" />
+                            <TextBlock Classes="strong" Text="{Binding Donation.PurchaseOrder}" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="tile">
+                        <StackPanel Spacing="2">
+                            <TextBlock Classes="label" Text="N° de commande" />
+                            <TextBlock Classes="strong" Text="{Binding Donation.OrderNumber}" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="tile">
+                        <StackPanel Spacing="2">
+                            <TextBlock Classes="label" Text="Source des prix" />
+                            <TextBlock Classes="strong" Text="{Binding Donation.PriceList, StringFormat='Liste de prix - {0}'}" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="tile">
+                        <StackPanel Spacing="2">
+                            <TextBlock Classes="label" Text="Mode de calcul" />
+                            <TextBlock Classes="strong" Text="Poids × prix au kilo" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Border>
+                </UniformGrid>
+            <StackPanel>
+                <Border Classes="table-header">
+                    <Grid ColumnDefinitions="70,*,150,45,75,85,100,100" ColumnSpacing="10">
+                        <TextBlock Text="N° article" />
+                        <TextBlock Grid.Column="1" Text="Description" />
+                        <TextBlock Grid.Column="2" Text="Catégorie" />
+                        <TextBlock Grid.Column="3" Classes="right" Text="Qté" />
+                        <TextBlock Grid.Column="4" Classes="right" Text="Poids" />
+                        <TextBlock Grid.Column="5" Classes="right" Text="Prix / kg" />
+                        <TextBlock Grid.Column="6" Classes="right" Text="Classe qualité" />
+                        <TextBlock Grid.Column="7" Classes="right" Text="Montant" />
+                    </Grid>
+                </Border>
+                <ItemsControl ItemsSource="{Binding Donation.Items}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="m:DonationItem">
+                            <Border Classes="table-line">
+                                <Grid ColumnDefinitions="70,*,150,45,75,85,100,100" ColumnSpacing="10">
+                                    <TextBlock Classes="muted" Text="{Binding Code}" />
+                                    <TextBlock Grid.Column="1" Classes.muted="{Binding IsExcluded}" Text="{Binding Description}" TextTrimming="CharacterEllipsis" />
+                                    <Border Grid.Column="2" Classes="badge category"><TextBlock Text="{Binding Category}" /></Border>
+                                    <TextBlock Grid.Column="3" Classes="right" Classes.muted="{Binding IsExcluded}" Text="{Binding Quantity}" />
+                                    <TextBlock Grid.Column="4" Classes="right" Classes.muted="{Binding IsExcluded}" Text="{Binding WeightText}" />
+                                    <TextBlock Grid.Column="5" Classes="right" Classes.muted="{Binding IsExcluded}" Text="{Binding PriceText}" />
+                                    <TextBlock Grid.Column="6" Classes="right" Classes.danger="{Binding IsExcluded}" Text="{Binding QualityText}" />
+                                    <TextBlock Grid.Column="7" Classes="right strong" Classes.muted="{Binding IsExcluded}" Text="{Binding AmountText}" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+            <TextBlock Classes="caption muted" TextWrapping="Wrap"
+                       Text="Montant = poids × prix au kilo × pourcentage de la classe. Les articles sans classe de qualité comptent à 100 %." />
+            <StackPanel Width="400" HorizontalAlignment="Right" Spacing="{StaticResource Space.S}">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Right" Classes="" Text="{Binding FullValueText}" />
+                    <TextBlock Classes="muted" Text="Valeur avant qualité" />
+                </DockPanel>
+                <ItemsControl ItemsSource="{Binding Reductions}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Spacing="8" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:Reduction">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding AmountText}" />
+                                <TextBlock Classes="muted" Text="{Binding Label}" />
+                            </DockPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Border Height="1" Background="{DynamicResource Brush.Border}" />
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Right" Classes="h3" Text="{Binding Donation.ValueText}" />
+                    <TextBlock Classes="h3" Text="Valeur du don (CAD)" />
+                </DockPanel>
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Right" Classes="" Text="{Binding Donation.WeightText}" />
+                    <TextBlock Classes="muted" Text="{Binding WeightLabel}" />
+                </DockPanel>
+            </StackPanel>
+            <Border Classes="separator" />
+            <DockPanel>
+                <Button Content="Aperçu du reçu" Command="{Binding ShowReceiptCommand}" />
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right" IsVisible="{Binding Donation.IsInReview}">
+                    <TextBlock Classes="caption muted" Text="{Binding StepText}" VerticalAlignment="Center" />
+                    <Button Content="Demander des modifications" Command="{Binding DecideCommand}" />
+                    <Button Classes="primary" Content="Approuver" Command="{Binding DecideCommand}" />
+                </StackPanel>
+            </DockPanel>
+        </StackPanel>
+    </ScrollViewer>
+
+</UserControl>

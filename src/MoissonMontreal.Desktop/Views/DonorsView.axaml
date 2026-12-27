@@ -1,75 +1,76 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:MoissonMontreal.Desktop.ViewModels"
+             xmlns:m="using:MoissonMontreal.Desktop.Models"
+             xmlns:views="using:MoissonMontreal.Desktop.Views"
+             xmlns:ui="using:MoissonMontreal.Desktop.Controls"
              xmlns:design="using:MoissonMontreal.Desktop.Design"
              x:Class="MoissonMontreal.Desktop.Views.DonorsView"
              x:DataType="vm:DonorsViewModel"
              Design.DataContext="{x:Static design:DesignData.Donors}">
 
-    <UserControl.Styles>
-        <Style Selector="TextBlock.error">
-            <Setter Property="Foreground" Value="Firebrick" />
-            <Setter Property="TextWrapping" Value="Wrap" />
-        </Style>
-    </UserControl.Styles>
-
     <ScrollViewer>
-        <StackPanel Margin="16" Spacing="6" MaxWidth="600">
-            <StackPanel Orientation="Horizontal" Spacing="8">
-                <Button Content="Back to the list" Command="{Binding BackCommand}" />
-                <Button Content="New donor" Command="{Binding NewCommand}" />
-            </StackPanel>
-
-            <TextBlock Text="{Binding Title}" FontSize="20" />
-
-            <TextBlock Text="{Binding FormTitle}" FontSize="16" Margin="0,12,0,0" />
-
-            <TextBlock Text="Type *" />
-            <ComboBox ItemsSource="{Binding Types}" SelectedItem="{Binding Type}" Width="200" />
-            <TextBlock Classes="error" Text="{Binding TypeError}" IsVisible="{Binding TypeError, Converter={x:Static ObjectConverters.IsNotNull}}" />
-
-            <TextBlock Text="Name *" />
-            <TextBox Text="{Binding Name}" />
-            <TextBlock Classes="error" Text="{Binding NameError}" IsVisible="{Binding NameError, Converter={x:Static ObjectConverters.IsNotNull}}" />
-
-            <TextBlock Text="Street address *" />
-            <TextBox Text="{Binding Address}" />
-            <TextBlock Classes="error" Text="{Binding AddressError}" IsVisible="{Binding AddressError, Converter={x:Static ObjectConverters.IsNotNull}}" />
-
-            <TextBlock Text="City *" />
-            <TextBox Text="{Binding City}" />
-            <TextBlock Classes="error" Text="{Binding CityError}" IsVisible="{Binding CityError, Converter={x:Static ObjectConverters.IsNotNull}}" />
-
-            <TextBlock Text="Province *" />
-            <TextBox Text="{Binding Province}" />
-            <TextBlock Classes="error" Text="{Binding ProvinceError}" IsVisible="{Binding ProvinceError, Converter={x:Static ObjectConverters.IsNotNull}}" />
-
-            <TextBlock Text="Postal code *" />
-            <TextBox Text="{Binding PostalCode}" />
-            <TextBlock Classes="error" Text="{Binding PostalCodeError}" IsVisible="{Binding PostalCodeError, Converter={x:Static ObjectConverters.IsNotNull}}" />
-
-            <TextBlock Text="Contact person" />
-            <TextBox Text="{Binding ContactPerson}" />
-            <TextBlock Classes="error" Text="{Binding ContactPersonError}" IsVisible="{Binding ContactPersonError, Converter={x:Static ObjectConverters.IsNotNull}}" />
-
-            <TextBlock Text="Email" />
-            <TextBox Text="{Binding Email}" />
-            <TextBlock Classes="error" Text="{Binding EmailError}" IsVisible="{Binding EmailError, Converter={x:Static ObjectConverters.IsNotNull}}" />
-
-            <TextBlock Text="Phone" />
-            <TextBox Text="{Binding Phone}" />
-            <TextBlock Classes="error" Text="{Binding PhoneError}" IsVisible="{Binding PhoneError, Converter={x:Static ObjectConverters.IsNotNull}}" />
-
-            <TextBlock Text="Business Central code" />
-            <TextBox Text="{Binding BusinessCentralCode}" />
-            <TextBlock Classes="error" Text="{Binding BusinessCentralCodeError}" IsVisible="{Binding BusinessCentralCodeError, Converter={x:Static ObjectConverters.IsNotNull}}" />
-
-            <TextBlock Text="Notes" />
-            <TextBox Text="{Binding Notes}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="80" />
-            <TextBlock Classes="error" Text="{Binding NotesError}" IsVisible="{Binding NotesError, Converter={x:Static ObjectConverters.IsNotNull}}" />
-
-            <Button Content="Save" Command="{Binding SaveCommand}" Margin="0,12,0,0" />
-            <TextBlock Text="{Binding StatusMessage}" TextWrapping="Wrap" IsVisible="{Binding StatusMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        <StackPanel Margin="{StaticResource Padding.Page}" Spacing="{StaticResource Space.L}">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="+ Ajouter un donateur" Command="{Binding NewCommand}"
+                        IsVisible="{Binding CurrentDonorId, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <Button Classes="back" Content="← Donateurs" Command="{Binding BackCommand}" HorizontalAlignment="Left" />
+            </DockPanel>
+            <Border Classes="form-panel" MaxWidth="900">
+                <StackPanel Spacing="{StaticResource Space.L}">
+                    <TextBlock Classes="h2" Text="{Binding FormTitle}" TextAlignment="Center" />
+                    <ui:Alert Severity="Error" Message="{Binding StatusMessage}" IsVisible="{Binding ShowsFailure}" />
+                    <ui:Alert Severity="Success" Message="{Binding StatusMessage}" IsVisible="{Binding ShowsSuccess}" />
+                    <StackPanel Spacing="{StaticResource Space.M}">
+                        <ui:FormField Classes="inline" Label="Type" IsRequired="True" ErrorText="{Binding TypeError}">
+                            <ComboBox ItemsSource="{Binding Types}" SelectedItem="{Binding Type}" PlaceholderText="Choisir..." HorizontalAlignment="Stretch">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="x:String">
+                                        <TextBlock Text="{Binding Converter={x:Static m:DisplayText.DonorTypeName}}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </ui:FormField>
+                        <ui:FormField Classes="inline" Label="Nom" IsRequired="True" ErrorText="{Binding NameError}">
+                            <TextBox Text="{Binding Name}" />
+                        </ui:FormField>
+                        <ui:FormField Classes="inline" Label="Adresse" IsRequired="True" ErrorText="{Binding AddressError}">
+                            <TextBox Text="{Binding Address}" />
+                        </ui:FormField>
+                        <ui:FormField Classes="inline" Label="Ville" IsRequired="True" ErrorText="{Binding CityError}">
+                            <TextBox Text="{Binding City}" />
+                        </ui:FormField>
+                        <ui:FormField Classes="inline" Label="Province" IsRequired="True" ErrorText="{Binding ProvinceError}">
+                            <TextBox Text="{Binding Province}" />
+                        </ui:FormField>
+                        <ui:FormField Classes="inline" Label="Code postal" IsRequired="True" ErrorText="{Binding PostalCodeError}">
+                            <TextBox Text="{Binding PostalCode}" />
+                        </ui:FormField>
+                        <ui:FormField Classes="inline" Label="Numéro de téléphone" ErrorText="{Binding PhoneError}">
+                            <TextBox Text="{Binding Phone}" />
+                        </ui:FormField>
+                        <ui:FormField Classes="inline" Label="Nom de la personne contact" ErrorText="{Binding ContactPersonError}">
+                            <TextBox Text="{Binding ContactPerson}" />
+                        </ui:FormField>
+                        <ui:FormField Classes="inline" Label="Courriel" ErrorText="{Binding EmailError}">
+                            <TextBox Text="{Binding Email}" />
+                        </ui:FormField>
+                        <ui:FormField Classes="inline" Label="Code Business Central" ErrorText="{Binding BusinessCentralCodeError}">
+                            <TextBox Text="{Binding BusinessCentralCode}" />
+                        </ui:FormField>
+                        <ui:FormField Classes="inline" Label="Notes" ErrorText="{Binding NotesError}">
+                            <TextBox Text="{Binding Notes}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="72" />
+                        </ui:FormField>
+                    </StackPanel>
+                    <StackPanel Classes="form-actions" HorizontalAlignment="Right">
+                        <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space.S}" IsVisible="{Binding IsBusy}" VerticalAlignment="Center">
+                            <ui:Spinner />
+                            <TextBlock Text="Un instant..." />
+                        </StackPanel>
+                        <Button Classes="primary" Content="Enregistrer" Command="{Binding SaveCommand}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
         </StackPanel>
     </ScrollViewer>
 

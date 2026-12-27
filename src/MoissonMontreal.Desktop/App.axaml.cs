@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
@@ -6,6 +7,8 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using MoissonMontreal.Desktop.Design;
+using MoissonMontreal.Desktop.Models;
 using MoissonMontreal.Desktop.Services;
 using MoissonMontreal.Desktop.ViewModels;
 using MoissonMontreal.Desktop.Views;
@@ -25,16 +28,25 @@ public partial class App : Application
     public const string ComponentsArgument = "--components";
 
     /// <summary>
+    /// Command-line argument that opens the app with made-up data, without the API and without a password:
+    /// <c>dotnet run --project src/MoissonMontreal.Desktop -- --demo</c>.
+    /// </summary>
+    public const string DemoArgument = "--demo";
+
+    /// <summary>
     /// Loads the application's XAML (styles and resources).
     /// </summary>
     public override void Initialize()
     {
+        // The app is in French whatever the language of Windows, including the date pickers.
+        CultureInfo.CurrentCulture = DisplayText.Culture;
+        CultureInfo.CurrentUICulture = DisplayText.Culture;
         AvaloniaXamlLoader.Load(this);
     }
 
     /// <summary>
     /// Runs once Avalonia is ready: reads <c>appsettings.json</c>, registers the services and opens the main window.
-    /// With <see cref="ComponentsArgument"/>, opens the component showcase instead.
+    /// With <see cref="ComponentsArgument"/>, opens the component showcase instead, and with <see cref="DemoArgument"/>, the demonstration.
     /// </summary>
     /// <exception cref="InvalidOperationException">Thrown when <c>appsettings.json</c> is missing, 
     /// when <c>Api:BaseUrl</c> is missing or invalid, or when a value in the AzureAd section is missing.</exception>
@@ -50,6 +62,11 @@ public partial class App : Application
                 Height = 800,
                 Content = new ComponentsView { DataContext = new ComponentsViewModel() },
             };
+        }
+        else if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { Args: { } demoArgs } demo
+            && demoArgs.Contains(DemoArgument))
+        {
+            demo.MainWindow = new MainWindow { DataContext = DesignData.CreateMain() };
         }
         else if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
@@ -92,6 +109,7 @@ public partial class App : Application
             })
             .AddHttpMessageHandler<AuthorizationHeaderHandler>();
             services.AddSingleton<Func<IApiClient>>(sp => () => sp.GetRequiredService<IApiClient>());
+            services.AddSingleton<IDonationData, PendingDonationData>();
             services.AddSingleton<MainViewModel>();
 
             var serviceProvider = services.BuildServiceProvider();

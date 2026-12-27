@@ -13,19 +13,19 @@
     <StaticResource x:Key="SystemControlFocusVisualPrimaryThickness" ResourceKey="Focus.Thickness" />
     <Thickness x:Key="SystemControlFocusVisualSecondaryThickness">1</Thickness>
 
-    <StaticResource x:Key="ButtonPadding" ResourceKey="Padding.Control" />
+    <StaticResource x:Key="ButtonPadding" ResourceKey="Padding.Button" />
     <Thickness x:Key="ButtonBorderThemeThickness">1</Thickness>
     <StaticResource x:Key="ButtonBackground" ResourceKey="Brush.Background" />
     <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="Brush.Surface" />
     <StaticResource x:Key="ButtonBackgroundPressed" ResourceKey="Brush.SurfaceAlt" />
     <StaticResource x:Key="ButtonBackgroundDisabled" ResourceKey="Brush.DisabledBackground" />
-    <StaticResource x:Key="ButtonForeground" ResourceKey="Brush.Text" />
-    <StaticResource x:Key="ButtonForegroundPointerOver" ResourceKey="Brush.Text" />
-    <StaticResource x:Key="ButtonForegroundPressed" ResourceKey="Brush.Text" />
+    <StaticResource x:Key="ButtonForeground" ResourceKey="Brush.PrimaryText" />
+    <StaticResource x:Key="ButtonForegroundPointerOver" ResourceKey="Brush.PrimaryText" />
+    <StaticResource x:Key="ButtonForegroundPressed" ResourceKey="Brush.PrimaryText" />
     <StaticResource x:Key="ButtonForegroundDisabled" ResourceKey="Brush.DisabledText" />
-    <StaticResource x:Key="ButtonBorderBrush" ResourceKey="Brush.BorderStrong" />
-    <StaticResource x:Key="ButtonBorderBrushPointerOver" ResourceKey="Brush.Text" />
-    <StaticResource x:Key="ButtonBorderBrushPressed" ResourceKey="Brush.Text" />
+    <StaticResource x:Key="ButtonBorderBrush" ResourceKey="Brush.Border" />
+    <StaticResource x:Key="ButtonBorderBrushPointerOver" ResourceKey="Brush.PrimaryText" />
+    <StaticResource x:Key="ButtonBorderBrushPressed" ResourceKey="Brush.PrimaryText" />
     <StaticResource x:Key="ButtonBorderBrushDisabled" ResourceKey="Brush.DisabledBackground" />
 
     <StaticResource x:Key="TextControlThemePadding" ResourceKey="Padding.Control" />
@@ -63,7 +63,7 @@
     <StaticResource x:Key="ComboBoxBorderBrushPressed" ResourceKey="Brush.Focus" />
     <StaticResource x:Key="ComboBoxBorderBrushDisabled" ResourceKey="Brush.DisabledBackground" />
     <StaticResource x:Key="ComboBoxBackgroundBorderBrushFocused" ResourceKey="Brush.Focus" />
-    <StaticResource x:Key="ComboBoxDropDownGlyphForeground" ResourceKey="Brush.Text" />
+    <StaticResource x:Key="ComboBoxDropDownGlyphForeground" ResourceKey="Brush.PrimaryText" />
     <StaticResource x:Key="ComboBoxDropDownGlyphForegroundDisabled" ResourceKey="Brush.DisabledText" />
     <StaticResource x:Key="ComboBoxDropDownBackground" ResourceKey="Brush.Background" />
     <StaticResource x:Key="ComboBoxDropDownBorderBrush" ResourceKey="Brush.Border" />

@@ -91,6 +91,17 @@ public class Alert : ContentControl
     }
 
     /// <summary>
+    /// Name of the severity, read by screen readers before the message.
+    /// </summary>
+    private string SeverityName => Severity switch
+    {
+        AlertSeverity.Success => "Succès",
+        AlertSeverity.Warning => "Attention",
+        AlertSeverity.Error => "Erreur",
+        _ => "Information",
+    };
+
+    /// <summary>
     /// Sets the pseudo-class of the severity, and the name and the urgency read by screen readers.
     /// </summary>
     private void UpdateSeverity()
@@ -100,7 +111,7 @@ public class Alert : ContentControl
         PseudoClasses.Set(":warning", Severity == AlertSeverity.Warning);
         PseudoClasses.Set(":error", Severity == AlertSeverity.Error);
 
-        AutomationProperties.SetName(this, $"{Severity}: {Message}");
+        AutomationProperties.SetName(this, $"{SeverityName}: {Message}");
         AutomationProperties.SetLiveSetting(
             this,
             Severity == AlertSeverity.Error ? AutomationLiveSetting.Assertive : AutomationLiveSetting.Polite);

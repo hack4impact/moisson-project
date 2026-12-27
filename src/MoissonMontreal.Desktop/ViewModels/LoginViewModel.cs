@@ -60,15 +60,15 @@ public partial class LoginViewModel : ViewModelBase
         }
         catch (OperationCanceledException)
         {
-            ErrorMessage = "Sign-in cancelled.";
+            ErrorMessage = "Connexion annulée.";
         }
         catch (MsalClientException ex) when (ex.ErrorCode == MsalError.AuthenticationCanceledError)
         {
-            ErrorMessage = "Sign-in cancelled.";
+            ErrorMessage = "Connexion annulée.";
         }
         catch (Exception)
         {
-            ErrorMessage = "Sign-in failed. Check your internet connection and try again.";
+            ErrorMessage = "La connexion a échoué. Vérifiez votre connexion Internet, puis réessayez.";
         }
     }
 }

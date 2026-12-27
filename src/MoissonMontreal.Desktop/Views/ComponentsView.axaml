@@ -28,8 +28,6 @@
 
                 <StackPanel Classes="section">
                     <TextBlock Classes="h1" Text="{Binding Title}" />
-                    <ui:Alert Severity="Warning"
-                              Message="The colors and the typography are placeholders. They will be replaced once the color palette and the fonts are chosen, in Styles/Tokens.axaml only." />
                     <TextBlock Classes="muted" TextWrapping="Wrap"
                                Text="Every component of the library with its variants and states. Use Tab to move through the page, Enter or Space to press, and Escape to close the dialog." />
                     <TextBlock AutomationProperties.LiveSetting="Polite">
@@ -100,13 +98,13 @@
                     </StackPanel>
                     <WrapPanel Classes="examples">
                         <Border Width="80" Height="48" CornerRadius="{StaticResource Radius.S}" Background="{DynamicResource Brush.SurfaceAlt}">
-                            <TextBlock Classes="caption" Text="S 4" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <TextBlock Classes="caption" Text="S 6" HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <Border Width="80" Height="48" CornerRadius="{StaticResource Radius.M}" Background="{DynamicResource Brush.SurfaceAlt}">
-                            <TextBlock Classes="caption" Text="M 6" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <TextBlock Classes="caption" Text="M 8" HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <Border Width="80" Height="48" CornerRadius="{StaticResource Radius.L}" Background="{DynamicResource Brush.SurfaceAlt}">
-                            <TextBlock Classes="caption" Text="L 8" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <TextBlock Classes="caption" Text="L 10" HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <Border Width="80" Height="48" CornerRadius="{StaticResource Radius.Full}" Background="{DynamicResource Brush.SurfaceAlt}">
                             <TextBlock Classes="caption" Text="Full" HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -224,13 +222,13 @@
                         </ListBox>
                     </Border>
                     <WrapPanel Classes="examples">
-                        <Border Classes="table" Padding="{StaticResource Padding.Card}" Width="300">
+                        <Border Classes="card" Padding="{StaticResource Padding.Card}" Width="300">
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <ui:Spinner />
                                 <TextBlock Text="Loading..." />
                             </StackPanel>
                         </Border>
-                        <Border Classes="table" Padding="{StaticResource Padding.Card}" Width="300">
+                        <Border Classes="card" Padding="{StaticResource Padding.Card}" Width="300">
                             <TextBlock Classes="muted" TextWrapping="Wrap" Text="No donor matches &quot;zzzz&quot;." />
                         </Border>
                     </WrapPanel>
@@ -275,7 +273,7 @@
                     <TextBlock Classes="h2" Text="Form" />
                     <TextBlock Classes="muted" TextWrapping="Wrap"
                                Text="Fields one under the other, the required ones marked with a star, an error alert above when the API refuses the form, and the actions at the bottom, the main one first." />
-                    <Border Classes="table" Padding="{StaticResource Padding.Page}" MaxWidth="480" HorizontalAlignment="Left">
+                    <Border Classes="card" Padding="{StaticResource Padding.Page}" MaxWidth="480" HorizontalAlignment="Left">
                         <StackPanel Classes="form">
                             <TextBlock Classes="h3" Text="New donor" />
                             <ui:Alert Severity="Error" Message="Some fields need to be fixed." />

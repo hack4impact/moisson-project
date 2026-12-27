@@ -45,11 +45,6 @@ public partial class DonorsViewModel : ViewModelBase
     }
 
     /// <summary>
-    /// Title shown at the top of the donor profile page.
-    /// </summary>
-    public string Title => "Donor profile";
-
-    /// <summary>
     /// Types the user can pick for a donor.
     /// </summary>
     public IReadOnlyList<string> Types => DonorTypes.All;
@@ -62,15 +57,35 @@ public partial class DonorsViewModel : ViewModelBase
     public partial Guid? CurrentDonorId { get; set; }
 
     /// <summary>
-    /// Heading of the form: new donor, or the id of the donor being edited.
+    /// Heading of the form: new donor, or the profile of the donor being edited.
     /// </summary>
-    public string FormTitle => CurrentDonorId is { } id ? $"Donor {id}" : "New donor";
+    public string FormTitle => CurrentDonorId is null ? "Ajout d'un donateur" : "Fiche du donateur";
 
     /// <summary>
     /// Result of the last action, shown to the user.
     /// </summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsSuccess))]
+    [NotifyPropertyChangedFor(nameof(ShowsFailure))]
     public partial string? StatusMessage { get; set; }
+
+    /// <summary>
+    /// <c>true</c> when the last action failed, so its message is shown as an error.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsSuccess))]
+    [NotifyPropertyChangedFor(nameof(ShowsFailure))]
+    public partial bool HasFailed { get; set; }
+
+    /// <summary>
+    /// <c>true</c> when the last action succeeded and has a message.
+    /// </summary>
+    public bool ShowsSuccess => StatusMessage is not null && !HasFailed;
+
+    /// <summary>
+    /// <c>true</c> when the last action failed and has a message.
+    /// </summary>
+    public bool ShowsFailure => StatusMessage is not null && HasFailed;
 
     /// <summary>
     /// Name of the donor.
@@ -295,7 +310,7 @@ public partial class DonorsViewModel : ViewModelBase
             var result = CurrentDonorId is { } id
                 ? await _apiClient.UpdateDonorAsync(id, request, cancellationToken)
                 : await _apiClient.CreateDonorAsync(request, cancellationToken);
-            Show(result, CurrentDonorId is null ? "Donor created." : "Donor saved.");
+            Show(result, CurrentDonorId is null ? "Le donateur a été ajouté." : "Les changements ont été enregistrés.");
         }
         finally
         {
@@ -310,6 +325,7 @@ public partial class DonorsViewModel : ViewModelBase
     /// <param name="successMessage">Message shown when the request succeeded, or null for none.</param>
     private void Show(DonorResult result, string? successMessage)
     {
+        HasFailed = result.Status != DonorResultStatus.Success;
         switch (result.Status)
         {
             case DonorResultStatus.Success:
@@ -327,24 +343,24 @@ public partial class DonorsViewModel : ViewModelBase
                     }
                 }
 
-                otherMessages.Insert(0, "Some fields need to be fixed.");
+                otherMessages.Insert(0, "Certains champs sont à corriger.");
                 StatusMessage = string.Join(" ", otherMessages);
                 break;
             case DonorResultStatus.NotFound:
-                StatusMessage = "This donor no longer exists. Go back to the list to find it again.";
+                StatusMessage = "Ce donateur n'existe plus. Revenez à la liste pour le chercher de nouveau.";
                 break;
             case DonorResultStatus.Conflict:
-                BusinessCentralCodeError = "Another donor already uses this Business Central code.";
-                StatusMessage = "Some fields need to be fixed.";
+                BusinessCentralCodeError = "Un autre donateur utilise déjà ce code Business Central.";
+                StatusMessage = "Certains champs sont à corriger.";
                 break;
             case DonorResultStatus.Unauthorized:
-                StatusMessage = "You must be signed in to manage donors.";
+                StatusMessage = "Connectez-vous pour gérer les donateurs.";
                 break;
             case DonorResultStatus.Forbidden:
-                StatusMessage = "Your role cannot create or edit donors.";
+                StatusMessage = "Votre rôle ne permet pas d'ajouter ou de modifier un donateur.";
                 break;
             default:
-                StatusMessage = "Server unavailable";
+                StatusMessage = "Le serveur ne répond pas. Vérifiez votre connexion Internet, puis réessayez.";
                 break;
         }
     }

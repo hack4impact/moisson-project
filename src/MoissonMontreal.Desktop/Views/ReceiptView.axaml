@@ -1,0 +1,192 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:MoissonMontreal.Desktop.ViewModels"
+             xmlns:m="using:MoissonMontreal.Desktop.Models"
+             xmlns:views="using:MoissonMontreal.Desktop.Views"
+             xmlns:ui="using:MoissonMontreal.Desktop.Controls"
+             xmlns:design="using:MoissonMontreal.Desktop.Design"
+             xmlns:r="using:MoissonMontreal.Core.Receipts"
+             x:Class="MoissonMontreal.Desktop.Views.ReceiptView"
+             x:DataType="vm:ReceiptViewModel"
+             Design.DataContext="{x:Static design:DesignData.Receipt}">
+
+    <UserControl.Styles>
+        <Style Selector="Border.missing">
+            <Setter Property="Background" Value="{DynamicResource Brush.SurfaceAlt}" />
+            <Setter Property="CornerRadius" Value="3" />
+            <Setter Property="Padding" Value="4,1" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+        </Style>
+        <Style Selector="Border.step">
+            <Setter Property="Width" Value="24" />
+            <Setter Property="Height" Value="24" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="BorderThickness" Value="2" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border}" />
+        </Style>
+        <Style Selector="Border.step.next">
+            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Primary}" />
+        </Style>
+        <Style Selector="Border.step.done">
+            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Primary}" />
+            <Setter Property="Background" Value="{DynamicResource Brush.Primary}" />
+        </Style>
+    </UserControl.Styles>
+
+    <ScrollViewer>
+        <StackPanel Margin="{StaticResource Padding.Page}" Spacing="{StaticResource Space.L}">
+            <Button Classes="back" Content="← Retour" Command="{Binding BackCommand}" HorizontalAlignment="Left" />
+            <DockPanel>
+                <views:DonationBadge DockPanel.Dock="Right" DataContext="{Binding Donation}" />
+                <StackPanel Spacing="2">
+                    <TextBlock Classes="h1" Text="Aperçu du reçu" />
+                    <TextBlock Classes="muted" Text="{Binding Subtitle}" />
+                </StackPanel>
+            </DockPanel>
+            <ui:Alert Severity="Info" Message="{Binding Notice}" IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <Grid ColumnDefinitions="*,300" ColumnSpacing="20">
+                <Border Background="{DynamicResource Brush.SurfaceAlt}" CornerRadius="{StaticResource Radius.L}" Padding="24">
+                    <Border Background="{DynamicResource Brush.Background}" MaxWidth="620" Padding="40,36" BoxShadow="0 1 4 0 #30000000">
+                        <Panel>
+                            <TextBlock Text="APERÇU"
+                                       FontSize="84"
+                                       FontWeight="{StaticResource Font.WeightStrong}"
+                                       Foreground="{DynamicResource Brush.Primary}"
+                                       Opacity="0.08"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center"
+                                       RenderTransform="rotate(-20deg)"
+                                       IsHitTestVisible="False"
+                                       IsVisible="{Binding IsPreview}" />
+                            <StackPanel Spacing="{StaticResource Space.L}">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                                    <StackPanel Spacing="4">
+                                        <Image Source="/Assets/moisson-montreal.png" Height="34" HorizontalAlignment="Left"
+                                               RenderOptions.BitmapInterpolationMode="HighQuality" Margin="0,0,0,6" />
+                                        <Border Classes="missing"><TextBlock Classes="muted strong" Text="[Nom légal de l'organisme]" /></Border>
+                                        <Border Classes="missing"><TextBlock Classes="caption muted" Text="[Adresse inscrite à l'ARC]" /></Border>
+                                        <Border Classes="missing"><TextBlock Classes="caption muted" Text="[N° d'enregistrement]" /></Border>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1">
+                                        <TextBlock Classes="caption muted right" Text="N° de reçu" />
+                                        <TextBlock Classes="strong right" Text="{Binding NumberText}" />
+                                    </StackPanel>
+                                </Grid>
+                                <Border BorderBrush="{DynamicResource Brush.Primary}" BorderThickness="0,2" Padding="0,9">
+                                    <TextBlock Classes="strong" TextAlignment="Center" TextWrapping="Wrap" Text="Reçu officiel de don aux fins de l'impôt sur le revenu" />
+                                </Border>
+                                <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+                                    <StackPanel Spacing="3">
+                                        <TextBlock Classes="label" Text="DONATEUR" />
+                                        <TextBlock Classes="strong" Text="{Binding Donation.Donor}" TextWrapping="Wrap" />
+                                        <Border Classes="missing"><TextBlock Classes="caption muted" Text="[Adresse complète du donateur]" /></Border>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1" Spacing="3">
+                                        <TextBlock Classes="caption" Text="{Binding Donation.ReceivedText, StringFormat='Date de réception du don : {0}'}" TextWrapping="Wrap" />
+                                        <Border Classes="missing"><TextBlock Classes="caption muted" Text="[Date et lieu d'émission]" /></Border>
+                                    </StackPanel>
+                                </Grid>
+                                <StackPanel>
+                                    <TextBlock Classes="label" Text="DESCRIPTION DU DON (DON EN NATURE)" />
+                                    <Border BorderBrush="{DynamicResource Brush.Text}" BorderThickness="0,0,0,1" Padding="4,8">
+                                        <Grid ColumnDefinitions="*,80,150">
+                                            <TextBlock Classes="caption strong" Text="Description" />
+                                            <TextBlock Grid.Column="1" Classes="caption strong right" Text="Poids" />
+                                            <TextBlock Grid.Column="2" Classes="caption strong right" Text="Juste valeur marchande" />
+                                        </Grid>
+                                    </Border>
+                                    <ItemsControl ItemsSource="{Binding Items}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="m:DonationItem">
+                                                <Border Classes="table-line" Padding="4,8">
+                                                    <Grid ColumnDefinitions="*,80,150">
+                                                        <TextBlock Classes="caption" Text="{Binding ReceiptText}" TextWrapping="Wrap" />
+                                                        <TextBlock Grid.Column="1" Classes="caption right" Text="{Binding WeightText}" />
+                                                        <TextBlock Grid.Column="2" Classes="caption right" Text="{Binding ReceiptAmountText}" />
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                                <StackPanel Width="290" HorizontalAlignment="Right" Spacing="5">
+                                    <DockPanel><TextBlock DockPanel.Dock="Right" Text="{Binding Donation.ValueText}" /><TextBlock Text="Juste valeur marchande totale" /></DockPanel>
+                                    <Border Height="1" Background="{DynamicResource Brush.Text}" />
+                                    <DockPanel><TextBlock DockPanel.Dock="Right" Classes="strong" Text="{Binding Donation.ValueText}" /><TextBlock Classes="strong" Text="Montant admissible du don" /></DockPanel>
+                                    <DockPanel><TextBlock DockPanel.Dock="Right" Text="{Binding Donation.WeightText}" /><TextBlock Text="Poids total" /></DockPanel>
+                                </StackPanel>
+                                <TextBlock Classes="caption muted" TextWrapping="Wrap"
+                                           Text="Valeur établie selon la grille de prix en vigueur à la date de réception." />
+                                <Grid ColumnDefinitions="2*,*" ColumnSpacing="20" Margin="0,36,0,0">
+                                    <Border BorderBrush="{DynamicResource Brush.Text}" BorderThickness="0,1,0,0" Padding="0,5">
+                                        <TextBlock Classes="caption" Text="Signature autorisée" />
+                                    </Border>
+                                    <Border Grid.Column="1" BorderBrush="{DynamicResource Brush.Text}" BorderThickness="0,1,0,0" Padding="0,5">
+                                        <TextBlock Classes="caption" Text="Date" />
+                                    </Border>
+                                </Grid>
+                                <TextBlock Classes="caption muted" TextAlignment="Center" Text="Agence du revenu du Canada : canada.ca/charities-giving" />
+                            </StackPanel>
+                        </Panel>
+                    </Border>
+                </Border>
+                <StackPanel Grid.Column="1" Spacing="{StaticResource Space.L}">
+                    <Border Classes="card">
+                        <StackPanel Spacing="{StaticResource Space.M}">
+                            <TextBlock Classes="h3" Text="Statut du reçu" />
+                            <ItemsControl ItemsSource="{Binding Steps}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Spacing="12" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:ReceiptStep">
+                                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                            <Border Classes="step" Classes.done="{Binding IsDone}" Classes.next="{Binding IsNext}">
+                                                <Panel>
+                                                    <Path Data="M0 4 L3.5 7.5 L10 0" Stroke="{DynamicResource Brush.OnPrimary}" StrokeThickness="2"
+                                                          HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding IsDone}" />
+                                                    <TextBlock Classes="caption strong" Text="{Binding Number}"
+                                                               HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding !IsDone}" />
+                                                </Panel>
+                                            </Border>
+                                            <TextBlock Grid.Column="1" Classes.strong="{Binding IsNext}" Text="{Binding Title}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="card">
+                        <StackPanel Spacing="{StaticResource Space.M}">
+                            <TextBlock Classes="h3" Text="Actions" />
+                            <Button Classes="primary" Content="Émettre le reçu" Command="{Binding ActCommand}" HorizontalAlignment="Stretch"
+                                    HorizontalContentAlignment="Center" IsVisible="{Binding IsPreview}"
+                                    IsEnabled="{Binding Donation.Status, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static r:ReceiptStatus.Approved}}" />
+                            <TextBlock Classes="caption muted" TextWrapping="Wrap" IsVisible="{Binding IsPreview}"
+                                       Text="Disponible après les deux approbations. Une fois émis, le reçu ne peut plus être modifié : il faut l'annuler et en émettre un nouveau." />
+                            <Button Classes="primary" Content="Télécharger le PDF" Command="{Binding ActCommand}" HorizontalAlignment="Stretch"
+                                    HorizontalContentAlignment="Center" IsVisible="{Binding !IsPreview}" />
+                            <Button Content="Imprimer" Command="{Binding ActCommand}" HorizontalAlignment="Stretch"
+                                    HorizontalContentAlignment="Center" IsVisible="{Binding !IsPreview}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="tile" IsVisible="{Binding HasExcluded}">
+                        <StackPanel Spacing="4">
+                            <TextBlock Classes="strong" Text="Non inclus sur le reçu" />
+                            <ItemsControl ItemsSource="{Binding Excluded}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="x:String">
+                                        <TextBlock Classes="caption muted" Text="{Binding}" TextWrapping="Wrap" />
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+
+</UserControl>

@@ -1,0 +1,121 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:MoissonMontreal.Desktop.ViewModels"
+             xmlns:m="using:MoissonMontreal.Desktop.Models"
+             xmlns:views="using:MoissonMontreal.Desktop.Views"
+             xmlns:ui="using:MoissonMontreal.Desktop.Controls"
+             xmlns:design="using:MoissonMontreal.Desktop.Design"
+             x:Class="MoissonMontreal.Desktop.Views.PriceGridView"
+             x:DataType="vm:PriceGridViewModel"
+             x:Name="Root"
+             Design.DataContext="{x:Static design:DesignData.PriceGrid}">
+
+    <ScrollViewer>
+        <StackPanel Margin="{StaticResource Padding.Page}" Spacing="{StaticResource Space.L}">
+            <StackPanel Spacing="2">
+                <TextBlock Classes="h1" Text="Grilles de prix" />
+                <TextBlock Classes="muted" Text="Prix au kilo utilisés pour calculer la valeur des dons en nature." TextWrapping="Wrap" />
+            </StackPanel>
+            <ui:Alert Severity="Error" Message="{Binding ErrorMessage}" IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <Button Content="Réessayer" Command="{Binding LoadCommand}" />
+            </ui:Alert>
+                <UniformGrid Rows="1" ColumnSpacing="14">
+                    <Border Classes="tile">
+                        <StackPanel Spacing="2">
+                            <TextBlock Classes="label" Text="Articles" />
+                            <TextBlock Classes="h3" Text="{Binding ItemCount}" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="tile">
+                        <StackPanel Spacing="2">
+                            <TextBlock Classes="label" Text="Catégories" />
+                            <TextBlock Classes="h3" Text="{Binding CategoryCount}" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="tile">
+                        <StackPanel Spacing="2">
+                            <TextBlock Classes="label" Text="Sans classe de qualité" />
+                            <TextBlock Classes="h3" Text="{Binding UnclassifiedCount}" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Border>
+                </UniformGrid>
+            <Grid ColumnDefinitions="2*,*" ColumnSpacing="14">
+                <ui:FormField Label="Recherche">
+                    <TextBox Text="{Binding SearchText}" PlaceholderText="Nom ou n° de l'article" />
+                </ui:FormField>
+                <ui:FormField Grid.Column="1" Label="Catégorie">
+                    <ComboBox ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}" HorizontalAlignment="Stretch" />
+                </ui:FormField>
+            </Grid>
+            <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space.S}" IsVisible="{Binding IsLoading}">
+                <ui:Spinner />
+                <TextBlock Text="Chargement..." />
+            </StackPanel>
+            <ui:EmptyState Title="Aucun article" Text="{Binding EmptyMessage}" IsVisible="{Binding EmptyMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <StackPanel IsVisible="{Binding HasRows}">
+                <Border Classes="table-header">
+                    <Grid ColumnDefinitions="2*,1.2*,60,90,134,1.5*,80" ColumnSpacing="12">
+                        <TextBlock Text="Article" />
+                        <TextBlock Grid.Column="1" Text="Catégorie" />
+                        <TextBlock Grid.Column="2" Text="Classe" />
+                        <TextBlock Grid.Column="3" Classes="right" Text="Prix / kg" />
+                        <TextBlock Grid.Column="4" Text="En vigueur depuis" Margin="12,0,0,0" />
+                        <TextBlock Grid.Column="5" Text="Prochain prix" />
+                        <TextBlock Grid.Column="6" Classes="right" Text="Détail" />
+                    </Grid>
+                </Border>
+                <ItemsControl ItemsSource="{Binding Rows}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:PriceRow">
+                            <Border Classes="table-line" Classes.current="{Binding HasNext}">
+                                <Grid ColumnDefinitions="2*,1.2*,60,90,134,1.5*,80" ColumnSpacing="12">
+                                    <TextBlock Classes="medium" Text="{Binding Item.Name}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Item.Category}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Grid.Column="2" Text="{Binding QualityText}" />
+                                    <TextBlock Grid.Column="3" Classes="right strong" Text="{Binding PriceText}" />
+                                    <TextBlock Grid.Column="4" Text="{Binding SinceText}" Margin="12,0,0,0" />
+                                    <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="6">
+                                        <Border Classes="badge success" IsVisible="{Binding HasNext}"><TextBlock Text="À venir" /></Border>
+                                        <TextBlock Text="{Binding NextText}" />
+                                    </StackPanel>
+                                    <Button Grid.Column="6" Classes="link" Content="Historique" HorizontalAlignment="Right"
+                                            Command="{Binding #Root.((vm:PriceGridViewModel)DataContext).ShowHistoryCommand}"
+                                            CommandParameter="{Binding}" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+            <ui:Pagination IsVisible="{Binding HasPages}" Page="{Binding Page}" TotalPages="{Binding TotalPages}"
+                           PreviousCommand="{Binding PreviousPageCommand}" NextCommand="{Binding NextPageCommand}" />
+            <Border Classes="card" IsVisible="{Binding HasQualityClasses}">
+                <StackPanel Spacing="{StaticResource Space.M}">
+                    <StackPanel Spacing="2">
+                        <TextBlock Classes="h3" Text="Classes de qualité" />
+                        <TextBlock Classes="muted" Text="Le prix au kilo est multiplié par le pourcentage de la classe de l'article." TextWrapping="Wrap" />
+                    </StackPanel>
+                    <ItemsControl ItemsSource="{Binding QualityClasses}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <UniformGrid Rows="1" ColumnSpacing="14" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="m:QualityClassInfo">
+                                <Border Classes="tile" Classes.danger="{Binding IsExcluded}">
+                                    <StackPanel Spacing="2">
+                                        <TextBlock Classes="strong" Text="{Binding Title}" />
+                                        <TextBlock Classes="value accent" Classes.danger="{Binding IsExcluded}" Text="{Binding PercentText}" />
+                                        <TextBlock Classes="caption muted" Text="{Binding Note}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+
+</UserControl>

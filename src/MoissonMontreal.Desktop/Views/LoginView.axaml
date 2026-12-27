@@ -1,22 +1,41 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:MoissonMontreal.Desktop.ViewModels"
+             xmlns:m="using:MoissonMontreal.Desktop.Models"
+             xmlns:views="using:MoissonMontreal.Desktop.Views"
+             xmlns:ui="using:MoissonMontreal.Desktop.Controls"
              xmlns:design="using:MoissonMontreal.Desktop.Design"
              x:Class="MoissonMontreal.Desktop.Views.LoginView"
              x:DataType="vm:LoginViewModel"
              Design.DataContext="{x:Static design:DesignData.Login}">
 
-    <StackPanel HorizontalAlignment="Center"
-               VerticalAlignment="Center"
-               Spacing="12">
-        <TextBlock Text="{Binding Title}"/>
-        <Button Content="Sign in" Command="{Binding SignInCommand}"/>
-        <TextBlock Text="Continue in your browser to sign in..."
-                   IsVisible="{Binding SignInCommand.IsRunning}"/>
-        <Button Content="Cancel"
-                Command="{Binding SignInCancelCommand}"
-                IsVisible="{Binding SignInCommand.IsRunning}"/>
-        <TextBlock Text="{Binding ErrorMessage}"/>
-    </StackPanel>            
+    <Border Classes="card" Width="420" Padding="36,32" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <StackPanel Spacing="{StaticResource Space.L}">
+            <Image Source="/Assets/moisson-montreal.png"
+                   Height="60"
+                   RenderOptions.BitmapInterpolationMode="HighQuality"
+                   AutomationProperties.Name="{Binding Title}" />
+            <TextBlock Classes="h2" Text="Connexion" HorizontalAlignment="Center" Margin="0,8,0,0" />
+            <TextBlock Classes="muted"
+                       Text="Utilisez votre compte Microsoft de travail."
+                       TextAlignment="Center"
+                       TextWrapping="Wrap" />
+            <ui:Alert Severity="Error"
+                      Message="{Binding ErrorMessage}"
+                      IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <Button Classes="primary"
+                    Content="Se connecter"
+                    Command="{Binding SignInCommand}"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Center" />
+            <StackPanel Spacing="{StaticResource Space.M}" IsVisible="{Binding SignInCommand.IsRunning}">
+                <StackPanel Orientation="Horizontal" Spacing="{StaticResource Space.S}" HorizontalAlignment="Center">
+                    <ui:Spinner />
+                    <TextBlock Text="Continuez dans votre navigateur..." />
+                </StackPanel>
+                <Button Content="Annuler" Command="{Binding SignInCancelCommand}" HorizontalAlignment="Center" />
+            </StackPanel>
+        </StackPanel>
+    </Border>
 
 </UserControl>

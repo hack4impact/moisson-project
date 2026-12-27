@@ -1,0 +1,13 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:m="using:MoissonMontreal.Desktop.Models"
+             x:Class="MoissonMontreal.Desktop.Views.DonationBadge"
+             x:DataType="m:DonationRecord"
+             VerticalAlignment="Center">
+    <Border Classes="badge"
+            Classes.success="{Binding IsPositive}"
+            Classes.solid="{Binding IsIssued}"
+            Classes.danger="{Binding IsNegative}">
+        <TextBlock Text="{Binding StatusText}" />
+    </Border>
+</UserControl>

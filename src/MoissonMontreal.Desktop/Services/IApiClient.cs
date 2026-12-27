@@ -116,4 +116,19 @@ public interface IApiClient
     /// <param name="cancellationToken">Lets the caller stop the request early.</param>
     /// <returns>The page of donors, or the reason it could not be read.</returns>
     Task<DonorListResult> GetDonorsAsync(string search, int page, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Reads every item of the price grid, ordered by name.
+    /// </summary>
+    /// <param name="cancellationToken">Lets the caller stop the request early.</param>
+    /// <returns>The items, or why they could not be read.</returns>
+    Task<ApiResult<List<CatalogItemDto>>> GetCatalogItemsAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Reads every price an item of the price grid has had, oldest first.
+    /// </summary>
+    /// <param name="catalogItemId">Identifier of the item.</param>
+    /// <param name="cancellationToken">Lets the caller stop the request early.</param>
+    /// <returns>The prices, or why they could not be read.</returns>
+    Task<ApiResult<PriceHistoryDto>> GetPriceHistoryAsync(Guid catalogItemId, CancellationToken cancellationToken = default);
 }

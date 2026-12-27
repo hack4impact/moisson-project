@@ -13,6 +13,6 @@ public class Spinner : TemplatedControl
     /// </summary>
     public Spinner()
     {
-        AutomationProperties.SetName(this, "Loading");
+        AutomationProperties.SetName(this, "Chargement");
     }
 }

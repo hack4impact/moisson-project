@@ -140,7 +140,7 @@ public class FormField : ContentControl
             return;
         }
 
-        var name = IsRequired ? $"{Label} (required)" : Label;
+        var name = IsRequired ? $"{Label} (obligatoire)" : Label;
         AutomationProperties.SetName(input, name ?? string.Empty);
         AutomationProperties.SetHelpText(input, (HasError ? ErrorText : HelpText) ?? string.Empty);
     }

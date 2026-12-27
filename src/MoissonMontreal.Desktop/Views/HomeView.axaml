@@ -1,18 +1,102 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:MoissonMontreal.Desktop.ViewModels"
+             xmlns:m="using:MoissonMontreal.Desktop.Models"
+             xmlns:views="using:MoissonMontreal.Desktop.Views"
+             xmlns:ui="using:MoissonMontreal.Desktop.Controls"
              xmlns:design="using:MoissonMontreal.Desktop.Design"
              x:Class="MoissonMontreal.Desktop.Views.HomeView"
              x:DataType="vm:HomeViewModel"
+             x:Name="Root"
              Design.DataContext="{x:Static design:DesignData.Home}">
 
-    <StackPanel HorizontalAlignment="Center"
-               VerticalAlignment="Center"
-               Spacing="12">
-        <TextBlock Text="{Binding Title}"/>
-        <TextBlock Text="{Binding ApiStatus}"/>
-        <TextBlock Text="{Binding UserStatus}"/>
-        <Button Content="Retry" Command="{Binding CheckApiCommand}"/>
-    </StackPanel>           
+    <ScrollViewer>
+        <StackPanel Margin="{StaticResource Padding.Page}" Spacing="20">
+            <TextBlock Classes="h1" Text="Ce mois-ci" />
+            <ui:Alert Severity="Error" Message="{Binding ErrorMessage}" IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <Button Content="Réessayer" Command="{Binding LoadCommand}" />
+            </ui:Alert>
+            <ui:Alert Severity="Info"
+                      Message="Les dons ne peuvent pas encore être affichés : le serveur ne les fournit pas pour l'instant."
+                      IsVisible="{Binding IsPending}" />
+                <UniformGrid Rows="1" ColumnSpacing="14">
+                    <Border Classes="tile">
+                        <StackPanel Spacing="2">
+                            <TextBlock Classes="label" Text="Dons reçus" />
+                            <TextBlock Classes="value" Text="{Binding DonationCount}" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="tile">
+                        <StackPanel Spacing="2">
+                            <TextBlock Classes="label" Text="Valeur totale" />
+                            <TextBlock Classes="value" Text="{Binding TotalValue}" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="tile">
+                        <StackPanel Spacing="2">
+                            <TextBlock Classes="label" Text="Poids total" />
+                            <TextBlock Classes="value" Text="{Binding TotalWeight}" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Border>
+                </UniformGrid>
+            <ui:Alert Severity="Warning"
+                      Message="La liste de prix de référence date de plus de 6 mois."
+                      IsVisible="{Binding IsPriceListOutdated}">
+                <Button Classes="link" Content="Voir la liste" Command="{Binding ShowPricesCommand}" />
+            </ui:Alert>
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="18">
+                <Border Classes="card">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,8">
+                            <Button DockPanel.Dock="Right" Classes="link" Content="Tout voir" Command="{Binding ShowRequestsCommand}" />
+                            <TextBlock Classes="h3" Text="{Binding ToApproveTitle}" />
+                        </DockPanel>
+                        <TextBlock Classes="muted" Text="{Binding NothingToApproveText}" Margin="0,8" IsVisible="{Binding HasNothingToApprove}" />
+                        <ItemsControl ItemsSource="{Binding ToApprove}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="m:DonationRecord">
+                                    <Border Classes="table-line" Padding="0,10">
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Right" Content="Réviser"
+                                                    Command="{Binding #Root.((vm:HomeViewModel)DataContext).ReviewCommand}"
+                                                    CommandParameter="{Binding}" />
+                                            <StackPanel>
+                                                <TextBlock Classes="medium" Text="{Binding Donor}" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Classes="caption muted" Text="{Binding SummaryText}" TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="1" Classes="card">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,8">
+                            <Button DockPanel.Dock="Right" Classes="link" Content="Voir l'historique" Command="{Binding ShowHistoryCommand}" />
+                            <TextBlock Classes="h3" Text="Activité récente" />
+                        </DockPanel>
+                        <TextBlock Classes="muted" Text="{Binding NoActivityText}" Margin="0,8" IsVisible="{Binding HasNoActivity}" />
+                        <ItemsControl ItemsSource="{Binding Recent}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="m:DonationRecord">
+                                    <Border Classes="table-line" Padding="0,10">
+                                        <DockPanel>
+                                            <views:DonationBadge DockPanel.Dock="Right" />
+                                            <StackPanel>
+                                                <TextBlock Classes="medium" Text="{Binding Donor}" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Classes="caption muted" Text="{Binding SubmittedText}" />
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
 
 </UserControl>

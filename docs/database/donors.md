@@ -55,6 +55,7 @@ The list shows the donors one page at a time, so the app never loads every donor
 - The list is sorted by name unless asked otherwise. It can also be sorted by name in reverse, or by the date the donor was added. Two donors with the same name or date are always in the same order, so going through the pages never shows a donor twice or skips one.
 - A page past the end of the list is empty, and still gives the number of donors and of pages.
 - Deactivated donors are left out unless asked for.
+- Each donor comes with its address, phone, contact person and email, shown in the list. The notes, the province and the postal code are only in the profile.
 
 The search looks in the name of individuals and organizations. It ignores case, accents and extra spaces, and every word must be in the name, in any order: helene finds Hélène Roy, and tremblay jean finds Jean Tremblay. A word can match any part of the name, so lene also finds Hélène Roy. The characters %, _ and ' only match themselves, so a search never breaks and never returns every donor because of them.
 

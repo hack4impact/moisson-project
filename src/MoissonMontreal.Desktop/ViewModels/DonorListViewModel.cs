@@ -54,7 +54,7 @@ public partial class DonorListViewModel : ViewModelBase
     /// <summary>
     /// Title shown at the top of the page.
     /// </summary>
-    public string Title => "Donors";
+    public string Title => "Donateurs";
 
     /// <summary>
     /// Words typed in the search field. The list reloads from the first page after <see cref="SearchDelay"/>.
@@ -115,11 +115,11 @@ public partial class DonorListViewModel : ViewModelBase
     public partial string? EmptyMessage { get; set; }
 
     /// <summary>
-    /// Number of donors in the whole list, such as "53 donors", shown next to the page. Empty when the list is empty.
+    /// Number of donors in the whole list, such as "53 donateurs", shown next to the page. Empty when the list is empty.
     /// </summary>
     public string CountText => TotalCount == 0
         ? string.Empty
-        : $"{TotalCount} {(TotalCount == 1 ? "donor" : "donors")}";
+        : $"{TotalCount} {(TotalCount == 1 ? "donateur" : "donateurs")}";
 
     /// <summary>
     /// Waits <see cref="SearchDelay"/> after each key, then loads the first page of the search.
@@ -232,9 +232,9 @@ public partial class DonorListViewModel : ViewModelBase
             EmptyMessage = null;
             ErrorMessage = result.Status switch
             {
-                DonorResultStatus.Unauthorized => "You must be signed in to see the donors.",
-                DonorResultStatus.Forbidden => "Your role cannot see the donors.",
-                _ => "The donors could not be loaded. Check your connection, then try again.",
+                DonorResultStatus.Unauthorized => "Connectez-vous pour voir les donateurs.",
+                DonorResultStatus.Forbidden => "Votre rôle ne permet pas de voir les donateurs.",
+                _ => "Impossible de charger les donateurs. Vérifiez votre connexion, puis réessayez.",
             };
             return;
         }
@@ -253,7 +253,7 @@ public partial class DonorListViewModel : ViewModelBase
         EmptyMessage = loaded.TotalCount > 0
             ? null
             : string.IsNullOrWhiteSpace(search)
-                ? "No donors yet. Use New donor to add the first one."
-                : $"No donor matches \"{search.Trim()}\".";
+                ? "Aucun donateur pour l'instant. Utilisez « Ajouter un donateur » pour créer le premier."
+                : $"Aucun donateur ne correspond à « {search.Trim()} ».";
     }
 }

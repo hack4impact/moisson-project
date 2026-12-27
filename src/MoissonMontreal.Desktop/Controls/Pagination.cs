@@ -94,7 +94,7 @@ public class Pagination : TemplatedControl
     /// <summary>
     /// Position in the list, such as "Page 2 of 7".
     /// </summary>
-    public string PositionText => $"Page {Page} of {TotalPages}";
+    public string PositionText => $"Page {Page} sur {TotalPages}";
 
     /// <summary>
     /// Updates <see cref="PositionText"/> when the page or the number of pages changes.
