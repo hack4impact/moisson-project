@@ -77,6 +77,11 @@ public sealed class AuthService : IAuthService
         var result = await _msalClient
             .AcquireTokenInteractive(_scopes)
             .WithUseEmbeddedWebView(false)
+            .WithSystemWebViewOptions(new SystemWebViewOptions
+            {
+                HtmlMessageSuccess = SignInPage.Success(),
+                HtmlMessageError = SignInPage.Failure(),
+            })
             .WithPrompt(Prompt.ForceLogin)
             .ExecuteAsync(cancellationToken);
 

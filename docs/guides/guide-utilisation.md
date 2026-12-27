@@ -6,7 +6,7 @@ Ce guide décrit les tâches courantes dans l'application de reçus de Moisson M
 
 1. Ouvrir **Moisson Montréal - Reçus** dans le menu Démarrer.
 2. Cliquer sur **Se connecter avec Microsoft**.
-3. Choisir le compte de travail dans la page du navigateur, puis revenir à l'application.
+3. Choisir le compte professionnel dans la page du navigateur, puis revenir à l'application.
 
 Si l'accès est refusé, le compte n'a pas encore été ajouté à l'application. Une personne de l'administration doit l'ajouter.
 

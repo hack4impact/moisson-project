@@ -17,7 +17,7 @@
                    AutomationProperties.Name="{Binding Title}" />
             <TextBlock Classes="h2" Text="Connexion" HorizontalAlignment="Center" Margin="0,8,0,0" />
             <TextBlock Classes="muted"
-                       Text="Utilisez votre compte Microsoft de travail."
+                       Text="Utilisez votre compte professionnel Microsoft."
                        TextAlignment="Center"
                        TextWrapping="Wrap" />
             <ui:Alert Severity="Error"
