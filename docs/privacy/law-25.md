@@ -24,7 +24,7 @@ On the computers, the app keeps the Microsoft sign-in, encrypted by Windows for 
 - Every request requires a Microsoft account of the organization and an active account in the app. The API checks the role on each action.
 - Connections to the database are encrypted (TLS). Supabase encrypts what it stores.
 - Backups are encrypted with a key that neither company has.
-- The computers use a database account that cannot delete a receipt, a donor or an account. A Windows administrator could still recover its password and read the data without going through the roles (see [deployment.md](../hosting/deployment.md#security-of-this-choice)).
+- The computers use a database account that cannot delete a receipt, a donor or an account. A Windows administrator, or an employee with an active account and technical knowledge, could still recover its password and read the data without going through the roles (see [deployment.md](../hosting/deployment.md#security-of-this-choice)).
 - The history of a receipt cannot be changed or deleted, even by the API.
 - The logs do not record the values sent to the database.
 

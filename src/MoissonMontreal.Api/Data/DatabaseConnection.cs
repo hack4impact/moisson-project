@@ -1,27 +1,21 @@
-using System.Security.AccessControl;
-using System.Security.Cryptography;
-using System.Security.Principal;
-using System.Text;
-
 using Npgsql;
 
 namespace MoissonMontreal.Api.Data;
 
 /// <summary>
-/// Connection to the database. On an installed computer, the settings hold everything except the password, which an
-/// administrator types once: it is encrypted by Windows in a file that only the service and the administrators can read.
+/// Connection to the database. On an installed computer, the settings hold everything except the password, which
+/// <see cref="ComputerConnector"/> gets at the first sign-in.
 /// </summary>
 /// <param name="configuration">Settings of the API.</param>
-public sealed class DatabaseConnection(IConfiguration configuration)
+/// <param name="store">Keeps the password on this computer.</param>
+public sealed class DatabaseConnection(IConfiguration configuration, IPasswordStore store)
 {
     /// <summary>
     /// Setting that holds the path of the password file. Without it, the connection string is used as it is.
     /// </summary>
     public const string PasswordFileSetting = "Database:PasswordFile";
 
-    private readonly string? _passwordFile = configuration[PasswordFileSetting] is { Length: > 0 } path
-        ? Environment.ExpandEnvironmentVariables(path)
-        : null;
+    private readonly bool _usesStore = !string.IsNullOrEmpty(configuration[PasswordFileSetting]);
 
     private readonly string _settings = configuration.GetConnectionString("Moisson")
         ?? throw new InvalidOperationException(
@@ -29,14 +23,14 @@ public sealed class DatabaseConnection(IConfiguration configuration)
             "ou utilisez 'dotnet user-secrets'.");
 
     /// <summary>
-    /// False on a computer where nobody typed the password yet, or where its file cannot be read.
+    /// False on a computer that did not receive the password yet, or that cannot read it.
     /// </summary>
-    public bool IsConfigured => _passwordFile is null || ReadPassword() is not null;
+    public bool IsConfigured => !_usesStore || store.Read() is not null;
 
     /// <summary>
-    /// Connection string with the password. The file is read each time, so a new password works without a restart.
+    /// Connection string with the password. It is read each time, so a new password works without a restart.
     /// </summary>
-    public string ConnectionString => _passwordFile is null ? _settings : WithPassword(ReadPassword());
+    public string ConnectionString => _usesStore ? WithPassword(store.Read()) : _settings;
 
     /// <summary>
     /// Connection string of the settings with the given password.
@@ -53,46 +47,18 @@ public sealed class DatabaseConnection(IConfiguration configuration)
     }
 
     /// <summary>
-    /// Encrypts the password for this computer and saves it.
+    /// Saves a password after the database accepted it.
     /// </summary>
-    public void SavePassword(string password)
+    /// <exception cref="NpgsqlException">The database refused the password or did not answer.</exception>
+    public async Task SavePasswordAsync(string password, CancellationToken cancellationToken = default)
     {
-        if (!OperatingSystem.IsWindows() || _passwordFile is null)
+        if (!_usesStore)
         {
             throw new InvalidOperationException($"The password is only saved by the installed application, with {PasswordFileSetting}.");
         }
 
-        var folder = Directory.CreateDirectory(Path.GetDirectoryName(_passwordFile)!);
-        var access = new DirectorySecurity();
-        access.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
-        Allow(WellKnownSidType.LocalSystemSid, FileSystemRights.FullControl);
-        Allow(WellKnownSidType.BuiltinAdministratorsSid, FileSystemRights.FullControl);
-        Allow(WellKnownSidType.LocalServiceSid, FileSystemRights.ReadAndExecute);
-        folder.SetAccessControl(access);
-
-        // A new file takes the access of the folder. An existing one could have kept its own.
-        File.Delete(_passwordFile);
-        File.WriteAllBytes(_passwordFile, ProtectedData.Protect(Encoding.UTF8.GetBytes(password), null, DataProtectionScope.LocalMachine));
-
-        void Allow(WellKnownSidType account, FileSystemRights rights) => access.AddAccessRule(new FileSystemAccessRule(
-            new SecurityIdentifier(account, null), rights,
-            InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, PropagationFlags.None, AccessControlType.Allow));
-    }
-
-    private string? ReadPassword()
-    {
-        if (!OperatingSystem.IsWindows() || !File.Exists(_passwordFile))
-        {
-            return null;
-        }
-
-        try
-        {
-            return Encoding.UTF8.GetString(ProtectedData.Unprotect(File.ReadAllBytes(_passwordFile), null, DataProtectionScope.LocalMachine));
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or CryptographicException)
-        {
-            return null;
-        }
+        await using var database = new NpgsqlConnection(WithPassword(password));
+        await database.OpenAsync(cancellationToken);
+        store.Save(password);
     }
 }

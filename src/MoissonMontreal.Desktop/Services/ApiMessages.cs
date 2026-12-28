@@ -58,7 +58,7 @@ public static partial class ApiMessages
     /// </summary>
     private static readonly (Regex Pattern, string French)[] Messages =
     [
-        Rule("^This computer is not connected to the database", "Ce poste n'est pas encore connecté à la base de données. Communiquez avec l'administration."),
+        Rule("^This computer could not be connected", "Ce poste n'a pas pu se connecter à la base de données. Vérifiez votre connexion Internet, puis réessayez."),
         Rule("^This version of the application is too old", "Une nouvelle version de l'application est requise. Communiquez avec l'administration."),
         Rule("^The database is not updated", "La base de données n'est pas à jour pour cette version. Communiquez avec l'administration."),
         Rule("^The database cannot be reached", "La base de données ne répond pas. Vérifiez votre connexion Internet, puis réessayez."),

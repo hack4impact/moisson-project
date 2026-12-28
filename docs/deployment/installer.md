@@ -1,6 +1,6 @@
 # Windows installer
 
-The desktop app and its API are installed from one `.msi` file. It includes .NET, installs for every user of the computer in `C:\Program Files\Moisson Montreal`, adds the Windows service `MoissonMontreal` and the shortcuts of the Start menu, and replaces an earlier version.
+The desktop app and its API are installed from one `.msi` file. It includes .NET, installs for every user of the computer in `C:\Program Files\Moisson Montreal`, adds the Windows service `MoissonMontreal` a shortcut in the Start menu and one on the desktop, and replaces an earlier version.
 
 ## Build a release
 
@@ -28,10 +28,10 @@ The signature is timestamped, so an installer stays valid after the certificate 
 
 ## Install
 
-- On one computer: open the `.msi`. An administrator password is required.
+- On one computer: open the `.msi` and follow the steps. The application opens at the end. An administrator password is required.
 - On all computers: IT deploys the `.msi` with Intune or a group policy. The silent command is `msiexec /i MoissonMontreal-1.0.0.msi /qn`.
 
-Then type the password of the database once on each computer, with **Moisson Montréal - Connexion du poste** in the Start menu. For many computers, IT can send it on the standard input, as an administrator:
+The computer connects to the database at the first sign-in of an employee (see [deployment.md](../hosting/deployment.md)). If the function that does it is not available, an administrator can send the password on the standard input:
 
 ```powershell
 $password | & "$env:ProgramFiles\Moisson Montreal\api\MoissonMontreal.Api.exe" configure

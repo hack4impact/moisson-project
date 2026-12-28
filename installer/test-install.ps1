@@ -31,6 +31,10 @@ function Invoke-Installer([string]$Option) {
 }
 
 Invoke-Installer '/i'
+$shortcuts = @(Get-ChildItem "$env:ProgramData\Microsoft\Windows\Start Menu\Programs", "$env:PUBLIC\Desktop" -Filter 'Moisson*.lnk')
+Assert ($shortcuts.Count -eq 2) 'the application has one shortcut in the Start menu and one on the desktop'
+$icons = $shortcuts | ForEach-Object { (New-Object -ComObject WScript.Shell).CreateShortcut($_.FullName).IconLocation }
+Assert (-not ($icons | Where-Object { -not (Test-Path ($_ -replace ',\d+$')) })) "the shortcuts have an icon ($($icons -join ', '))"
 Assert ((Get-Service MoissonMontreal).Status -eq 'Running') 'the service runs after the installation'
 Assert ((Get-CimInstance Win32_Service -Filter "Name='MoissonMontreal'").StartName -like '*LocalService') 'the service has a limited Windows account'
 Assert ((Get-Health) -eq 503) 'the API answers that the computer is not connected'

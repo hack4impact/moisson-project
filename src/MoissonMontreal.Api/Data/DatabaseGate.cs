@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Sockets;
 
 using Microsoft.AspNetCore.Mvc;
@@ -9,15 +10,15 @@ namespace MoissonMontreal.Api.Data;
 
 /// <summary>
 /// Every computer runs its own API on the shared database. This refuses the requests, with a message for the employee, when the
-/// computer is not connected yet, when its version does not match the database, or when the database cannot be reached.
+/// computer cannot be connected, when its version does not match the database, or when the database cannot be reached.
 /// Without the version check, a computer that was not updated could save data with old rules.
 /// </summary>
-public sealed class DatabaseGate(DatabaseConnection connection, TimeProvider clock)
+public sealed class DatabaseGate(DatabaseConnection connection, ComputerConnector connector, TimeProvider clock)
 {
     /// <summary>
-    /// The password was never typed on this computer.
+    /// The computer has no password that works and could not get one.
     /// </summary>
-    public const string NotConfigured = "This computer is not connected to the database yet.";
+    public const string NotConfigured = "This computer could not be connected to the database.";
 
     /// <summary>
     /// The database was updated and this computer was not.
@@ -51,7 +52,14 @@ public sealed class DatabaseGate(DatabaseConnection connection, TimeProvider clo
 
         try
         {
-            if (await FindProblemAsync(context) is { } problem)
+            var state = await ConnectAsync(context);
+            if (state == HttpStatusCode.Forbidden)
+            {
+                context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                return;
+            }
+
+            if ((state == HttpStatusCode.OK ? await FindProblemAsync(context) : NotConfigured) is { } problem)
             {
                 await RefuseAsync(context, problem);
                 return;
@@ -64,15 +72,45 @@ public sealed class DatabaseGate(DatabaseConnection connection, TimeProvider clo
             context.RequestServices.GetRequiredService<ILogger<DatabaseGate>>().LogError(exception, "The database cannot be reached.");
             await RefuseAsync(context, Unreachable);
         }
+        catch (Exception exception) when (!context.Response.HasStarted && ComputerConnector.IsRefused(exception))
+        {
+            // The password was changed less than a minute ago. The next request gets the new one.
+            _validUntil = DateTimeOffset.MinValue;
+            await RefuseAsync(context, Unreachable);
+        }
+    }
+
+    /// <summary>
+    /// Gets the password the first time, and again after it was changed.
+    /// </summary>
+    private async Task<HttpStatusCode> ConnectAsync(HttpContext context)
+    {
+        var authorization = context.Request.Headers.Authorization.ToString();
+        if (!connection.IsConfigured)
+        {
+            return await connector.ConnectAsync(null, authorization, context.RequestAborted);
+        }
+
+        if (clock.GetUtcNow() < _validUntil)
+        {
+            return HttpStatusCode.OK;
+        }
+
+        var current = connection.ConnectionString;
+        try
+        {
+            await using var database = new NpgsqlConnection(current);
+            await database.OpenAsync(context.RequestAborted);
+            return HttpStatusCode.OK;
+        }
+        catch (PostgresException exception) when (ComputerConnector.IsRefused(exception))
+        {
+            return await connector.ConnectAsync(current, authorization, context.RequestAborted);
+        }
     }
 
     private async Task<string?> FindProblemAsync(HttpContext context)
     {
-        if (!connection.IsConfigured)
-        {
-            return NotConfigured;
-        }
-
         if (clock.GetUtcNow() < _validUntil)
         {
             return null;
