@@ -12,12 +12,14 @@ installer/output. The settings come from installer/settings.json (see settings.e
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][ValidatePattern('^\d+\.\d+\.\d+$')][string]$Version,
-    [string]$SettingsPath = (Join-Path $PSScriptRoot 'settings.json'),
+    [string]$SettingsPath,
     [string]$CertificateThumbprint,
     [string]$TimestampUrl = 'http://timestamp.digicert.com'
 )
 
 $ErrorActionPreference = 'Stop'
+# Not a default value above: Windows PowerShell does not know the folder of the script there.
+if (-not $SettingsPath) { $SettingsPath = Join-Path $PSScriptRoot 'settings.json' }
 $root = Split-Path $PSScriptRoot -Parent
 $app = Join-Path $PSScriptRoot 'obj\app'
 $api = Join-Path $app 'api'

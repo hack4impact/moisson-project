@@ -21,13 +21,15 @@ Password of the postgres account of Supabase. Asked on the screen when it is not
 #>
 [CmdletBinding()]
 param(
-    [string]$SettingsPath = (Join-Path $PSScriptRoot 'settings.json'),
+    [string]$SettingsPath,
     [string]$FirstAdminEmail,
     [switch]$NewApplicationPassword,
     [securestring]$OwnerPassword = (Read-Host 'Password of the postgres account of Supabase' -AsSecureString)
 )
 
 $ErrorActionPreference = 'Stop'
+# Not a default value above: Windows PowerShell does not know the folder of the script there.
+if (-not $SettingsPath) { $SettingsPath = Join-Path $PSScriptRoot 'settings.json' }
 $root = Split-Path $PSScriptRoot -Parent
 $settings = [IO.File]::ReadAllText($SettingsPath) | ConvertFrom-Json
 
