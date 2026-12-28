@@ -84,6 +84,6 @@ The password of `postgres` is changed in Supabase, under **Database**, **Setting
 | <http://127.0.0.1:5297/health> on the computer | `Healthy` when the service reaches the database |
 | Event Viewer, **Windows Logs**, **Application**, source `MoissonMontreal.Api` | Errors of the service |
 
-## Not tested yet
+## Tested and not tested
 
-The tests run the API with the limited account, and the CI installs the application, connects it to a PostgreSQL and removes it. The first use of the real Supabase project and a real Microsoft sign-in remain to be done.
+The tests run the API with the limited account, and the CI installs the application, connects it to a PostgreSQL and removes it. On the real Supabase project, the tables were created on 2026-12-28, and the API and one encrypted backup worked with the limited account. An installed computer on this database, a real Microsoft sign-in and a restore remain to be tested.
