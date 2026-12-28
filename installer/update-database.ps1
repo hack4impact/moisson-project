@@ -11,7 +11,7 @@ Work email of the first Admin. Only used when the application has no account yet
 
 .PARAMETER NewApplicationPassword
 Creates a new password for the account of the computers and copies it to the clipboard. Needed the first time. Afterwards, the
-password must be typed again on every computer and changed in the backup.
+computers get the new one by themselves, but it must be changed in the backup.
 
 .PARAMETER OwnerPassword
 Password of the postgres account of Supabase. Asked on the screen when it is not given.

@@ -23,10 +23,14 @@ builder.Services.AddWindowsService(options => options.ServiceName = "MoissonMont
 
 // Add services to the container.
 builder.Services.AddSingleton(TimeProvider.System);
-var connection = new DatabaseConnection(builder.Configuration);
-builder.Services.AddSingleton(connection);
+builder.Services.AddSingleton<IPasswordStore>(new WindowsPasswordStore(
+    Environment.ExpandEnvironmentVariables(builder.Configuration[DatabaseConnection.PasswordFileSetting] ?? "")));
+builder.Services.AddSingleton<DatabaseConnection>();
+builder.Services.AddHttpClient();
+builder.Services.AddSingleton<ComputerConnector>();
 builder.Services.AddSingleton<DatabaseGate>();
-builder.Services.AddDbContext<MoissonDbContext>(options => options.UseNpgsql(connection.ConnectionString));
+builder.Services.AddDbContext<MoissonDbContext>((services, options) =>
+    options.UseNpgsql(services.GetRequiredService<DatabaseConnection>().ConnectionString));
 
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<MoissonDbContext>("database");
@@ -70,6 +74,9 @@ builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
+
+// Without a connection string, the API must not start.
+var connection = app.Services.GetRequiredService<DatabaseConnection>();
 
 // "MoissonMontreal.Api configure" saves the password of the database on this computer, then stops.
 if (args is ["configure", ..])

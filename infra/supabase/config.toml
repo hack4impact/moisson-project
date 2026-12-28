@@ -1,0 +1,3 @@
+[functions.computer-password]
+# The function checks the Microsoft token itself. Supabase only knows its own tokens and would refuse it.
+verify_jwt = false

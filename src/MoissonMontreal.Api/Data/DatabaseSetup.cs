@@ -120,7 +120,8 @@ public static class DatabaseSetup
 
     /// <summary>
     /// Creates the account or changes its password. Only its SCRAM verifier is sent, so the password never appears in the logs
-    /// of the server.
+    /// of the server. The password itself is kept in a schema that only the owner can read, for the function that gives it to the
+    /// computers (infra/supabase/functions/computer-password).
     /// </summary>
     private static async Task SetApplicationPasswordAsync(MoissonDbContext db, string password, CancellationToken cancellationToken)
     {
@@ -143,5 +144,18 @@ public static class DatabaseSetup
         await db.Database.ExecuteSqlRawAsync(
             $"{(exists ? "ALTER" : "CREATE")} ROLE {ApplicationRole} LOGIN PASSWORD '{verifier}'", cancellationToken);
 #pragma warning restore EF1002
+
+        await db.Database.ExecuteSqlRawAsync(
+            """
+            CREATE SCHEMA IF NOT EXISTS moisson_private;
+            CREATE TABLE IF NOT EXISTS moisson_private.computer_password (only_row boolean PRIMARY KEY DEFAULT true CHECK (only_row), password text NOT NULL);
+            """,
+            cancellationToken);
+        await db.Database.ExecuteSqlAsync(
+            $"""
+            INSERT INTO moisson_private.computer_password (password) VALUES ({password})
+            ON CONFLICT (only_row) DO UPDATE SET password = excluded.password
+            """,
+            cancellationToken);
     }
 }

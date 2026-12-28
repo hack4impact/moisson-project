@@ -65,7 +65,10 @@ Edit-Settings (Join-Path $api 'appsettings.json') {
     $connection = "Host=$($release.DatabaseHost);Port=6543;Database=postgres;Username=moisson_app.$($release.ProjectReference);" +
         'SSL Mode=VerifyFull;Root Certificate=supabase-ca.crt;No Reset On Close=true;Maximum Pool Size=5'
     $settings | Add-Member ConnectionStrings @{ Moisson = $connection }
-    $settings | Add-Member Database @{ PasswordFile = '%ProgramData%\Moisson Montreal\database.bin' }
+    $settings | Add-Member Database @{
+        PasswordFile = '%ProgramData%\Moisson Montreal\database.bin'
+        PasswordUrl = "https://$($release.ProjectReference).supabase.co/functions/v1/computer-password"
+    }
     $settings | Add-Member Urls $apiUrl
     foreach ($detail in $release.ReceiptIssuer.PSObject.Properties) { $settings.ReceiptIssuer.($detail.Name) = $detail.Value }
 }

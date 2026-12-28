@@ -1,4 +1,5 @@
-<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
 
   <!-- The upgrade code never changes: Windows uses it to replace an older version instead of installing a second one. -->
   <Package Name="Moisson Montréal - Reçus" Manufacturer="Moisson Montréal" Version="$(Version)" Language="3084" Codepage="1252"
@@ -6,9 +7,23 @@
     <SummaryInformation Codepage="1252" />
     <MajorUpgrade DowngradeErrorMessage="Une version plus récente est déjà installée." />
     <MediaTemplate EmbedCab="yes" />
-    <Icon Id="AppIcon" SourceFile="..\src\MoissonMontreal.Desktop\Assets\moisson-montreal.ico" />
-    <Property Id="ARPPRODUCTICON" Value="AppIcon" />
-    <Property Id="ARPNOMODIFY" Value="1" />
+    <!-- Windows only shows the icon of a shortcut when its name ends like the program. -->
+    <Icon Id="AppIcon.exe" SourceFile="..\src\MoissonMontreal.Desktop\Assets\moisson-montreal.ico" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon.exe" />
+
+    <!-- Wizard: welcome, confirmation, progress, then the application opens. -->
+    <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
+    <UI>
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="VerifyReadyDlg" Condition="NOT Installed" Order="10" />
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg" Condition="NOT Installed" Order="10" />
+      <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="OpenApplication" Condition="WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 AND NOT Installed" />
+    </UI>
+    <WixVariable Id="WixUIDialogBmp" Value="images\dialog.bmp" />
+    <WixVariable Id="WixUIBannerBmp" Value="images\banner.bmp" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Ouvrir Moisson Montréal" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
+    <Property Id="WixUnelevatedShellExecTarget" Value="[#AppExe]" />
+    <CustomAction Id="OpenApplication" BinaryRef="Wix4UtilCA_X86" DllEntry="WixUnelevatedShellExec" Return="ignore" />
 
     <StandardDirectory Id="ProgramFiles64Folder">
       <Directory Id="INSTALLFOLDER" Name="Moisson Montreal" />
@@ -17,14 +32,13 @@
     <ComponentGroup Id="Application" Directory="INSTALLFOLDER">
       <Component>
         <File Id="AppExe" Source="!(bindpath.app)\MoissonMontreal.Desktop.exe" KeyPath="yes">
-          <Shortcut Id="StartMenu" Directory="ProgramMenuFolder" Name="Moisson Montréal - Reçus" Advertise="yes" />
+          <Shortcut Id="StartMenu" Directory="ProgramMenuFolder" Name="Moisson Montréal - Reçus" Icon="AppIcon.exe" Advertise="yes" />
+          <Shortcut Id="DesktopShortcut" Directory="DesktopFolder" Name="Moisson Montréal - Reçus" Icon="AppIcon.exe" Advertise="yes" />
         </File>
       </Component>
       <!-- The API runs on each computer, in the background. It answers only to this computer. -->
       <Component Subdirectory="api">
-        <File Id="ApiExe" Source="!(bindpath.app)\api\MoissonMontreal.Api.exe" KeyPath="yes">
-          <Shortcut Id="ConfigureShortcut" Directory="ProgramMenuFolder" Name="Moisson Montréal - Connexion du poste" Arguments="configure" Advertise="yes" />
-        </File>
+        <File Id="ApiExe" Source="!(bindpath.app)\api\MoissonMontreal.Api.exe" KeyPath="yes" />
         <ServiceInstall Name="MoissonMontreal" DisplayName="Moisson Montréal - Reçus" Description="Relie l'application Moisson Montréal à sa base de données."
                         Type="ownProcess" Start="auto" ErrorControl="normal" Account="NT AUTHORITY\LocalService">
           <util:ServiceConfig FirstFailureActionType="restart" SecondFailureActionType="restart" ThirdFailureActionType="restart" RestartServiceDelayInSeconds="30" />

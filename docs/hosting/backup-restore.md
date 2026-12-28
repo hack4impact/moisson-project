@@ -75,7 +75,7 @@ Restore into a separate database, never directly into production. To replace pro
      moisson-db-backup /keys/<backup name>
    ```
    The last line must be `SUCCESS restored=<backup name> tables=<n> seconds=<s>`. Any other end means the restore did not finish: read the `FAILED` line below. For a local database without TLS, leave out the two `PGSSL` settings.
-5. **To put it in production**, write its host and reference in `installer/settings.json`, then run `./installer/update-database.ps1 -NewApplicationPassword`. It creates the account of the computers and closes the Data API of Supabase on the restored tables. Build a new [installer](../deployment/installer.md), install it on each computer and type the new password.
+5. **To put it in production**, write its host and reference in `installer/settings.json`, then run `./installer/update-database.ps1 -NewApplicationPassword`. It creates the account of the computers and closes the Data API of Supabase on the restored tables. Publish the function `computer-password` on this project ([deployment.md](deployment.md#first-installation)), then build a new [installer](../deployment/installer.md) and install it on each computer.
 6. **Delete the private key and the backup** from your machine: `rm -r ~/restore-key`.
 
 ### Restoring over a database that is not empty

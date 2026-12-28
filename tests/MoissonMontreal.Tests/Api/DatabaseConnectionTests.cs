@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Configuration;
 
 using MoissonMontreal.Api.Data;
+using MoissonMontreal.Tests.Fixtures;
 
 using Npgsql;
 
@@ -22,7 +23,7 @@ public class DatabaseConnectionTests
 
     [Fact]
     public void A_computer_without_its_password_file_is_not_configured() =>
-        Assert.False(Create("Host=localhost", Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString())).IsConfigured);
+        Assert.False(Create("Host=localhost", "used").IsConfigured);
 
     [Fact]
     public void The_certificate_is_read_next_to_the_api()
@@ -35,10 +36,12 @@ public class DatabaseConnectionTests
         Assert.True(File.Exists(certificate));
     }
 
-    private static DatabaseConnection Create(string connectionString, string? passwordFile) => new(new ConfigurationBuilder()
+    private static DatabaseConnection Create(string connectionString, string? passwordFile) => new(
+        new ConfigurationBuilder()
         .AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["ConnectionStrings:Moisson"] = connectionString,
             [DatabaseConnection.PasswordFileSetting] = passwordFile,
-        }).Build());
+        }).Build(),
+        new MemoryPasswordStore());
 }

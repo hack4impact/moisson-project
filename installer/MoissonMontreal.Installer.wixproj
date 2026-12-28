@@ -4,10 +4,12 @@
   <PropertyGroup>
     <OutputName>MoissonMontreal</OutputName>
     <InstallerPlatform>x64</InstallerPlatform>
+    <Cultures>fr-FR</Cultures>
     <DefineConstants>Version=$(Version)</DefineConstants>
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="WixToolset.UI.wixext" Version="5.0.2" />
     <PackageReference Include="WixToolset.Util.wixext" Version="5.0.2" />
     <BindPath Include="$(AppFolder)" BindName="app" />
   </ItemGroup>

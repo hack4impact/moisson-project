@@ -9,10 +9,14 @@ flowchart LR
     end
     App -->|sign-in| Entra[Microsoft Entra ID]
     Api -->|TLS| Db[(PostgreSQL<br/>Supabase)]
+    Api -->|first sign-in| Function[Function computer-password<br/>Supabase]
+    Function --> Db
     Backup[Daily backup<br/>private GitHub repository] --> Db
 ```
 
 The [installer](../deployment/installer.md) adds the app and the service. The service answers only to its own computer and starts with Windows.
+
+Nobody types the password of the database. When an employee signs in on a new computer, the service sends their Microsoft token to the function `computer-password` of Supabase. The function checks that the token comes from Moisson Montréal and that the employee has an active account, then returns the password, which the service saves. The service asks again by itself after the password was changed.
 
 ## Security of this choice
 
@@ -22,7 +26,9 @@ The password of the database is on every computer. This was accepted because the
 - The computers use the account `moisson_app`. It cannot change the structure of the database, delete a receipt, a donor or an account, or rewrite the history. The account that can, `postgres`, is only used to update the database.
 - The API still checks the Microsoft account and the role on each action.
 
-Someone who is an administrator of a computer can recover the password and then read the donors or change data without going through the roles. If a computer is lost or stolen, or if such a person leaves, [change the password](#changing-the-password-of-the-computers).
+- The function gives the password only to an active account of the application.
+
+An administrator of a computer, or an employee with an active account and technical knowledge, can recover the password and then read the donors or change data without going through the roles. If a computer is lost or stolen, or if such a person leaves, [change the password](#changing-the-password-of-the-computers).
 
 ## Cost and limits
 
@@ -49,8 +55,12 @@ Needs a Windows computer with the [.NET 10 SDK](https://dotnet.microsoft.com/dow
    ./installer/update-database.ps1 -FirstAdminEmail <work email> -NewApplicationPassword
    ```
    The script asks for the password of the `postgres` account. The new password of `moisson_app` is then in the clipboard: save it in Vaultwarden.
-4. **Installer**: [build it](../deployment/installer.md), then install it on each computer.
-5. **Password**: on each computer, open **Moisson Montréal - Connexion du poste** in the Start menu and type the password of `moisson_app`. This is done once and needs a Windows administrator.
+4. **Function**: publish the function that connects the computers. The first command opens the browser to sign in to Supabase.
+   ```powershell
+   npx supabase login
+   npx supabase functions deploy computer-password --workdir infra --use-api --project-ref <ProjectReference>
+   ```
+5. **Installer**: [build it](../deployment/installer.md), then install it on each computer. The computer is connected at the first sign-in.
 6. **Backup**: [set up the daily backup](backup-restore.md#in-production).
 
 The first Admin signs in, then adds the others in Comptes.
@@ -66,9 +76,8 @@ A change of `ReceiptIssuer` also needs a new installer on every computer. Otherw
 
 ## Changing the password of the computers
 
-1. Run `./installer/update-database.ps1 -NewApplicationPassword`. The old password stops working for new connections.
-2. Type the new one on each computer with **Moisson Montréal - Connexion du poste**.
-3. Change the secret `DATABASE_PASSWORD` of the backup.
+1. Run `./installer/update-database.ps1 -NewApplicationPassword`. The old password stops working for new connections, and each computer gets the new one at its next use.
+2. Change the secret `DATABASE_PASSWORD` of the backup.
 
 The password of `postgres` is changed in Supabase, under **Database**, **Settings**. No computer uses it.
 
@@ -77,10 +86,10 @@ The password of `postgres` is changed in Supabase, under **Database**, **Setting
 | Message or place | Meaning |
 | --- | --- |
 | « Le service de l'application ne répond pas » | The Windows service `MoissonMontreal` is stopped |
-| « Ce poste n'est pas encore connecté… » | The password was not typed on this computer |
+| « Ce poste n'a pas pu se connecter… » | The computer has no Internet, or the function `computer-password` does not answer. Its logs are in Supabase, **Edge Functions** |
 | « Une nouvelle version de l'application est requise » | The database was updated and this computer was not |
 | « La base de données n'est pas à jour… » | This computer was updated and the database was not |
-| « La base de données ne répond pas » | No Internet, a changed password, or a paused Supabase project |
+| « La base de données ne répond pas » | No Internet, or a paused Supabase project |
 | <http://127.0.0.1:5297/health> on the computer | `Healthy` when the service reaches the database |
 | Event Viewer, **Windows Logs**, **Application**, source `MoissonMontreal.Api` | Errors of the service |
 
