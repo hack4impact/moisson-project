@@ -11,11 +11,11 @@ Moisson Montréal receives food donations and issues official tax receipts. The 
 | Folder | Content |
 | --- | --- |
 | `src/MoissonMontreal.Core` | Rules shared by the API and the app: calculation, receipt states, permissions, exchanged data |
-| `src/MoissonMontreal.Api` | Central API (ASP.NET Core) and database (EF Core, PostgreSQL) |
+| `src/MoissonMontreal.Api` | API (ASP.NET Core), installed on each computer as a Windows service, and database (EF Core, PostgreSQL) |
 | `src/MoissonMontreal.Desktop` | Windows app (Avalonia) |
 | `tests` | Unit and integration tests |
-| `infra` | Hosting, API image, backups |
-| `installer` | Windows installer |
+| `infra` | Database backups |
+| `installer` | Windows installer and database update |
 
 The app never reads the database and calculates nothing: the API decides everything and checks every permission.
 
@@ -39,20 +39,19 @@ The app never reads the database and calculates nothing: the API decides everyth
 1. Change the code and its tests, then run `dotnet test`.
 2. For a change of the database, add a migration with its numbered SQL script in `docs/database/sql`, and update the schema pages. The tests compare them with the real database.
 3. Open a pull request. The CI builds and tests it.
-4. Merging to `main` deploys the API. A change of the app also needs a new [installer](deployment/installer.md).
-
-The API and the app share exchanged data, so deploy the API first and keep it compatible with the installed version until every computer is updated.
+4. [Update the database, then install the new version](hosting/deployment.md#new-version) on every computer. The app and the API are always installed together, so they always match.
 
 ## Before issuing real receipts
 
 | What | Who |
 | --- | --- |
-| Google Cloud and Supabase accounts, card for Google Cloud, first deployment | Moisson Montréal and the team |
+| Supabase account, private backup repository, first installation | Moisson Montréal and the team |
 | Code-signing certificate | Moisson Montréal IT |
 | Sign-in test with real accounts of each role | Moisson Montréal and the team |
 | Official details of the organization, signatory and place of issue | Moisson Montréal |
 | Mentions and layout of the receipt, checked against the CRA and Revenu Québec requirements | Moisson Montréal |
 | First restore test | The team |
+| Acceptance of the [security of the installation](hosting/deployment.md#security-of-this-choice) | Moisson Montréal |
 | Validation of the screens | Moisson Montréal |
 
 ## Decisions to confirm

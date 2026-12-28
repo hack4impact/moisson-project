@@ -10,7 +10,7 @@ Ce guide décrit les tâches courantes dans l'application de reçus de Moisson M
 
 Si l'accès est refusé, le compte n'a pas encore été ajouté à l'application. Une personne de l'administration doit l'ajouter.
 
-La première ouverture de la journée peut prendre quelques secondes de plus, le temps que le serveur démarre.
+L'application a besoin d'une connexion Internet.
 
 ## Qui fait quoi
 
@@ -108,7 +108,9 @@ Après une demande de modifications, le don repasse par les deux approbations.
 
 | Situation | Que faire |
 | --- | --- |
-| « Le serveur ne répond pas » | Vérifier la connexion Internet, attendre une minute, puis réessayer |
+| « La base de données ne répond pas » | Vérifier la connexion Internet, attendre une minute, puis réessayer |
+| « Le service de l'application ne répond pas » | Redémarrer l'ordinateur. Si le message revient, communiquer avec l'administration |
+| « Une nouvelle version de l'application est requise » | Communiquer avec l'administration |
 | « Une autre personne a modifié… » | Recharger la page, puis refaire le changement |
 | « La fiche du donateur est incomplète » | Compléter la fiche, puis émettre de nouveau |
 | « Les renseignements officiels de l'organisme ne sont pas tous configurés » | Communiquer avec l'administration |

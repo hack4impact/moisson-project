@@ -172,7 +172,7 @@ public class DonorEndpointTests(CatalogApiFactory factory) : IClassFixture<Catal
     {
         using var adminClient = await CreateClientAsync();
         var created = await CreateAsync(adminClient, Request(code: null));
-        var interceptor = new DonorDeletedMeanwhile(factory.ConnectionString, created.Id);
+        var interceptor = new DonorDeletedMeanwhile(factory.OwnerConnectionString, created.Id);
         using var host = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
             services.ConfigureDbContext<MoissonDbContext>(options => options.AddInterceptors(interceptor))));
         using var client = host.CreateClient();

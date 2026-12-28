@@ -5,8 +5,6 @@ using DotNet.Testcontainers.Containers;
 using DotNet.Testcontainers.Images;
 using DotNet.Testcontainers.Networks;
 
-using Microsoft.EntityFrameworkCore;
-
 using MoissonMontreal.Api.Data;
 using MoissonMontreal.Tests.Docs;
 
@@ -65,11 +63,8 @@ public sealed class BackupFixture : IAsyncLifetime
         await ExecuteAsync("postgres", "CREATE DATABASE source");
         await ExecuteAsync("postgres", "CREATE DATABASE empty");
         await ExecuteAsync("empty", "CREATE EXTENSION pg_trgm");
-        var options = new DbContextOptionsBuilder<MoissonDbContext>().UseNpgsql(ConnectionString("source")).Options;
-        await using (var context = new MoissonDbContext(options))
-        {
-            await context.Database.MigrateAsync();
-        }
+        // The daily backup uses the limited account of the computers.
+        await ApplicationAccount.PrepareAsync(ConnectionString("source"));
 
         await ExecuteAsync("source", await File.ReadAllTextAsync(Path.Combine(RepositoryPaths.Root, "tests", "MoissonMontreal.Tests", "Fixtures", "BackupTestData.sql")));
         // Supabase keeps its own tables in other schemas of the same database. They must stay out of the backup.
@@ -129,8 +124,8 @@ public sealed class BackupFixture : IAsyncLifetime
         var defaults = new Dictionary<string, string>
         {
             ["PGHOST"] = "postgres",
-            ["PGUSER"] = PostgreSqlBuilder.DefaultUsername,
-            ["PGPASSWORD"] = PostgreSqlBuilder.DefaultPassword,
+            ["PGUSER"] = DatabaseSetup.ApplicationRole,
+            ["PGPASSWORD"] = ApplicationAccount.Password,
             ["PGDATABASE"] = "source",
             ["BACKUP_AGE_RECIPIENT"] = PublicKey,
             ["BACKUP_DIRECTORY"] = storage.Directory,

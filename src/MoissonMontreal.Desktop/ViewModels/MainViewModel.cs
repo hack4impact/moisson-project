@@ -135,6 +135,13 @@ public partial class MainViewModel : ViewModelBase, INavigator
             return;
         }
 
+        // The computer is not connected to the database, or its version does not match: no page would work.
+        if (me.StatusCode == HttpStatusCode.ServiceUnavailable)
+        {
+            await SignOutWithMessageAsync(me.ErrorMessage!);
+            return;
+        }
+
         _currentUser = me.Value;
         ShowUser(me.Value?.Name ?? me.Value?.Email ?? _authService.UserName);
         Access = new UserAccess(me.Value?.Role);

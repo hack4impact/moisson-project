@@ -287,7 +287,7 @@ public class DonorListEndpointTests(CatalogApiFactory factory) : IClassFixture<C
     private async Task SeedAsync(params Donor[] donors)
     {
         await using var context = new MoissonDbContext(
-            new DbContextOptionsBuilder<MoissonDbContext>().UseNpgsql(factory.ConnectionString).Options);
+            new DbContextOptionsBuilder<MoissonDbContext>().UseNpgsql(factory.OwnerConnectionString).Options);
         await context.Donors.ExecuteDeleteAsync();
         context.Donors.AddRange(donors);
         await context.SaveChangesAsync();

@@ -3,16 +3,16 @@
 Builds the Windows installer of the desktop application.
 
 .DESCRIPTION
-Publishes the application with .NET included, so nothing else has to be installed, points it to the API, then makes the
-.msi file in installer/output. With a certificate, the program and the installer are signed. See docs/deployment/installer.md.
+Publishes the application and its API with .NET included, so nothing else has to be installed, then makes the .msi file in
+installer/output. The settings come from installer/settings.json (see settings.example.json) and hold no password. With a certificate, the program and the installer are signed. See docs/deployment/installer.md.
 
 .EXAMPLE
-./installer/build.ps1 -Version 1.0.0 -ApiUrl https://moisson-api-example.a.run.app -CertificateThumbprint 0123...
+./installer/build.ps1 -Version 1.0.0 -CertificateThumbprint 0123...
 #>
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][ValidatePattern('^\d+\.\d+\.\d+$')][string]$Version,
-    [Parameter(Mandatory)][ValidatePattern('^https://')][string]$ApiUrl,
+    [string]$SettingsPath = (Join-Path $PSScriptRoot 'settings.json'),
     [string]$CertificateThumbprint,
     [string]$TimestampUrl = 'http://timestamp.digicert.com'
 )
@@ -20,6 +20,8 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $app = Join-Path $PSScriptRoot 'obj\app'
+$api = Join-Path $app 'api'
+$apiUrl = 'http://127.0.0.1:5297'
 $output = Join-Path $PSScriptRoot 'output'
 
 function Invoke-DotNet {
@@ -36,18 +38,37 @@ function Set-Signature([string]$Path) {
     if ($signature.Status -ne 'Valid') { throw "$Path was not signed: $($signature.StatusMessage)" }
 }
 
+function Edit-Settings([string]$Path, [scriptblock]$Change) {
+    $settings = [IO.File]::ReadAllText($Path) | ConvertFrom-Json
+    & $Change $settings
+    [IO.File]::WriteAllText($Path, ($settings | ConvertTo-Json -Depth 10))
+}
+
+$release = [IO.File]::ReadAllText($SettingsPath) | ConvertFrom-Json
+foreach ($name in 'DatabaseHost', 'ProjectReference') {
+    if (-not $release.$name) { throw "$name is missing in $SettingsPath." }
+}
+
 if (Test-Path $app) { Remove-Item $app -Recurse -Force }
-Invoke-DotNet publish (Join-Path $root 'src\MoissonMontreal.Desktop') --configuration Release --runtime win-x64 --self-contained true `
-    --output $app "-p:Version=$Version" "-p:DebugType=none" --nologo
+foreach ($project in @{ Name = 'MoissonMontreal.Desktop'; Folder = $app }, @{ Name = 'MoissonMontreal.Api'; Folder = $api }) {
+    Invoke-DotNet publish (Join-Path $root "src\$($project.Name)") --configuration Release --runtime win-x64 --self-contained true `
+        --output $project.Folder "-p:Version=$Version" "-p:DebugType=none" --nologo
+}
+Remove-Item (Join-Path $api 'appsettings.Development.json') -ErrorAction SilentlyContinue
 
-$settingsPath = Join-Path $app 'appsettings.json'
-$settings = [IO.File]::ReadAllText($settingsPath) | ConvertFrom-Json
-$settings.Api.BaseUrl = $ApiUrl.TrimEnd('/')
-[IO.File]::WriteAllText($settingsPath, ($settings | ConvertTo-Json -Depth 10))
+Edit-Settings (Join-Path $app 'appsettings.json') { param($settings) $settings.Api.BaseUrl = $apiUrl }
+Edit-Settings (Join-Path $api 'appsettings.json') {
+    param($settings)
+    # Port 6543 shares a few connections between all the computers. The free plan of Supabase only allows about 15 on port 5432.
+    $connection = "Host=$($release.DatabaseHost);Port=6543;Database=postgres;Username=moisson_app.$($release.ProjectReference);" +
+        'SSL Mode=VerifyFull;Root Certificate=supabase-ca.crt;No Reset On Close=true;Maximum Pool Size=5'
+    $settings | Add-Member ConnectionStrings @{ Moisson = $connection }
+    $settings | Add-Member Database @{ PasswordFile = '%ProgramData%\Moisson Montreal\database.bin' }
+    $settings | Add-Member Urls $apiUrl
+    foreach ($detail in $release.ReceiptIssuer.PSObject.Properties) { $settings.ReceiptIssuer.($detail.Name) = $detail.Value }
+}
 
-Set-Signature (Join-Path $app 'MoissonMontreal.Desktop.exe')
-Set-Signature (Join-Path $app 'MoissonMontreal.Desktop.dll')
-Set-Signature (Join-Path $app 'MoissonMontreal.Core.dll')
+Get-ChildItem $app -Recurse -Include 'MoissonMontreal.*.exe', 'MoissonMontreal.*.dll' | ForEach-Object { Set-Signature $_.FullName }
 
 Invoke-DotNet build (Join-Path $PSScriptRoot 'MoissonMontreal.Installer.wixproj') --configuration Release --output $output `
     "-p:Version=$Version" "-p:AppFolder=$app" --nologo

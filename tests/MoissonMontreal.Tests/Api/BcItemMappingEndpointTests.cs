@@ -320,5 +320,5 @@ public class BcItemMappingEndpointTests(CatalogApiFactory factory) : IClassFixtu
     }
 
     private MoissonDbContext CreateContext() =>
-        new(new DbContextOptionsBuilder<MoissonDbContext>().UseNpgsql(factory.ConnectionString).Options);
+        new(new DbContextOptionsBuilder<MoissonDbContext>().UseNpgsql(factory.OwnerConnectionString).Options);
 }
