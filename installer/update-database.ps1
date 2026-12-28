@@ -32,13 +32,13 @@ $root = Split-Path $PSScriptRoot -Parent
 $settings = [IO.File]::ReadAllText($SettingsPath) | ConvertFrom-Json
 
 $connection = New-Object System.Data.Common.DbConnectionStringBuilder
-$connection['Host'] = $settings.DatabaseHost
+$connection['Host'] = [string]$settings.DatabaseHost
 $connection['Port'] = '5432'
 $connection['Database'] = 'postgres'
 $connection['Username'] = "postgres.$($settings.ProjectReference)"
 $connection['Password'] = (New-Object System.Net.NetworkCredential('', $OwnerPassword)).Password
 $connection['SSL Mode'] = 'VerifyFull'
-$connection['Root Certificate'] = Join-Path $root 'infra\db-backup\supabase-ca.crt'
+$connection['Root Certificate'] = [string](Join-Path $root 'infra\db-backup\supabase-ca.crt')
 
 try {
     $env:ConnectionStrings__Moisson = $connection.ConnectionString
