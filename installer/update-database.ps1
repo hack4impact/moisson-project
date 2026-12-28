@@ -13,6 +13,9 @@ Work email of the first Admin. Only used when the application has no account yet
 Creates a new password for the account of the computers and copies it to the clipboard. Needed the first time. Afterwards, the
 password must be typed again on every computer and changed in the backup.
 
+.PARAMETER OwnerPassword
+Password of the postgres account of Supabase. Asked on the screen when it is not given.
+
 .EXAMPLE
 ./installer/update-database.ps1 -FirstAdminEmail admin@example.org -NewApplicationPassword
 #>
@@ -20,20 +23,20 @@ password must be typed again on every computer and changed in the backup.
 param(
     [string]$SettingsPath = (Join-Path $PSScriptRoot 'settings.json'),
     [string]$FirstAdminEmail,
-    [switch]$NewApplicationPassword
+    [switch]$NewApplicationPassword,
+    [securestring]$OwnerPassword = (Read-Host 'Password of the postgres account of Supabase' -AsSecureString)
 )
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $settings = [IO.File]::ReadAllText($SettingsPath) | ConvertFrom-Json
 
-$typed = Read-Host 'Password of the postgres account of Supabase' -AsSecureString
 $connection = New-Object System.Data.Common.DbConnectionStringBuilder
 $connection['Host'] = $settings.DatabaseHost
 $connection['Port'] = '5432'
 $connection['Database'] = 'postgres'
 $connection['Username'] = "postgres.$($settings.ProjectReference)"
-$connection['Password'] = (New-Object System.Net.NetworkCredential('', $typed)).Password
+$connection['Password'] = (New-Object System.Net.NetworkCredential('', $OwnerPassword)).Password
 $connection['SSL Mode'] = 'VerifyFull'
 $connection['Root Certificate'] = Join-Path $root 'infra\db-backup\supabase-ca.crt'
 
