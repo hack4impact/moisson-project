@@ -13,7 +13,9 @@ RUN dotnet publish src/MoissonMontreal.Api --configuration Release --no-restore 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
 COPY --from=build /app .
-# Azure receives HTTPS and calls the container over HTTP. This keeps the original address and protocol of the request.
+# Certificate authority of the Supabase servers, to check that the database is the real one.
+COPY infra/db-backup/supabase-ca.crt /etc/moisson/supabase-ca.crt
+# Cloud Run receives HTTPS and calls the container over HTTP. This keeps the original address and protocol of the request.
 ENV ASPNETCORE_FORWARDEDHEADERS_ENABLED=true
 EXPOSE 8080
 USER $APP_UID

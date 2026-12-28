@@ -11,7 +11,7 @@ On Windows, with the .NET 10 SDK:
 ```
 
 - **Version**: three numbers. Raise it for each release, otherwise Windows does not replace the installed version.
-- **ApiUrl**: the address printed at the end of the [deployment](../azure/deployment.md).
+- **ApiUrl**: the address printed at the end of the [deployment](../hosting/deployment.md).
 - **CertificateThumbprint**: the certificate that signs the app and the installer. Without it, the installer works but is not signed.
 
 The file is `installer/output/MoissonMontreal-<version>.msi`. The CI also builds the installer on each pull request, to check that it still can be built.

@@ -65,7 +65,7 @@ The list shows the donors one page at a time, so the app never loads every donor
 
 The search looks in the name of individuals and organizations. It ignores case, accents and extra spaces, and every word must be in the name, in any order: helene finds Hélène Roy, and tremblay jean finds Jean Tremblay. A word can match any part of the name, so lene also finds Hélène Roy. The characters %, _ and ' only match themselves, so a search never breaks and never returns every donor because of them.
 
-The search reads the search_name column through the trigram index ix_donors_search_name, which keeps it fast as the list grows. This index needs the PostgreSQL extension pg_trgm. The migration creates it, but on Azure Database for PostgreSQL the extension must first be allowed by IT, by adding PG_TRGM to the azure.extensions server parameter.
+The search reads the search_name column through the trigram index ix_donors_search_name, which keeps it fast as the list grows. This index needs the PostgreSQL extension pg_trgm. The migration creates it.
 
 ## Rules enforced by the database
 

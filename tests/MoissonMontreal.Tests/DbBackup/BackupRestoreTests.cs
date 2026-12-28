@@ -13,14 +13,14 @@ using Xunit.Abstractions;
 namespace MoissonMontreal.Tests.DbBackup;
 
 /// <summary>
-/// Tests infra/db-backup/backup.sh and restore.sh end to end. Every test uses its own storage container and its own
+/// Tests infra/db-backup/backup.sh and restore.sh end to end. Every test uses its own backup folder and its own
 /// target database, so the tests do not depend on each other.
 /// </summary>
 [Trait("Category", "Integration")]
 public class BackupRestoreTests(BackupFixture fixture, ITestOutputHelper output) : IClassFixture<BackupFixture>
 {
     [Fact]
-    public async Task Backup_SendsTheBackupAndItsChecksumToTheStorage()
+    public async Task Backup_StoresTheBackupAndItsChecksum()
     {
         var storage = await fixture.CreateStorageAsync();
 
@@ -73,27 +73,18 @@ public class BackupRestoreTests(BackupFixture fixture, ITestOutputHelper output)
     }
 
     [Fact]
-    public async Task Backup_FailsWithoutPurging_WhenTheUploadIsRefused()
+    public async Task Backup_FailsWithoutPurging_WhenTheFolderIsReadOnly()
     {
         var storage = await fixture.CreateStorageAsync();
         var old = BackupName(DateTime.UtcNow.AddDays(-62));
         await storage.WriteAsync(old, [1]);
 
-        var result = await fixture.BackupAsync(storage, ("BACKUP_STORAGE_SAS", "sv=2021-08-06&sig=wrong"));
+        await storage.MakeReadOnlyAsync();
 
-        AssertFailedAt("upload", result);
+        var result = await fixture.BackupAsync(storage);
+
+        AssertFailedAt("store", result);
         Assert.Equal([old], await storage.NamesAsync());
-    }
-
-    [Fact]
-    public async Task Backup_FailsAtUpload_WhenTheSasTokenIsReadOnly()
-    {
-        var storage = await fixture.CreateStorageAsync();
-
-        var result = await fixture.BackupAsync(storage, ("BACKUP_STORAGE_SAS", storage.ReadOnlySas));
-
-        AssertFailedAt("upload", result);
-        Assert.Empty(await storage.NamesAsync());
     }
 
     [Theory]
@@ -101,8 +92,7 @@ public class BackupRestoreTests(BackupFixture fixture, ITestOutputHelper output)
     [InlineData("PGUSER")]
     [InlineData("PGDATABASE")]
     [InlineData("BACKUP_AGE_RECIPIENT")]
-    [InlineData("BACKUP_STORAGE_URL")]
-    [InlineData("BACKUP_STORAGE_SAS")]
+    [InlineData("BACKUP_DIRECTORY")]
     public async Task Backup_FailsAtSettings_WhenASettingIsMissing(string setting)
     {
         var storage = await fixture.CreateStorageAsync();
@@ -165,7 +155,7 @@ public class BackupRestoreTests(BackupFixture fixture, ITestOutputHelper output)
     {
         var (database, storage) = await PrepareAsync();
 
-        var result = await fixture.RestoreAsync(database, storage, [fixture.ReferenceName]);
+        var result = await fixture.RestoreAsync(database, [storage.PathOf(fixture.ReferenceName)]);
 
         Assert.Equal(0, result.ExitCode);
         Assert.Equal(fixture.SourceFingerprints, await fixture.FingerprintsAsync(database));
@@ -182,7 +172,7 @@ public class BackupRestoreTests(BackupFixture fixture, ITestOutputHelper output)
     {
         var (database, storage) = await PrepareAsync();
 
-        await fixture.RestoreAsync(database, storage, [fixture.ReferenceName]);
+        await fixture.RestoreAsync(database, [storage.PathOf(fixture.ReferenceName)]);
 
         var totals = await fixture.ControlTotalsAsync(database);
         Assert.Equal(await fixture.ControlTotalsAsync("source"), totals);
@@ -194,7 +184,7 @@ public class BackupRestoreTests(BackupFixture fixture, ITestOutputHelper output)
     {
         var (database, storage) = await PrepareAsync();
 
-        await fixture.RestoreAsync(database, storage, [fixture.ReferenceName]);
+        await fixture.RestoreAsync(database, [storage.PathOf(fixture.ReferenceName)]);
 
         var options = new DbContextOptionsBuilder<MoissonDbContext>().UseNpgsql(fixture.ConnectionString(database)).Options;
         await using var context = new MoissonDbContext(options);
@@ -206,7 +196,7 @@ public class BackupRestoreTests(BackupFixture fixture, ITestOutputHelper output)
     public async Task Api_ReportsHealthy_WhenItRunsOnTheRestoredDatabase()
     {
         var (database, storage) = await PrepareAsync();
-        await fixture.RestoreAsync(database, storage, [fixture.ReferenceName]);
+        await fixture.RestoreAsync(database, [storage.PathOf(fixture.ReferenceName)]);
         await using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder => builder
             .UseEnvironment("Testing")
             .UseSetting("ConnectionStrings:Moisson", fixture.ConnectionString(database)));
@@ -225,7 +215,7 @@ public class BackupRestoreTests(BackupFixture fixture, ITestOutputHelper output)
         await fixture.ExecuteAsync(database, "UPDATE donors SET notes = 'changed after the restore' WHERE name = 'Donor 1'");
         var changed = await fixture.FingerprintsAsync(database);
 
-        var result = await fixture.RestoreAsync(database, storage, [fixture.ReferenceName]);
+        var result = await fixture.RestoreAsync(database, [storage.PathOf(fixture.ReferenceName)]);
 
         AssertFailedAt("target", result, $"the target database has {await fixture.TableCountAsync("source")} tables, add --confirm to replace them");
         Assert.Equal(changed, await fixture.FingerprintsAsync(database));
@@ -240,7 +230,7 @@ public class BackupRestoreTests(BackupFixture fixture, ITestOutputHelper output)
         await fixture.ExecuteAsync(database, """CREATE VIEW blocks_the_restore AS SELECT * FROM "__EFMigrationsHistory" """);
         var changed = await fixture.FingerprintsAsync(database);
 
-        var result = await fixture.RestoreAsync(database, storage, [fixture.ReferenceName, "--confirm"]);
+        var result = await fixture.RestoreAsync(database, [storage.PathOf(fixture.ReferenceName), "--confirm"]);
 
         AssertFailedAt("restore", result);
         Assert.Equal(changed, await fixture.FingerprintsAsync(database));
@@ -252,7 +242,7 @@ public class BackupRestoreTests(BackupFixture fixture, ITestOutputHelper output)
         var (database, storage) = await PrepareRestoredAsync();
         await fixture.ExecuteAsync(database, "UPDATE donors SET notes = 'changed after the restore' WHERE name = 'Donor 1'");
 
-        var result = await fixture.RestoreAsync(database, storage, [fixture.ReferenceName, "--confirm"]);
+        var result = await fixture.RestoreAsync(database, [storage.PathOf(fixture.ReferenceName), "--confirm"]);
 
         Assert.Equal(0, result.ExitCode);
         Assert.Equal(fixture.SourceFingerprints, await fixture.FingerprintsAsync(database));
@@ -264,33 +254,22 @@ public class BackupRestoreTests(BackupFixture fixture, ITestOutputHelper output)
         var (database, storage) = await PrepareRestoredAsync();
         await fixture.ExecuteAsync(database, "CREATE TABLE not_in_the_backup (id int)");
 
-        var result = await fixture.RestoreAsync(database, storage, [fixture.ReferenceName, "--confirm"]);
+        var result = await fixture.RestoreAsync(database, [storage.PathOf(fixture.ReferenceName), "--confirm"]);
 
         Assert.Equal(0, result.ExitCode);
         Assert.Equal("1", await fixture.QueryAsync(database, "SELECT count(*) FROM pg_tables WHERE tablename = 'not_in_the_backup'"));
     }
 
     [Fact]
-    public async Task Restore_FailsAtDownload_WhenTheBackupIsNotInTheStorage()
-    {
-        var (database, storage) = await PrepareAsync();
-
-        var result = await fixture.RestoreAsync(database, storage, ["moisson-20000101T000000Z.tar.age"]);
-
-        AssertFailedAt("download", result);
-        Assert.Equal(0, await fixture.TableCountAsync(database));
-    }
-
-    [Fact]
-    public async Task Restore_FailsAtDownload_WhenTheChecksumFileIsMissing()
+    public async Task Restore_FailsAtChecksum_WhenTheChecksumFileIsMissing()
     {
         var database = await fixture.CreateDatabaseAsync();
         var storage = await fixture.CreateStorageAsync();
         await storage.WriteAsync(fixture.ReferenceName, fixture.ReferenceBackup);
 
-        var result = await fixture.RestoreAsync(database, storage, [fixture.ReferenceName]);
+        var result = await fixture.RestoreAsync(database, [storage.PathOf(fixture.ReferenceName)]);
 
-        AssertFailedAt("download", result, $"reason={fixture.ReferenceName}.sha256 could not be downloaded");
+        AssertFailedAt("checksum", result, $"{fixture.ReferenceName}.sha256 not found");
         Assert.Equal(0, await fixture.TableCountAsync(database));
     }
 
@@ -302,7 +281,7 @@ public class BackupRestoreTests(BackupFixture fixture, ITestOutputHelper output)
         await storage.WriteAsync(fixture.ReferenceName, Damaged(fixture.ReferenceBackup));
         await storage.WriteAsync(fixture.ReferenceName + ".sha256", fixture.ReferenceChecksum);
 
-        var result = await fixture.RestoreAsync(database, storage, [fixture.ReferenceName]);
+        var result = await fixture.RestoreAsync(database, [storage.PathOf(fixture.ReferenceName)]);
 
         AssertFailedAt("checksum", result, "the backup file does not match its checksum");
         Assert.Equal(0, await fixture.TableCountAsync(database));
@@ -316,7 +295,7 @@ public class BackupRestoreTests(BackupFixture fixture, ITestOutputHelper output)
         await fixture.WriteFileAsync("/tmp/damaged/damaged.tar.age", Damaged(fixture.ReferenceBackup));
         await fixture.ShellAsync("cd /tmp/damaged && sha256sum damaged.tar.age > damaged.tar.age.sha256");
 
-        var result = await fixture.RestoreAsync(database, storage, ["/tmp/damaged/damaged.tar.age"]);
+        var result = await fixture.RestoreAsync(database, ["/tmp/damaged/damaged.tar.age"]);
 
         AssertFailedAt("decrypt", result);
         Assert.Equal(0, await fixture.TableCountAsync(database));
@@ -328,7 +307,7 @@ public class BackupRestoreTests(BackupFixture fixture, ITestOutputHelper output)
         var (database, storage) = await PrepareAsync();
 
         var result = await fixture.RestoreAsync(
-            database, storage, [fixture.ReferenceName], ("BACKUP_AGE_IDENTITY", "/tmp/keys/other.key"));
+            database, [storage.PathOf(fixture.ReferenceName)], ("BACKUP_AGE_IDENTITY", "/tmp/keys/other.key"));
 
         AssertFailedAt("decrypt", result);
         Assert.Equal(0, await fixture.TableCountAsync(database));
@@ -346,36 +325,10 @@ public class BackupRestoreTests(BackupFixture fixture, ITestOutputHelper output)
             && sha256sum wrong-counts.tar.age > wrong-counts.tar.age.sha256
             """);
 
-        var result = await fixture.RestoreAsync(database, storage, ["/tmp/counts/wrong-counts.tar.age"]);
+        var result = await fixture.RestoreAsync(database, ["/tmp/counts/wrong-counts.tar.age"]);
 
         AssertFailedAt("row counts", result, "1 tables do not have the expected number of rows");
         Assert.Contains("MISMATCH table=public.users expected=999 actual=20", result.Output);
-    }
-
-    [Fact]
-    public async Task Restore_RestoresALocalFile()
-    {
-        var (database, storage) = await PrepareAsync();
-        await fixture.WriteFileAsync("/tmp/local/backup.tar.age", fixture.ReferenceBackup);
-        await fixture.WriteFileAsync("/tmp/local/backup.tar.age.sha256",
-            Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(fixture.ReferenceChecksum).Replace(fixture.ReferenceName, "backup.tar.age")));
-
-        var result = await fixture.RestoreAsync(database, storage, ["/tmp/local/backup.tar.age"]);
-
-        Assert.Equal(0, result.ExitCode);
-        Assert.Equal(fixture.SourceFingerprints, await fixture.FingerprintsAsync(database));
-    }
-
-    [Fact]
-    public async Task Restore_FailsAtChecksum_WhenALocalFileHasNoChecksumFile()
-    {
-        var (database, storage) = await PrepareAsync();
-        await fixture.WriteFileAsync("/tmp/no-checksum/backup.tar.age", fixture.ReferenceBackup);
-
-        var result = await fixture.RestoreAsync(database, storage, ["/tmp/no-checksum/backup.tar.age"]);
-
-        AssertFailedAt("checksum", result, "checksum file /tmp/no-checksum/backup.tar.age.sha256 not found");
-        Assert.Equal(0, await fixture.TableCountAsync(database));
     }
 
     [Fact]
@@ -383,9 +336,40 @@ public class BackupRestoreTests(BackupFixture fixture, ITestOutputHelper output)
     {
         var (database, storage) = await PrepareAsync();
 
-        var result = await fixture.RestoreAsync(database, storage, []);
+        var result = await fixture.RestoreAsync(database, []);
 
         AssertFailedAt("settings", result, "no backup file given");
+    }
+
+    [Fact]
+    public async Task Restore_FailsAtSettings_WhenTheBackupDoesNotExist()
+    {
+        var database = await fixture.CreateDatabaseAsync();
+
+        var result = await fixture.RestoreAsync(database, ["/tmp/moisson-20000101T000000Z.tar.age"]);
+
+        AssertFailedAt("settings", result, "backup file /tmp/moisson-20000101T000000Z.tar.age not found");
+    }
+
+    [Fact]
+    public async Task Backup_FailsAtSettings_WhenTheFolderDoesNotExist()
+    {
+        var result = await fixture.BackupAsync(await fixture.CreateStorageAsync(), ("BACKUP_DIRECTORY", "/tmp/missing"));
+
+        AssertFailedAt("settings", result, "the folder /tmp/missing does not exist");
+    }
+
+    [Fact]
+    public async Task Restore_IgnoresTheTablesOfSupabase()
+    {
+        var (database, storage) = await PrepareAsync();
+        await fixture.ExecuteAsync(database, "CREATE SCHEMA auth; CREATE TABLE auth.sessions (id int)");
+
+        var result = await fixture.RestoreAsync(database, [storage.PathOf(fixture.ReferenceName)]);
+
+        Assert.True(result.ExitCode == 0, result.Output);
+        Assert.Equal(fixture.SourceFingerprints, await fixture.FingerprintsAsync(database));
+        Assert.Equal("0", await fixture.QueryAsync(database, "SELECT count(*) FROM auth.sessions"));
     }
 
     [Fact]
@@ -393,7 +377,7 @@ public class BackupRestoreTests(BackupFixture fixture, ITestOutputHelper output)
     {
         var (database, storage) = await PrepareAsync();
 
-        var result = await fixture.RestoreAsync(database, storage, [fixture.ReferenceName, "--force"]);
+        var result = await fixture.RestoreAsync(database, [storage.PathOf(fixture.ReferenceName), "--force"]);
 
         AssertFailedAt("settings", result, "unknown option --force");
         Assert.Equal(0, await fixture.TableCountAsync(database));
@@ -404,31 +388,9 @@ public class BackupRestoreTests(BackupFixture fixture, ITestOutputHelper output)
     {
         var (database, storage) = await PrepareAsync();
 
-        var result = await fixture.RestoreAsync(database, storage, [fixture.ReferenceName], ("BACKUP_AGE_IDENTITY", ""));
+        var result = await fixture.RestoreAsync(database, [storage.PathOf(fixture.ReferenceName)], ("BACKUP_AGE_IDENTITY", ""));
 
         AssertFailedAt("settings", result, "missing=BACKUP_AGE_IDENTITY");
-    }
-
-    [Fact]
-    public async Task Restore_FailsAtDownload_WhenTheBackupIsNeitherLocalNorReachable()
-    {
-        var (database, storage) = await PrepareAsync();
-
-        var result = await fixture.RestoreAsync(database, storage, [fixture.ReferenceName], ("BACKUP_STORAGE_SAS", ""));
-
-        AssertFailedAt("download", result, "is not a local file and BACKUP_STORAGE_URL or BACKUP_STORAGE_SAS is not set");
-    }
-
-    [Fact]
-    public async Task Restore_Succeeds_WithAReadOnlySasToken()
-    {
-        var (database, storage) = await PrepareAsync();
-
-        var result = await fixture.RestoreAsync(
-            database, storage, [fixture.ReferenceName], ("BACKUP_STORAGE_SAS", storage.ReadOnlySas));
-
-        Assert.Equal(0, result.ExitCode);
-        Assert.Equal(fixture.SourceFingerprints, await fixture.FingerprintsAsync(database));
     }
 
     private static string BackupName(DateTime date) => $"moisson-{date:yyyyMMdd'T'HHmmss'Z'}.tar.age";
@@ -452,7 +414,7 @@ public class BackupRestoreTests(BackupFixture fixture, ITestOutputHelper output)
     }
 
     /// <summary>
-    /// Creates an empty target database and a storage container holding the reference backup and its checksum.
+    /// Creates an empty target database and a backup folder holding the reference backup and its checksum.
     /// </summary>
     private async Task<(string Database, TestStorage Storage)> PrepareAsync()
     {
@@ -469,7 +431,7 @@ public class BackupRestoreTests(BackupFixture fixture, ITestOutputHelper output)
     private async Task<(string Database, TestStorage Storage)> PrepareRestoredAsync()
     {
         var (database, storage) = await PrepareAsync();
-        var result = await fixture.RestoreAsync(database, storage, [fixture.ReferenceName]);
+        var result = await fixture.RestoreAsync(database, [storage.PathOf(fixture.ReferenceName)]);
         Assert.True(result.ExitCode == 0, $"the reference backup could not be restored:\n{result.Output}");
         return (database, storage);
     }

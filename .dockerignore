@@ -3,5 +3,6 @@
 !global.json
 !src/MoissonMontreal.Api
 !src/MoissonMontreal.Core
+!infra/db-backup/supabase-ca.crt
 **/bin
 **/obj

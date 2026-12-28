@@ -14,7 +14,7 @@ Moisson Montréal receives food donations and issues official tax receipts. The 
 | `src/MoissonMontreal.Api` | Central API (ASP.NET Core) and database (EF Core, PostgreSQL) |
 | `src/MoissonMontreal.Desktop` | Windows app (Avalonia) |
 | `tests` | Unit and integration tests |
-| `infra` | Azure, API image, backups |
+| `infra` | Hosting, API image, backups |
 | `installer` | Windows installer |
 
 The app never reads the database and calculates nothing: the API decides everything and checks every permission.
@@ -29,7 +29,7 @@ The app never reads the database and calculates nothing: the API decides everyth
 | Database | [schema.md](database/schema.md) |
 | Imports, value and receipts | [donation-imports.md](database/donation-imports.md), [receipts.md](database/receipts.md), [receipt-statuses.md](database/receipt-statuses.md) |
 | Receipt PDF | [tax-receipt-pdf.md](receipts/tax-receipt-pdf.md) |
-| Deployment and backups | [deployment.md](azure/deployment.md), [backup-restore.md](azure/backup-restore.md) |
+| Hosting and backups | [deployment.md](hosting/deployment.md), [backup-restore.md](hosting/backup-restore.md) |
 | Installer and signature | [installer.md](deployment/installer.md) |
 | Personal information | [law-25.md](privacy/law-25.md) |
 | Screens | [components.md](design/components.md) |
@@ -47,12 +47,12 @@ The API and the app share exchanged data, so deploy the API first and keep it co
 
 | What | Who |
 | --- | --- |
-| Azure subscription and first deployment | Moisson Montréal and the team |
+| Google Cloud and Supabase accounts, card for Google Cloud, first deployment | Moisson Montréal and the team |
 | Code-signing certificate | Moisson Montréal IT |
 | Sign-in test with real accounts of each role | Moisson Montréal and the team |
 | Official details of the organization, signatory and place of issue | Moisson Montréal |
 | Mentions and layout of the receipt, checked against the CRA and Revenu Québec requirements | Moisson Montréal |
-| First restore test in Azure | The team |
+| First restore test | The team |
 | Validation of the screens | Moisson Montréal |
 
 ## Decisions to confirm

@@ -88,7 +88,7 @@ Two rules protect the app from being left without an administrator:
 - An admin cannot change their own role or remove their own access.
 - The last active admin cannot lose the role or be deactivated. An admin who has never signed in still counts as active.
 
-The very first Admin account cannot be added from the app, since no admin exists yet. The [deployment](../azure/deployment.md) creates it once, while the application has no account.
+The very first Admin account cannot be added from the app, since no admin exists yet. The [deployment](../hosting/deployment.md) creates it once, while the application has no account.
 
 ### Handing over the administrator role
 
@@ -107,7 +107,7 @@ The app cannot prevent the only admin from becoming unreachable, for example if 
 | Equivalent SQL script | [0001_create_users_and_roles.sql](sql/0001_create_users_and_roles.sql) |
 | Table settings | [UserConfiguration.cs](../../src/MoissonMontreal.Api/Data/Configurations/UserConfiguration.cs) and [RoleConfiguration.cs](../../src/MoissonMontreal.Api/Data/Configurations/RoleConfiguration.cs) |
 
-The SQL script is generated from the migration with `dotnet ef migrations script 0 CreateUsersAndRoles --project src/MoissonMontreal.Api --output docs/database/sql/0001_create_users_and_roles.sql`. It can be run on an empty Azure Database for PostgreSQL server and records itself in the migration history, so Entity Framework will not apply it a second time.
+The SQL script is generated from the migration with `dotnet ef migrations script 0 CreateUsersAndRoles --project src/MoissonMontreal.Api --output docs/database/sql/0001_create_users_and_roles.sql`. It can be run on an empty PostgreSQL database and records itself in the migration history, so Entity Framework will not apply it a second time.
 
 ### Account history
 

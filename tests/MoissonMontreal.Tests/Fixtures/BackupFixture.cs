@@ -1,8 +1,5 @@
 using System.Text;
 
-using Azure.Storage.Blobs;
-using Azure.Storage.Sas;
-
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
 using DotNet.Testcontainers.Images;
@@ -15,13 +12,12 @@ using MoissonMontreal.Tests.Docs;
 
 using Npgsql;
 
-using Testcontainers.Azurite;
 using Testcontainers.PostgreSql;
 
 namespace MoissonMontreal.Tests.Fixtures;
 
 /// <summary>
-/// Starts PostgreSQL, Azurite and the image of infra/db-backup on one Docker network, fills a source database from the
+/// Starts PostgreSQL and the image of infra/db-backup on one Docker network, fills a source database from the
 /// migrations and BackupTestData.sql, and makes one reference backup of it. The scripts run inside a container of the
 /// image, exactly as the daily job does.
 /// </summary>
@@ -29,7 +25,6 @@ public sealed class BackupFixture : IAsyncLifetime
 {
     private readonly INetwork _network = new NetworkBuilder().Build();
     private readonly PostgreSqlContainer _postgres;
-    private readonly AzuriteContainer _azurite;
     private readonly IFutureDockerImage _image;
     private IContainer _scripts = null!;
     private int _lastDatabase;
@@ -38,8 +33,6 @@ public sealed class BackupFixture : IAsyncLifetime
     public BackupFixture()
     {
         _postgres = new PostgreSqlBuilder("postgres:17").WithNetwork(_network).WithNetworkAliases("postgres").Build();
-        _azurite = new AzuriteBuilder("mcr.microsoft.com/azure-storage/azurite:latest")
-            .WithNetwork(_network).WithNetworkAliases("azurite").WithCommand("--skipApiVersionCheck").Build();
         _image = new ImageFromDockerfileBuilder()
             .WithDockerfileDirectory(Path.Combine(RepositoryPaths.Root, "infra", "db-backup"))
             .WithName("moisson-db-backup:test")
@@ -62,7 +55,7 @@ public sealed class BackupFixture : IAsyncLifetime
     public async Task InitializeAsync()
     {
         await _network.CreateAsync();
-        await Task.WhenAll(_postgres.StartAsync(), _azurite.StartAsync(), _image.CreateAsync());
+        await Task.WhenAll(_postgres.StartAsync(), _image.CreateAsync());
         _scripts = new ContainerBuilder(_image).WithNetwork(_network).WithEntrypoint("sleep").WithCommand("infinity").Build();
         await _scripts.StartAsync();
 
@@ -71,6 +64,7 @@ public sealed class BackupFixture : IAsyncLifetime
 
         await ExecuteAsync("postgres", "CREATE DATABASE source");
         await ExecuteAsync("postgres", "CREATE DATABASE empty");
+        await ExecuteAsync("empty", "CREATE EXTENSION pg_trgm");
         var options = new DbContextOptionsBuilder<MoissonDbContext>().UseNpgsql(ConnectionString("source")).Options;
         await using (var context = new MoissonDbContext(options))
         {
@@ -78,6 +72,8 @@ public sealed class BackupFixture : IAsyncLifetime
         }
 
         await ExecuteAsync("source", await File.ReadAllTextAsync(Path.Combine(RepositoryPaths.Root, "tests", "MoissonMontreal.Tests", "Fixtures", "BackupTestData.sql")));
+        // Supabase keeps its own tables in other schemas of the same database. They must stay out of the backup.
+        await ExecuteAsync("source", "CREATE SCHEMA auth; CREATE TABLE auth.sessions (id int); INSERT INTO auth.sessions VALUES (1)");
         SourceFingerprints = await FingerprintsAsync("source");
 
         var storage = await CreateStorageAsync();
@@ -95,7 +91,7 @@ public sealed class BackupFixture : IAsyncLifetime
     public async Task DisposeAsync()
     {
         await _scripts.DisposeAsync();
-        await Task.WhenAll(_postgres.DisposeAsync().AsTask(), _azurite.DisposeAsync().AsTask());
+        await _postgres.DisposeAsync();
         await _network.DisposeAsync();
     }
 
@@ -116,19 +112,13 @@ public sealed class BackupFixture : IAsyncLifetime
     }
 
     /// <summary>
-    /// Creates an empty Blob Storage container with a name that no other test uses, and its SAS tokens.
+    /// Creates an empty backup folder that no other test uses, in the container that runs the scripts.
     /// </summary>
     public async Task<TestStorage> CreateStorageAsync()
     {
-        var name = $"backups-{Interlocked.Increment(ref _lastStorage)}";
-        var client = new BlobContainerClient(_azurite.GetConnectionString(), name);
-        await client.CreateAsync();
-        var expiry = DateTimeOffset.UtcNow.AddDays(1);
-        return new TestStorage(
-            client,
-            $"http://azurite:10000/devstoreaccount1/{name}",
-            client.GenerateSasUri(BlobContainerSasPermissions.All, expiry).Query.TrimStart('?'),
-            client.GenerateSasUri(BlobContainerSasPermissions.Read | BlobContainerSasPermissions.List, expiry).Query.TrimStart('?'));
+        var directory = $"/tmp/storage/backups-{Interlocked.Increment(ref _lastStorage)}";
+        await ShellAsync($"mkdir -p {directory}");
+        return new TestStorage(this, directory);
     }
 
     /// <summary>
@@ -143,8 +133,7 @@ public sealed class BackupFixture : IAsyncLifetime
             ["PGPASSWORD"] = PostgreSqlBuilder.DefaultPassword,
             ["PGDATABASE"] = "source",
             ["BACKUP_AGE_RECIPIENT"] = PublicKey,
-            ["BACKUP_STORAGE_URL"] = storage.Url,
-            ["BACKUP_STORAGE_SAS"] = storage.Sas,
+            ["BACKUP_DIRECTORY"] = storage.Directory,
         };
         return RunAsync("backup.sh", defaults, settings, []);
     }
@@ -153,7 +142,7 @@ public sealed class BackupFixture : IAsyncLifetime
     /// Runs restore.sh into a database. A setting given in <paramref name="settings"/> replaces the default one.
     /// </summary>
     public Task<ScriptResult> RestoreAsync(
-        string database, TestStorage storage, string[] arguments, params (string Name, string Value)[] settings)
+        string database, string[] arguments, params (string Name, string Value)[] settings)
     {
         var defaults = new Dictionary<string, string>
         {
@@ -162,8 +151,6 @@ public sealed class BackupFixture : IAsyncLifetime
             ["PGPASSWORD"] = PostgreSqlBuilder.DefaultPassword,
             ["PGDATABASE"] = database,
             ["BACKUP_AGE_IDENTITY"] = "/tmp/keys/test.key",
-            ["BACKUP_STORAGE_URL"] = storage.Url,
-            ["BACKUP_STORAGE_SAS"] = storage.Sas,
         };
         return RunAsync("restore.sh", defaults, settings, arguments);
     }
@@ -185,14 +172,18 @@ public sealed class BackupFixture : IAsyncLifetime
     /// Line endings are turned into \n first: on a Windows checkout, a multi-line command written in a test file has
     /// \r\n line endings, and bash refuses the \r.
     /// </summary>
-    public async Task ShellAsync(string command)
+    public async Task<string> ShellAsync(string command)
     {
         var result = await _scripts.ExecAsync(["bash", "-c", command.ReplaceLineEndings("\n")]);
         if (result.ExitCode != 0)
         {
             throw new InvalidOperationException($"{command}\n{result.Stdout}{result.Stderr}");
         }
+
+        return result.Stdout;
     }
+
+    public Task<byte[]> ReadFileAsync(string path) => _scripts.ReadFileAsync(path);
 
     public async Task ExecuteAsync(string database, string sql)
     {
@@ -211,7 +202,7 @@ public sealed class BackupFixture : IAsyncLifetime
     }
 
     public async Task<int> TableCountAsync(string database) => int.Parse(await QueryAsync(database,
-        "SELECT count(*) FROM pg_tables WHERE schemaname NOT IN ('pg_catalog', 'information_schema')"));
+        "SELECT count(*) FROM pg_tables WHERE schemaname = 'public'"));
 
     /// <summary>
     /// Returns one line per table with a fingerprint of all its rows, and one line for the indexes and constraints, so
@@ -286,22 +277,21 @@ public sealed record ScriptResult(long ExitCode, string Output)
 }
 
 /// <summary>
-/// A Blob Storage container of Azurite, with its URL seen from the scripts and its SAS tokens.
+/// A backup folder of the container that runs the scripts.
 /// </summary>
-public sealed record TestStorage(BlobContainerClient Client, string Url, string Sas, string ReadOnlySas)
+public sealed record TestStorage(BackupFixture Fixture, string Directory)
 {
-    public async Task<List<string>> NamesAsync()
-    {
-        var names = new List<string>();
-        await foreach (var blob in Client.GetBlobsAsync())
-        {
-            names.Add(blob.Name);
-        }
+    public string PathOf(string name) => $"{Directory}/{name}";
 
-        return names;
-    }
+    public async Task<List<string>> NamesAsync() =>
+        [.. (await Fixture.ShellAsync($"ls {Directory}")).Split('\n', StringSplitOptions.RemoveEmptyEntries)];
 
-    public async Task<byte[]> ReadAsync(string name) => (await Client.GetBlobClient(name).DownloadContentAsync()).Value.Content.ToArray();
+    public Task<byte[]> ReadAsync(string name) => Fixture.ReadFileAsync(PathOf(name));
 
-    public Task WriteAsync(string name, byte[] content) => Client.GetBlobClient(name).UploadAsync(new BinaryData(content), overwrite: true);
+    public Task WriteAsync(string name, byte[] content) => Fixture.WriteFileAsync(PathOf(name), content);
+
+    /// <summary>
+    /// Refuses any new or deleted file in the folder.
+    /// </summary>
+    public Task MakeReadOnlyAsync() => Fixture.ShellAsync($"chmod 555 {Directory}");
 }
