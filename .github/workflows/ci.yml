@@ -41,8 +41,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      - run: shellcheck infra/*.sh infra/db-backup/*.sh
-      - run: docker build --file infra/api/Dockerfile .
+      - run: shellcheck infra/db-backup/*.sh
       - run: docker build infra/db-backup
 
   installer:
@@ -54,5 +53,12 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
-      - run: ./installer/build.ps1 -Version 0.0.1 -ApiUrl https://example.org
+      - run: ./installer/build.ps1 -Version 0.0.1 -SettingsPath installer/settings.example.json
+        shell: pwsh
+      - name: Start the PostgreSQL of the runner
+        run: |
+          Set-Service postgresql-x64-17 -StartupType Manual
+          Start-Service postgresql-x64-17
+        shell: pwsh
+      - run: ./installer/test-install.ps1 -Installer (Resolve-Path installer/output/MoissonMontreal-0.0.1.msi)
         shell: pwsh

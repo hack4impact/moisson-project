@@ -382,7 +382,7 @@ public partial class DonorsViewModel : ViewModelBase
                 StatusMessage = "Votre rôle ne permet pas d'ajouter ou de modifier un donateur.";
                 break;
             default:
-                StatusMessage = "Le serveur ne répond pas. Vérifiez votre connexion Internet, puis réessayez.";
+                StatusMessage = "Les données ne sont pas disponibles. Vérifiez votre connexion Internet, puis réessayez.";
                 break;
         }
     }

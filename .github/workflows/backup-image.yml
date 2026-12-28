@@ -1,0 +1,41 @@
+name: Backup image
+
+# Publishes the image that backs up the database, after the CI passed on main. The daily backup uses the tag latest.
+# The organization only allows actions made by GitHub, so Docker is used from the command line.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup-image
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ github.event.workflow_run.head_sha }}
+
+jobs:
+  publish:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+      - name: Build and push the image
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}/db-backup"
+          docker build --tag "${image}:${TAG}" --tag "${image}:latest" infra/db-backup
+          echo "${GITHUB_TOKEN}" | docker login ghcr.io --username "${GITHUB_ACTOR}" --password-stdin
+          docker push "${image}:${TAG}"
+          docker push "${image}:latest"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

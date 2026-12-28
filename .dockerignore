@@ -1,8 +1,0 @@
-# Only the sources of the API are needed to build its image.
-*
-!global.json
-!src/MoissonMontreal.Api
-!src/MoissonMontreal.Core
-!infra/db-backup/supabase-ca.crt
-**/bin
-**/obj

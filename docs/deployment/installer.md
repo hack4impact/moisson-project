@@ -1,20 +1,19 @@
 # Windows installer
 
-The desktop app is installed from one `.msi` file. It includes .NET, installs for every user of the computer in `C:\Program Files\Moisson Montreal`, adds a shortcut to the Start menu and replaces an earlier version.
+The desktop app and its API are installed from one `.msi` file. It includes .NET, installs for every user of the computer in `C:\Program Files\Moisson Montreal`, adds the Windows service `MoissonMontreal` and the shortcuts of the Start menu, and replaces an earlier version.
 
 ## Build a release
 
-On Windows, with the .NET 10 SDK:
+On Windows, with the .NET 10 SDK and `installer/settings.json` (see [deployment.md](../hosting/deployment.md#first-installation)):
 
 ```powershell
-./installer/build.ps1 -Version 1.0.0 -ApiUrl https://<api address> -CertificateThumbprint <thumbprint>
+./installer/build.ps1 -Version 1.0.0 -CertificateThumbprint <thumbprint>
 ```
 
 - **Version**: three numbers. Raise it for each release, otherwise Windows does not replace the installed version.
-- **ApiUrl**: the address printed at the end of the [deployment](../hosting/deployment.md).
 - **CertificateThumbprint**: the certificate that signs the app and the installer. Without it, the installer works but is not signed.
 
-The file is `installer/output/MoissonMontreal-<version>.msi`. The CI also builds the installer on each pull request, to check that it still can be built.
+The file is `installer/output/MoissonMontreal-<version>.msi`. It holds no password. The CI also builds it, installs it on a throwaway computer, connects it to a database and removes it.
 
 ## Signature
 
@@ -31,5 +30,13 @@ The signature is timestamped, so an installer stays valid after the certificate 
 
 - On one computer: open the `.msi`. An administrator password is required.
 - On all computers: IT deploys the `.msi` with Intune or a group policy. The silent command is `msiexec /i MoissonMontreal-1.0.0.msi /qn`.
+
+Then type the password of the database once on each computer, with **Moisson Montréal - Connexion du poste** in the Start menu. For many computers, IT can send it on the standard input, as an administrator:
+
+```powershell
+$password | & "$env:ProgramFiles\Moisson Montreal\api\MoissonMontreal.Api.exe" configure
+```
+
+The exit code is 0 when the computer is connected. A new version keeps the password. Uninstalling leaves it in `C:\ProgramData\Moisson Montreal`, to delete by hand when a computer changes hands.
 
 The employees need no setting. They sign in with their work account, once an Admin added them.

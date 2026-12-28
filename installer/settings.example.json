@@ -1,0 +1,15 @@
+{
+  "DatabaseHost": "aws-1-ca-central-1.pooler.supabase.com",
+  "ProjectReference": "abcdefghijklmnopqrst",
+  "ReceiptIssuer": {
+    "LegalName": "",
+    "Address": "",
+    "City": "",
+    "Province": "",
+    "PostalCode": "",
+    "RegistrationNumber": "",
+    "PlaceOfIssue": "",
+    "SignatoryName": "",
+    "SignatoryTitle": ""
+  }
+}

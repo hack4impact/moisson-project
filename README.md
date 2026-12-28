@@ -38,7 +38,7 @@ Integration tests start their own PostgreSQL 17 container. The CI runs every tes
 
 | Subject | Page |
 | --- | --- |
-| Host and deploy the API | [docs/hosting/deployment.md](docs/hosting/deployment.md) |
+| Set up the database and install the application | [docs/hosting/deployment.md](docs/hosting/deployment.md) |
 | Back up and restore the database | [docs/hosting/backup-restore.md](docs/hosting/backup-restore.md) |
 | Build and sign the Windows installer | [docs/deployment/installer.md](docs/deployment/installer.md) |
 | Guides for the employees (French) | [Utilisation](docs/guides/guide-utilisation.md), [Administration](docs/guides/guide-administration.md) |

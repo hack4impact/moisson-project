@@ -17,14 +17,14 @@ using MoissonMontreal.Core.Dtos;
 namespace MoissonMontreal.Desktop.Services;
 
 /// <summary>
-/// Calls the central API over HTTP.
+/// Calls the API of this computer over HTTP.
 /// </summary>
 public class ApiClient : IApiClient
 {
     /// <summary>
     /// Message shown when the API cannot be reached at all.
     /// </summary>
-    private const string ServerUnavailableMessage = "Le serveur ne répond pas. Vérifiez votre connexion Internet, puis réessayez.";
+    private const string ServerUnavailableMessage = "Le service de l'application ne répond pas. Redémarrez l'ordinateur, puis réessayez.";
 
     /// <summary>
     /// HTTP client configured in <c>App</c> with the API's base address and timeout.

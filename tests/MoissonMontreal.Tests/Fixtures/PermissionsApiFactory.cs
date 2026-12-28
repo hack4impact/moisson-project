@@ -15,8 +15,7 @@ public class PermissionsApiFactory : AuthenticatedApiFactory, IAsyncLifetime
     public async Task InitializeAsync()
     {
         await _postgres.InitializeAsync();
-        await using var context = CreateDbContext();
-        await context.Database.MigrateAsync();
+        await ApplicationAccount.PrepareAsync(_postgres.ConnectionString);
     }
 
     async Task IAsyncLifetime.DisposeAsync()
@@ -28,7 +27,7 @@ public class PermissionsApiFactory : AuthenticatedApiFactory, IAsyncLifetime
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         base.ConfigureWebHost(builder);
-        builder.UseSetting("ConnectionStrings:Moisson", _postgres.ConnectionString);
+        builder.UseSetting("ConnectionStrings:Moisson", ApplicationAccount.ConnectionString(_postgres.ConnectionString));
         TestReceiptIssuer.Apply(builder);
         builder.ConfigureTestServices(services => services
             .AddControllers()

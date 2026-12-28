@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Backs up the tables of the application into one encrypted file with its checksum, copies both to the backup folder,
-# then deletes the backups older than the retention period. In production, this folder is a Google Cloud Storage bucket.
+# then deletes the backups older than the retention period.
 #
 # Reads its settings from environment variables, never from this file:
 #   PGHOST, PGPORT, PGUSER, PGPASSWORD, PGDATABASE  connection to the database (standard PostgreSQL variables)

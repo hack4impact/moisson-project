@@ -51,4 +51,4 @@ Seule la classe B se modifie, avec **Modifier** dans la section **Classes de qua
 
 ## Renseignements imprimés sur les reçus
 
-Le nom légal, l'adresse, le numéro d'enregistrement et le nom de la personne signataire se règlent sur le serveur (voir [deployment.md](../hosting/deployment.md)). Tant qu'il en manque un, aucun reçu ne peut être émis.
+Le nom légal, l'adresse, le numéro d'enregistrement et le nom de la personne signataire se règlent à la création de l'installateur (voir [deployment.md](../hosting/deployment.md)). Tant qu'il en manque un, aucun reçu ne peut être émis.

@@ -57,4 +57,46 @@ public class DatabaseSetupTests(PostgresFixture postgres) : IClassFixture<Postgr
             return await command.ExecuteScalarAsync();
         }
     }
+
+    [Fact]
+    public async Task The_account_of_the_computers_can_only_do_what_the_api_needs()
+    {
+        await using (var owner = new NpgsqlConnection(postgres.ConnectionString))
+        {
+            await owner.OpenAsync();
+            await using var create = new NpgsqlCommand("CREATE DATABASE computers", owner);
+            await create.ExecuteNonQueryAsync();
+        }
+
+        var database = new NpgsqlConnectionStringBuilder(postgres.ConnectionString) { Database = "computers" }.ConnectionString;
+        await using var db = new MoissonDbContext(new DbContextOptionsBuilder<MoissonDbContext>().UseNpgsql(database).Options);
+        await db.Database.MigrateAsync();
+        // Supabase can turn this on by itself for every new table.
+        await db.Database.ExecuteSqlRawAsync("ALTER TABLE roles ENABLE ROW LEVEL SECURITY");
+        await Assert.ThrowsAsync<InvalidOperationException>(() => DatabaseSetup.RunAsync(db, null, "too short"));
+        await DatabaseSetup.RunAsync(db, null, "FirstPassword12345");
+        await DatabaseSetup.RunAsync(db, null, ApplicationAccount.Password);
+        await DatabaseSetup.RunAsync(db, null);
+
+        await using var computer = new NpgsqlConnection(ApplicationAccount.ConnectionString(database));
+        await computer.OpenAsync();
+        Assert.True((long)(await RunAsync("SELECT count(*) FROM roles"))! > 0);
+        string[] refused =
+        [
+            "CREATE TABLE extra (id int)", "DROP TABLE donors", "TRUNCATE receipts CASCADE", "ALTER TABLE receipt_events DISABLE TRIGGER ALL",
+            "DELETE FROM receipts", "DELETE FROM donors", "DELETE FROM users", "DELETE FROM receipt_events", "UPDATE receipt_events SET occurred_at = now()",
+            "UPDATE receipt_status_changes SET reason = ''", "DELETE FROM user_account_changes", "UPDATE roles SET code = code", "DELETE FROM \"__EFMigrationsHistory\"",
+        ];
+        foreach (var sql in refused)
+        {
+            var exception = await Assert.ThrowsAsync<PostgresException>(() => RunAsync(sql));
+            Assert.Equal((sql, PostgresErrorCodes.InsufficientPrivilege), (sql, exception.SqlState));
+        }
+
+        async Task<object?> RunAsync(string sql)
+        {
+            await using var command = new NpgsqlCommand(sql, computer);
+            return await command.ExecuteScalarAsync();
+        }
+    }
 }

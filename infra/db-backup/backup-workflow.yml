@@ -1,0 +1,39 @@
+# Daily backup. Copy this file to .github/workflows/backup.yml of a PRIVATE repository that belongs to Moisson Montréal.
+# Never add it to the public repository of the application: anyone could download the backups.
+# See docs/hosting/backup-restore.md.
+name: Backup
+
+on:
+  schedule:
+    - cron: "17 7 * * *" # 2:17 or 3:17 in Montréal
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Refuse a public repository
+        if: github.event.repository.private != true
+        run: exit 1
+      - name: Back up and encrypt the database
+        run: |
+          mkdir --mode=777 backups
+          docker run --rm --volume "${PWD}/backups:/backups" \
+            --env PGHOST --env PGUSER --env PGPASSWORD --env PGDATABASE=postgres \
+            --env PGSSLMODE=verify-full --env PGSSLROOTCERT=/etc/moisson/supabase-ca.crt \
+            --env BACKUP_AGE_RECIPIENT --env BACKUP_DIRECTORY=/backups \
+            ghcr.io/hack4impact/moisson-project/db-backup:latest
+        env:
+          PGHOST: ${{ vars.DATABASE_HOST }}
+          PGUSER: ${{ vars.DATABASE_USER }}
+          PGPASSWORD: ${{ secrets.DATABASE_PASSWORD }}
+          BACKUP_AGE_RECIPIENT: ${{ vars.BACKUP_AGE_RECIPIENT }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: moisson-backup-${{ github.run_id }}-${{ github.run_attempt }}
+          path: backups/
+          if-no-files-found: error
+          retention-days: 30

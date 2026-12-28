@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Hosting.WindowsServices;
 using Microsoft.Identity.Web;
 using MoissonMontreal.Api.Accounts;
 using MoissonMontreal.Api.Data;
@@ -12,15 +13,20 @@ using MoissonMontreal.Api.Receipts;
 using MoissonMontreal.Core.Authorization;
 using MoissonMontreal.Core.Receipts;
 
-var builder = WebApplication.CreateBuilder(args);
-
-var connectionString = builder.Configuration.GetConnectionString("Moisson")
-    ?? throw new InvalidOperationException(
-        "La chaîne de connexion 'Moisson' est absente. Définissez ConnectionStrings__Moisson " +
-        "ou utilisez 'dotnet user-secrets'.");
+// Each computer runs the API as a Windows service, which starts in the folder of Windows instead of its own.
+var builder = WebApplication.CreateBuilder(new WebApplicationOptions
+{
+    Args = args,
+    ContentRootPath = WindowsServiceHelpers.IsWindowsService() || args is ["configure", ..] ? AppContext.BaseDirectory : null,
+});
+builder.Services.AddWindowsService(options => options.ServiceName = "MoissonMontreal");
 
 // Add services to the container.
-builder.Services.AddDbContext<MoissonDbContext>(options => options.UseNpgsql(connectionString));
+builder.Services.AddSingleton(TimeProvider.System);
+var connection = new DatabaseConnection(builder.Configuration);
+builder.Services.AddSingleton(connection);
+builder.Services.AddSingleton<DatabaseGate>();
+builder.Services.AddDbContext<MoissonDbContext>(options => options.UseNpgsql(connection.ConnectionString));
 
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<MoissonDbContext>("database");
@@ -65,13 +71,20 @@ builder.Services.AddOpenApi();
 
 var app = builder.Build();
 
-// "MoissonMontreal.Api migrate" updates the database, then stops. The deployment runs it before the new version starts.
+// "MoissonMontreal.Api configure" saves the password of the database on this computer, then stops.
+if (args is ["configure", ..])
+{
+    return await ConfigureCommand.RunAsync(connection);
+}
+
+// "MoissonMontreal.Api migrate" updates the database, then stops. It runs before the computers get the new version.
 if (args is ["migrate", ..])
 {
     await using var scope = app.Services.CreateAsyncScope();
     await DatabaseSetup.RunAsync(
-        scope.ServiceProvider.GetRequiredService<MoissonDbContext>(), app.Configuration[DatabaseSetup.FirstAdminEmailSetting]);
-    return;
+        scope.ServiceProvider.GetRequiredService<MoissonDbContext>(), app.Configuration[DatabaseSetup.FirstAdminEmailSetting],
+        app.Configuration[DatabaseSetup.ApplicationPasswordSetting]);
+    return 0;
 }
 
 // Configure the HTTP request pipeline.
@@ -80,12 +93,9 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi().AllowAnonymous();
 }
 
-// Health probes call /health over plain HTTP, so it must not be redirected.
-app.UseWhen(
-    context => !context.Request.Path.StartsWithSegments("/health"),
-    branch => branch.UseHttpsRedirection());
-
+// No HTTPS: the API only listens on the computer itself, so nothing goes through the network.
 app.UseAuthentication();
+app.Use((context, next) => context.RequestServices.GetRequiredService<DatabaseGate>().InvokeAsync(context, next));
 app.UseAuthorization();
 
 app.MapControllers();
@@ -93,3 +103,4 @@ app.MapControllers();
 app.MapHealthChecks("/health").AllowAnonymous();
 
 app.Run();
+return 0;

@@ -165,7 +165,7 @@ public class CatalogImportEndpointTests(CatalogApiFactory factory) : IClassFixtu
     [Fact]
     public async Task Import_ReturnsConflict_WhenTheSameCodeIsSavedMeanwhile()
     {
-        var interceptor = new SameCodeSavedMeanwhile(factory.ConnectionString, "IMP-409");
+        var interceptor = new SameCodeSavedMeanwhile(factory.OwnerConnectionString, "IMP-409");
         await factory.SignInAsAsync(RoleCodes.Admin);
         using var host = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
             services.ConfigureDbContext<MoissonDbContext>(options => options.AddInterceptors(interceptor))));
@@ -239,7 +239,7 @@ public class CatalogImportEndpointTests(CatalogApiFactory factory) : IClassFixtu
     private async Task<int> CountAsync(string code)
     {
         await using var context = new MoissonDbContext(
-            new DbContextOptionsBuilder<MoissonDbContext>().UseNpgsql(factory.ConnectionString).Options);
+            new DbContextOptionsBuilder<MoissonDbContext>().UseNpgsql(factory.OwnerConnectionString).Options);
         return await context.CatalogItems.CountAsync(item => item.BusinessCentralCode == code);
     }
 }

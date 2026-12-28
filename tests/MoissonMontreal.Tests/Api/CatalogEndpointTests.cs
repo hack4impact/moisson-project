@@ -254,7 +254,7 @@ public class CatalogEndpointTests(CatalogApiFactory factory) : IClassFixture<Cat
     private async Task<Guid> AddItemWithoutQualityClassAsync(string code)
     {
         await using var context = new MoissonDbContext(
-            new DbContextOptionsBuilder<MoissonDbContext>().UseNpgsql(factory.ConnectionString).Options);
+            new DbContextOptionsBuilder<MoissonDbContext>().UseNpgsql(factory.OwnerConnectionString).Options);
         var item = TestCatalogItems.Create("Poivron");
         item.BusinessCentralCode = code;
         item.QualityClassCode = null;
@@ -266,7 +266,7 @@ public class CatalogEndpointTests(CatalogApiFactory factory) : IClassFixture<Cat
     private async Task ClearAsync()
     {
         await using var context = new MoissonDbContext(
-            new DbContextOptionsBuilder<MoissonDbContext>().UseNpgsql(factory.ConnectionString).Options);
+            new DbContextOptionsBuilder<MoissonDbContext>().UseNpgsql(factory.OwnerConnectionString).Options);
         await context.CatalogItems.ExecuteDeleteAsync();
     }
 }

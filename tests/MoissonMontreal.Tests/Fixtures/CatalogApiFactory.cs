@@ -13,15 +13,20 @@ public sealed class CatalogApiFactory : AuthenticatedApiFactory, IAsyncLifetime
 {
     private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:17").Build();
 
-    public string ConnectionString => _container.GetConnectionString();
+    /// <summary>
+    /// Owner of the database, to prepare and check the data.
+    /// </summary>
+    public string OwnerConnectionString => _container.GetConnectionString();
+
+    /// <summary>
+    /// Limited account used by the API.
+    /// </summary>
+    public string ConnectionString => ApplicationAccount.ConnectionString(OwnerConnectionString);
 
     public async Task InitializeAsync()
     {
         await _container.StartAsync();
-
-        var options = new DbContextOptionsBuilder<MoissonDbContext>().UseNpgsql(ConnectionString).Options;
-        await using var context = new MoissonDbContext(options);
-        await context.Database.MigrateAsync();
+        await ApplicationAccount.PrepareAsync(OwnerConnectionString);
     }
 
     /// <summary>
@@ -30,7 +35,7 @@ public sealed class CatalogApiFactory : AuthenticatedApiFactory, IAsyncLifetime
     public async Task SignInAsAsync(string roleCode)
     {
         await using var context = new MoissonDbContext(
-            new DbContextOptionsBuilder<MoissonDbContext>().UseNpgsql(ConnectionString).Options);
+            new DbContextOptionsBuilder<MoissonDbContext>().UseNpgsql(OwnerConnectionString).Options);
         await context.Users.ExecuteDeleteAsync();
         var roleId = await context.Roles.Where(r => r.Code == roleCode).Select(r => r.Id).SingleAsync();
         context.Users.Add(new User

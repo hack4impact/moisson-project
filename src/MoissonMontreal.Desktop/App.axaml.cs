@@ -105,7 +105,7 @@ public partial class App : Application
             services.AddHttpClient<IApiClient, ApiClient>(client =>
             {
                 client.BaseAddress = apiBaseUri;
-                // Long enough for the server to start when nobody used it for a while.
+                // Long enough for an import over a slow connection to the database.
                 client.Timeout = TimeSpan.FromSeconds(60);
             })
             .AddHttpMessageHandler<AuthorizationHeaderHandler>();

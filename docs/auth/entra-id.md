@@ -6,7 +6,7 @@ Two app registrations exist in the tenant:
 
 | Registration | Purpose |
 | --- | --- |
-| MoissonMontreal.Api | Represents the central API. It defines the permission that the desktop app requests when it calls the API. |
+| MoissonMontreal.Api | Represents the API. It defines the permission that the desktop app requests when it calls the API. |
 | MoissonMontreal.Desktop | Represents the desktop app. Employees sign in through it, and it obtains the tokens sent to the API. |
 
 None of these values are secrets. The desktop app is a public client and the API validates tokens with the public keys published by Entra ID, so no client secret or certificate is needed.

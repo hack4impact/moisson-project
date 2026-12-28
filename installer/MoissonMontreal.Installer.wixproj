@@ -8,6 +8,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="WixToolset.Util.wixext" Version="5.0.2" />
     <BindPath Include="$(AppFolder)" BindName="app" />
   </ItemGroup>
 

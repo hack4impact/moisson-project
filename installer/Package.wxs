@@ -1,4 +1,4 @@
-<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
 
   <!-- The upgrade code never changes: Windows uses it to replace an older version instead of installing a second one. -->
   <Package Name="Moisson Montréal - Reçus" Manufacturer="Moisson Montréal" Version="$(Version)" Language="3084" Codepage="1252"
@@ -20,8 +20,21 @@
           <Shortcut Id="StartMenu" Directory="ProgramMenuFolder" Name="Moisson Montréal - Reçus" Advertise="yes" />
         </File>
       </Component>
+      <!-- The API runs on each computer, in the background. It answers only to this computer. -->
+      <Component Subdirectory="api">
+        <File Id="ApiExe" Source="!(bindpath.app)\api\MoissonMontreal.Api.exe" KeyPath="yes">
+          <Shortcut Id="ConfigureShortcut" Directory="ProgramMenuFolder" Name="Moisson Montréal - Connexion du poste" Arguments="configure" Advertise="yes" />
+        </File>
+        <ServiceInstall Name="MoissonMontreal" DisplayName="Moisson Montréal - Reçus" Description="Relie l'application Moisson Montréal à sa base de données."
+                        Type="ownProcess" Start="auto" ErrorControl="normal" Account="NT AUTHORITY\LocalService">
+          <util:ServiceConfig FirstFailureActionType="restart" SecondFailureActionType="restart" ThirdFailureActionType="restart" RestartServiceDelayInSeconds="30" />
+        </ServiceInstall>
+        <ServiceControl Id="ApiService" Name="MoissonMontreal" Start="install" Stop="both" Remove="uninstall" Wait="yes" />
+        <util:EventSource Name="MoissonMontreal.Api" Log="Application" EventMessageFile="[INSTALLFOLDER]api\System.Diagnostics.EventLog.Messages.dll" />
+      </Component>
       <Files Include="!(bindpath.app)\**">
         <Exclude Files="!(bindpath.app)\MoissonMontreal.Desktop.exe" />
+        <Exclude Files="!(bindpath.app)\api\MoissonMontreal.Api.exe" />
         <Exclude Files="!(bindpath.app)\**.pdb" />
       </Files>
     </ComponentGroup>
