@@ -487,3 +487,8 @@ PRD*.docx
 
 # Real Business Central exports contain personal data (Loi 25): never commit them
 data/private/
+
+# Documentation website, built by docfx/build.ps1
+/docfx/_site/
+/docfx/api/
+/docfx/docs/

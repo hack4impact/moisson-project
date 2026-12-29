@@ -6,6 +6,8 @@ Windows application that values the food donations of Moisson Montréal and issu
 
 **Start here:** [handover](docs/handover.md) for the structure, all the documentation and what is left to decide.
 
+**Documentation website:** https://hack4impact.github.io/moisson-project/
+
 ## Run it locally
 
 Needs the [.NET 10 SDK](https://dotnet.microsoft.com/download). Docker is needed for the database and the integration tests.
@@ -37,6 +39,12 @@ Integration tests start their own PostgreSQL 17 container. The CI runs every tes
 ## Code documentation
 
 Each class and method is described by XML comments in the code. `dotnet build` writes them to `MoissonMontreal.Core.xml`, `MoissonMontreal.Api.xml` and `MoissonMontreal.Desktop.xml`, in the `bin` folder of each project, and warns when a public member has no description.
+
+[DocFX](https://dotnet.github.io/docfx/) turns these comments and the pages of `docs` into the [documentation website](https://hack4impact.github.io/moisson-project/), which GitHub Actions publishes again at each push to `main`. To see it on `http://localhost:8080` before a push:
+
+```powershell
+./docfx/build.ps1 -Serve
+```
 
 ## Delivery
 
