@@ -11,11 +11,12 @@ namespace MoissonMontreal.Tests.Fixtures;
 /// </summary>
 public sealed partial class PdfText
 {
-    private PdfText(IReadOnlyList<string> pages, IReadOnlyList<(double Width, double Height)> sizes, bool fontsEmbedded)
+    private PdfText(IReadOnlyList<string> pages, IReadOnlyList<(double Width, double Height)> sizes, bool fontsEmbedded, int imageCount)
     {
         Pages = pages;
         PageSizes = sizes;
         FontsEmbedded = fontsEmbedded;
+        ImageCount = imageCount;
     }
 
     public IReadOnlyList<string> Pages { get; }
@@ -23,6 +24,8 @@ public sealed partial class PdfText
     public IReadOnlyList<(double Width, double Height)> PageSizes { get; }
 
     public bool FontsEmbedded { get; }
+
+    public int ImageCount { get; }
 
     public string All => string.Join(" ", Pages);
 
@@ -34,7 +37,8 @@ public sealed partial class PdfText
         return new PdfText(
             [.. pages.Select(p => Normalize(ContentOrderTextExtractor.GetText(p)))],
             [.. pages.Select(p => (p.Width, p.Height))],
-            raw.Contains("/FontFile", StringComparison.Ordinal));
+            raw.Contains("/FontFile", StringComparison.Ordinal),
+            pages.Sum(p => p.GetImages().Count()));
     }
 
     public static string Normalize(string text) => Spaces().Replace(text, " ").Trim();

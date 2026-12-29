@@ -9,6 +9,7 @@ What personal information the application holds, where it is and how it is prote
 | Name, address, phone, email, contact person, notes | Donors, some of whom are individuals | `donors` | Identify the donor and issue the receipt |
 | Name and address at the time of issue | Donors | `receipts` | A tax receipt must stay as it was issued |
 | Name, work email, role, Microsoft account identifier | Employees | `users` | Sign-in and permissions |
+| Signature | The person who signs the receipts | `receipt_signatures` | Printed on each issued receipt |
 | Who prepared, corrected, approved, issued or cancelled, and when | Employees | `receipt_events`, `receipt_status_changes`, `donation_imports`, `prices` | Audit of the receipts |
 
 No password is kept: Microsoft handles the sign-in. The app does not collect health information, a date of birth or a social insurance number. The notes of a donor are free text, so employees should not write sensitive information there.

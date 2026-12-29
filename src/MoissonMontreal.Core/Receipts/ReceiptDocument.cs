@@ -13,6 +13,7 @@ namespace MoissonMontreal.Core.Receipts;
 /// <param name="FairMarketValue">Fair market value of the gift: the sum of the line values, in dollars.</param>
 /// <param name="AdvantageAmount">Value of the advantage the donor received, in dollars. Zero if none.</param>
 /// <param name="ReplacedReceiptNumber">Number of the cancelled receipt this one replaces, or null.</param>
+/// <param name="Signature">PNG image of the signature, or null for a preview.</param>
 public sealed record ReceiptDocument(
     ReceiptDocumentKind Kind,
     ReceiptIssuer Issuer,
@@ -22,7 +23,8 @@ public sealed record ReceiptDocument(
     IReadOnlyList<ReceiptDocumentLine> Lines,
     decimal FairMarketValue,
     decimal AdvantageAmount,
-    string? ReplacedReceiptNumber)
+    string? ReplacedReceiptNumber,
+    byte[]? Signature = null)
 {
     /// <summary>
     /// Amount the donor can claim: the fair market value minus the advantage.

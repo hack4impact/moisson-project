@@ -488,6 +488,9 @@ PRD*.docx
 # Real Business Central exports contain personal data (Loi 25): never commit them
 data/private/
 
+# Signature printed on the receipts, only kept in the database
+/installer/signature.png
+
 # Documentation website, built by docfx/build.ps1
 /docfx/_site/
 /docfx/api/

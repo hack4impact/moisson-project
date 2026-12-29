@@ -325,6 +325,22 @@ Table receipt_events {
   Note: 'Changes made to the content of a receipt before it is issued. Rows are only added'
 }
 
+Table receipt_signatures {
+  id integer [not null, increment]
+  image bytea [not null, note: 'PNG image of the signature']
+  added_at timestamptz [not null, default: `now()`, note: 'Stored in UTC. The receipts issued from then on have this signature']
+
+  indexes {
+    id [pk, name: 'pk_receipt_signatures']
+  }
+
+  checks {
+    `octet_length(image) BETWEEN 1 AND 500000` [name: 'ck_receipt_signatures_image_size']
+  }
+
+  Note: 'Signature printed on the issued receipts. Rows are only added, by the owner of the database'
+}
+
 Table receipt_number_counters {
   series varchar(10) [not null, note: 'Series of receipt numbers. DEN for food donations']
   last_number integer [not null, note: 'Last number given in the series, 0 before the first receipt is issued']
@@ -530,6 +546,7 @@ TableGroup tax_receipts {
   receipt_status_changes
   receipt_events
   receipt_number_counters
+  receipt_signatures
 }
 
 TableGroup price_grid {

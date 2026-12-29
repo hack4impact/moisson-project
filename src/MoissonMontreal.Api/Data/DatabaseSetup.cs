@@ -25,6 +25,11 @@ public static class DatabaseSetup
     public const string ApplicationPasswordSetting = "ApplicationPassword";
 
     /// <summary>
+    /// Setting that holds the path of the PNG image of the signature to print on the receipts. Without it, the signature does not change.
+    /// </summary>
+    public const string SignatureFileSetting = "SignatureFile";
+
+    /// <summary>
     /// Database account used by every computer. It cannot change the structure, delete a receipt or rewrite the history.
     /// </summary>
     public const string ApplicationRole = "moisson_app";
@@ -54,7 +59,7 @@ public static class DatabaseSetup
                 END IF;
                 IF item.relname IN ('receipt_events', 'receipt_status_changes', 'user_account_changes', 'bc_item_mapping_changes') THEN
                     EXECUTE format('GRANT INSERT ON public.%I TO moisson_app', item.relname);
-                ELSIF item.relname NOT IN ('__EFMigrationsHistory', 'roles') THEN
+                ELSIF item.relname NOT IN ('__EFMigrationsHistory', 'roles', 'receipt_signatures') THEN
                     EXECUTE format('GRANT INSERT, UPDATE ON public.%I TO moisson_app', item.relname);
                 END IF;
             END LOOP;
@@ -89,9 +94,11 @@ public static class DatabaseSetup
     /// <param name="db">Database to prepare.</param>
     /// <param name="firstAdminEmail">Work email of the first Admin, or null to create none.</param>
     /// <param name="applicationPassword">New password of <see cref="ApplicationRole"/>, or null to keep the current one.</param>
+    /// <param name="signature">PNG image of the new signature of the receipts, or null to keep the current one.</param>
     /// <param name="cancellationToken">Stops the preparation.</param>
     public static async Task RunAsync(
-        MoissonDbContext db, string? firstAdminEmail, string? applicationPassword = null, CancellationToken cancellationToken = default)
+        MoissonDbContext db, string? firstAdminEmail, string? applicationPassword = null, byte[]? signature = null,
+        CancellationToken cancellationToken = default)
     {
         await db.Database.MigrateAsync(cancellationToken);
         await db.Database.ExecuteSqlRawAsync(CloseSupabaseDataApi, cancellationToken);
@@ -101,6 +108,10 @@ public static class DatabaseSetup
         }
 
         await db.Database.ExecuteSqlRawAsync(GrantApplicationAccess, cancellationToken);
+        if (signature is not null)
+        {
+            await SetSignatureAsync(db, signature, cancellationToken);
+        }
 
         var email = firstAdminEmail?.Trim();
         if (string.IsNullOrEmpty(email) || await db.Users.AnyAsync(cancellationToken))
@@ -116,6 +127,26 @@ public static class DatabaseSetup
         var roleId = await db.Roles.Where(r => r.Code == RoleCodes.Admin).Select(r => r.Id).SingleAsync(cancellationToken);
         db.Users.Add(new User { Email = email, DisplayName = email.Split('@')[0], RoleId = roleId });
         await db.SaveChangesAsync(cancellationToken);
+    }
+
+    private static ReadOnlySpan<byte> PngHeader => [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
+
+    /// <summary>
+    /// Adds the signature, unless it is already the current one.
+    /// </summary>
+    private static async Task SetSignatureAsync(MoissonDbContext db, byte[] signature, CancellationToken cancellationToken)
+    {
+        if (signature.Length > ReceiptSignature.ImageMaxBytes || !signature.AsSpan().StartsWith(PngHeader))
+        {
+            throw new InvalidOperationException($"The signature must be a PNG image of {ReceiptSignature.ImageMaxBytes / 1000} KB or less.");
+        }
+
+        var current = await db.ReceiptSignatures.AsNoTracking().OrderByDescending(s => s.Id).FirstOrDefaultAsync(cancellationToken);
+        if (current is null || !current.Image.AsSpan().SequenceEqual(signature))
+        {
+            db.ReceiptSignatures.Add(new ReceiptSignature { Image = signature });
+            await db.SaveChangesAsync(cancellationToken);
+        }
     }
 
     /// <summary>

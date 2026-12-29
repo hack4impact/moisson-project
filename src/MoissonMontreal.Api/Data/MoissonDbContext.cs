@@ -60,6 +60,11 @@ public class MoissonDbContext(DbContextOptions<MoissonDbContext> options) : DbCo
     public DbSet<ReceiptEvent> ReceiptEvents => Set<ReceiptEvent>();
 
     /// <summary>
+    /// Signatures printed on the issued receipts.
+    /// </summary>
+    public DbSet<ReceiptSignature> ReceiptSignatures => Set<ReceiptSignature>();
+
+    /// <summary>
     /// Last receipt number given in each series.
     /// </summary>
     public DbSet<ReceiptNumberCounter> ReceiptNumberCounters => Set<ReceiptNumberCounter>();

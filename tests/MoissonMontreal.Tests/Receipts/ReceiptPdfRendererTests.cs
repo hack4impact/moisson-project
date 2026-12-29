@@ -158,6 +158,13 @@ public class ReceiptPdfRendererTests
     }
 
     [Fact]
+    public void Signature_IsPrintedOnlyWhenThereIsOne()
+    {
+        Assert.Equal(0, PdfText.Read(ReceiptPdfRenderer.Render(Official())).ImageCount);
+        Assert.Equal(1, PdfText.Read(ReceiptPdfRenderer.Render(Official() with { Signature = TestReceiptIssuer.Signature })).ImageCount);
+    }
+
+    [Fact]
     public void CancelledReceipt_SaysItIsNotValid()
     {
         var text = PdfText.Read(ReceiptPdfRenderer.Render(Official() with { Kind = ReceiptDocumentKind.Cancelled }));

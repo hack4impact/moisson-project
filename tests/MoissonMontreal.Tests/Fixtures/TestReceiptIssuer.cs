@@ -18,6 +18,16 @@ public static class TestReceiptIssuer
     public const string SignatoryName = "Hélène Côté";
     public const string SignatoryTitle = "Directrice des finances";
 
+    /// <summary>
+    /// PNG image used as the signature: two dark blue points.
+    /// </summary>
+    public static byte[] Signature { get; } = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAIAAAB7QOjdAAAADUlEQVR4nGOQ0KoAIgAEXQF1dNTWWAAAAABJRU5ErkJggg==");
+
+    /// <summary>
+    /// Another PNG image, for a change of signatory: two red points.
+    /// </summary>
+    public static byte[] OtherSignature { get; } = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAIAAAB7QOjdAAAADUlEQVR4nGM4ISICRAAH/wHhuRFZGAAAAABJRU5ErkJggg==");
+
     public static ReceiptIssuer Create() => new()
     {
         LegalName = LegalName,

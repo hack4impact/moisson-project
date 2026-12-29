@@ -331,7 +331,12 @@ public static partial class ReceiptPdfRenderer
 
             row.ConstantItem(220).Column(signature =>
             {
-                signature.Item().Height(36);
+                var space = signature.Item().Height(36).AlignCenter().AlignBottom();
+                if (receipt.Signature is { } image)
+                {
+                    space.Image(image).FitArea();
+                }
+
                 signature.Item().LineHorizontal(0.75f).LineColor(Colors.Black);
                 signature.Item().Text($"{ReceiptMentions.SignatureFr} / {ReceiptMentions.SignatureEn}").FontColor(Muted);
                 signature.Item().Text(receipt.Issuer.SignatoryName).Bold();

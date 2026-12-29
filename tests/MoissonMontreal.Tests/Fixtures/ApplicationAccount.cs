@@ -20,7 +20,7 @@ public static class ApplicationAccount
     public static async Task<string> PrepareAsync(string ownerConnectionString)
     {
         await using var db = new MoissonDbContext(new DbContextOptionsBuilder<MoissonDbContext>().UseNpgsql(ownerConnectionString).Options);
-        await DatabaseSetup.RunAsync(db, null, Password);
+        await DatabaseSetup.RunAsync(db, null, Password, TestReceiptIssuer.Signature);
         return ConnectionString(ownerConnectionString);
     }
 

@@ -88,9 +88,11 @@ if (args is ["configure", ..])
 if (args is ["migrate", ..])
 {
     await using var scope = app.Services.CreateAsyncScope();
+    var signatureFile = app.Configuration[DatabaseSetup.SignatureFileSetting];
     await DatabaseSetup.RunAsync(
         scope.ServiceProvider.GetRequiredService<MoissonDbContext>(), app.Configuration[DatabaseSetup.FirstAdminEmailSetting],
-        app.Configuration[DatabaseSetup.ApplicationPasswordSetting]);
+        app.Configuration[DatabaseSetup.ApplicationPasswordSetting],
+        string.IsNullOrEmpty(signatureFile) ? null : await File.ReadAllBytesAsync(signatureFile));
     return 0;
 }
 
