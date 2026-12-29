@@ -27,6 +27,7 @@ public enum DonationImportOutcome
 /// <summary>
 /// Answer of the API to a request to import a Business Central file.
 /// </summary>
+/// <param name="Outcome">What happened to the request.</param>
 /// <param name="Report">Report of the import, when it was recorded.</param>
 /// <param name="PreviousImportedAt">When the same file was first imported, for <see cref="DonationImportOutcome.AlreadyImported"/>.</param>
 /// <param name="PreviousImportedBy">Who first imported the same file, for <see cref="DonationImportOutcome.AlreadyImported"/>.</param>

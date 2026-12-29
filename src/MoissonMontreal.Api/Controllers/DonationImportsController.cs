@@ -15,13 +15,24 @@ using MoissonMontreal.Core.Entities;
 
 namespace MoissonMontreal.Api.Controllers;
 
+/// <summary>
+/// Imports the donations exported from Business Central, and shows the history of the imports.
+/// </summary>
+/// <param name="importer">Service that turns a file into donations.</param>
+/// <param name="db">Database context of the request.</param>
 [ApiController]
 [Route("api/donation-imports")]
 [Authorize(Policy = Permissions.ManageDonations)]
 public class DonationImportsController(DonationImporter importer, MoissonDbContext db) : ControllerBase
 {
+    /// <summary>
+    /// Largest file accepted, in bytes (10 MB).
+    /// </summary>
     public const long MaxFileBytes = 10 * 1024 * 1024;
 
+    /// <summary>
+    /// Most rows a request can ask for in one page.
+    /// </summary>
     public const int MaxPageSize = 100;
 
     private const long MaxRequestBytes = MaxFileBytes + 1024 * 1024;
@@ -44,6 +55,10 @@ public class DonationImportsController(DonationImporter importer, MoissonDbConte
         i.ImportedBy.DisplayName,
         i.ImportedAt);
 
+    /// <summary>
+    /// Imports an Excel file. The valid rows become donations and the others are reported. Answers 409 when the same file was
+    /// already imported and the import is not confirmed.
+    /// </summary>
     [HttpPost]
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(MaxRequestBytes)]
@@ -142,6 +157,9 @@ public class DonationImportsController(DonationImporter importer, MoissonDbConte
         return CreatedAtAction(nameof(Get), new { id = import.Id }, report);
     }
 
+    /// <summary>
+    /// Lists the imports, newest first.
+    /// </summary>
     [HttpGet]
     public async Task<ActionResult<PagedResult<DonationImportDto>>> List(
         [FromQuery] int page = 1,
@@ -161,10 +179,16 @@ public class DonationImportsController(DonationImporter importer, MoissonDbConte
             await imports.CountAsync(cancellationToken));
     }
 
+    /// <summary>
+    /// Returns an import with the items and donors that are not recognized.
+    /// </summary>
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<DonationImportReport>> Get(Guid id, CancellationToken cancellationToken) =>
         await FindReportAsync(id, cancellationToken) is { } report ? report : NotFound();
 
+    /// <summary>
+    /// Lists the rejected rows of an import, in the order of the file.
+    /// </summary>
     [HttpGet("{id:guid}/errors")]
     public async Task<ActionResult<PagedResult<DonationImportErrorDto>>> Errors(
         Guid id,
@@ -194,6 +218,9 @@ public class DonationImportsController(DonationImporter importer, MoissonDbConte
             await errors.CountAsync(cancellationToken));
     }
 
+    /// <summary>
+    /// Lists the donations created by an import.
+    /// </summary>
     [HttpGet("{id:guid}/lines")]
     public async Task<ActionResult<PagedResult<DonationImportLineDto>>> Lines(
         Guid id,

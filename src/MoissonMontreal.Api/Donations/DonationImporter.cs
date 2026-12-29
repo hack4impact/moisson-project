@@ -15,6 +15,12 @@ using Npgsql;
 
 namespace MoissonMontreal.Api.Donations;
 
+/// <summary>
+/// Turns the rows of a Business Central file into donations.
+/// </summary>
+/// <param name="db">Database context of the request.</param>
+/// <param name="users">Service that finds the app account of the employee.</param>
+/// <param name="mappings">Service that finds the catalog item of a Business Central item.</param>
 public class DonationImporter(MoissonDbContext db, UserLookupService users, BcItemMappingService mappings)
 {
     /// <summary>

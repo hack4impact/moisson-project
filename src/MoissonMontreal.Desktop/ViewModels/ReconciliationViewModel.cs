@@ -13,6 +13,9 @@ namespace MoissonMontreal.Desktop.ViewModels;
 /// <summary>
 /// A catalog item proposed by the API, put in words for the screen.
 /// </summary>
+/// <param name="Suggestion">Proposal of the API.</param>
+/// <param name="Title">Name of the catalog item, how it was found and its score.</param>
+/// <param name="Details">Code, unit, category and quality class of the catalog item.</param>
 /// <param name="Warning">Why the person should look twice, such as another unit or another size, or null.</param>
 public record SuggestionRow(BcItemSuggestionDto Suggestion, string Title, string Details, string? Warning);
 
@@ -69,6 +72,9 @@ public partial class ReconciliationViewModel(IApiClient apiClient) : ViewModelBa
     [ObservableProperty]
     public partial string? SuggestionsMessage { get; set; }
 
+    /// <summary>
+    /// Number of items to match, in words.
+    /// </summary>
     public string CounterText => TotalCount switch
     {
         0 => "Aucun article à associer.",
@@ -76,19 +82,34 @@ public partial class ReconciliationViewModel(IApiClient apiClient) : ViewModelBa
         _ => $"{TotalCount} articles à associer",
     };
 
+    /// <summary>
+    /// Current page and number of pages.
+    /// </summary>
     public string PageText => $"Page {Page} sur {Math.Max(TotalPages, 1)}";
 
+    /// <summary>
+    /// <c>true</c> when an item to match is selected.
+    /// </summary>
     public bool HasSelection => SelectedItem is not null;
 
+    /// <summary>
+    /// Details of the selected item.
+    /// </summary>
     public string SelectionText => SelectedItem is null
         ? string.Empty
         : $"{SelectedItem.BusinessCentralCode} - {SelectedItem.Description ?? "sans description"} - unité {SelectedItem.Unit ?? "inconnue"} - refusé sur {SelectedItem.Rows} ligne(s)";
 
+    /// <summary>
+    /// <c>true</c> when there is more than one page.
+    /// </summary>
     public bool HasPages => TotalPages > 1;
 
     /// <summary><c>true</c> while a match waits for a confirmation.</summary>
     public bool HasPending => Pending is not null;
 
+    /// <summary>
+    /// Question that asks to confirm the match.
+    /// </summary>
     public string PendingText => Pending is null || SelectedItem is null
         ? string.Empty
         : $"Associer l'article Business Central {SelectedItem.BusinessCentralCode} ({SelectedItem.Description}) à « {Pending.Suggestion.Name} » ? "

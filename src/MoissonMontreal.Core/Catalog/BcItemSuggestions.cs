@@ -14,6 +14,9 @@ namespace MoissonMontreal.Core.Catalog;
 /// </summary>
 public static partial class BcItemSuggestions
 {
+    /// <summary>
+    /// Most catalog items proposed for one Business Central item.
+    /// </summary>
     public const int MaxSuggestions = 5;
 
     /// <summary>

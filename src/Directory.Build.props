@@ -1,0 +1,11 @@
+<Project>
+
+  <PropertyGroup>
+    <!-- Writes the XML documentation next to each program, and warns when a public member has none. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- Not needed on the employees' computers. -->
+    <PublishDocumentationFiles>false</PublishDocumentationFiles>
+    <PublishReferencesDocumentationFiles>false</PublishReferencesDocumentationFiles>
+  </PropertyGroup>
+
+</Project>

@@ -86,8 +86,6 @@ public static class DisplayText
         string.Concat((text ?? string.Empty).Where(c => !char.IsWhiteSpace(c))).Replace(',', '.'), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out number);
 
     /// <summary>
-
-    /// <summary>
     /// Writes a percentage, such as <c>60 %</c>.
     /// </summary>
     /// <param name="percent">Percentage, from 0 to 100.</param>

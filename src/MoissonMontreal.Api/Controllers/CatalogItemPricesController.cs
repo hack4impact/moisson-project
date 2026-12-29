@@ -18,6 +18,8 @@ namespace MoissonMontreal.Api.Controllers;
 /// Reads the price history of a catalog item and the price in effect on a given day.
 /// </summary>
 /// <param name="prices">Service that reads the price grid.</param>
+/// <param name="db">Database context of the request.</param>
+/// <param name="users">Service that finds the app account of the signed-in employee.</param>
 [ApiController]
 [Route("api/catalog-items/{catalogItemId:guid}/prices")]
 public class CatalogItemPricesController(PriceService prices, MoissonDbContext db, UserLookupService users) : ControllerBase

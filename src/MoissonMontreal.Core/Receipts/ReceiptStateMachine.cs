@@ -17,6 +17,9 @@ public static class ReceiptStateMachine
         ReceiptStatus.Issued,
     ];
 
+    /// <summary>
+    /// Every status change that is allowed.
+    /// </summary>
     public static IReadOnlyList<ReceiptTransition> Transitions { get; } =
     [
         new(ReceiptStatus.Draft, ReceiptAction.Submit, ReceiptStatus.PendingSupplyApproval, Permissions.ManageReceipts),
@@ -29,6 +32,9 @@ public static class ReceiptStateMachine
             new ReceiptTransition(status, ReceiptAction.Cancel, ReceiptStatus.Cancelled, Permissions.ManageReceipts, RequiresReason: true)),
     ];
 
+    /// <summary>
+    /// Returns the actions possible from a status.
+    /// </summary>
     public static IReadOnlyList<ReceiptAction> AllowedActions(ReceiptStatus status) =>
         [.. Transitions.Where(t => t.From == status).Select(t => t.Action)];
 

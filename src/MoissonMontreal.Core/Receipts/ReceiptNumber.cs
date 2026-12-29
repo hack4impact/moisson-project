@@ -9,14 +9,30 @@ namespace MoissonMontreal.Core.Receipts;
 /// </summary>
 public static class ReceiptNumber
 {
+    /// <summary>
+    /// Series of the receipts for food donations.
+    /// </summary>
     public const string Series = "DEN";
 
+    /// <summary>
+    /// Number of digits after the underscore.
+    /// </summary>
     public const int Digits = 6;
 
+    /// <summary>
+    /// Length of a receipt number.
+    /// </summary>
     public const int MaxLength = 10;
 
+    /// <summary>
+    /// Largest number of the series.
+    /// </summary>
     public const int LastSequence = 999_999;
 
+    /// <summary>
+    /// Writes a receipt number, such as DEN_000001.
+    /// </summary>
+    /// <param name="sequence">Position in the series, from 1 to <see cref="LastSequence"/>.</param>
     public static string Format(int sequence)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(sequence, 1);

@@ -5,8 +5,12 @@ using MoissonMontreal.Core.Receipts;
 
 namespace MoissonMontreal.Api.Data.Configurations;
 
+/// <summary>
+/// Database rules of the receipt_status_changes table and its links to the receipt and the employee.
+/// </summary>
 public class ReceiptStatusChangeConfiguration : IEntityTypeConfiguration<ReceiptStatusChange>
 {
+    /// <inheritdoc />
     public void Configure(EntityTypeBuilder<ReceiptStatusChange> builder)
     {
         builder.ToTable(t =>

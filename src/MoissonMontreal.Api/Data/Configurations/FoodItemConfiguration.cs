@@ -9,8 +9,14 @@ namespace MoissonMontreal.Api.Data.Configurations;
 /// </summary>
 public class FoodItemConfiguration : IEntityTypeConfiguration<FoodItem>
 {
+    /// <summary>
+    /// Name of the unique index on the source key, used to recognize a line that was already imported.
+    /// </summary>
     public const string SourceKeyIndex = "ix_food_items_source_key";
 
+    /// <summary>
+    /// Longest source key.
+    /// </summary>
     public const int SourceKeyMaxLength = 120;
 
     /// <inheritdoc />

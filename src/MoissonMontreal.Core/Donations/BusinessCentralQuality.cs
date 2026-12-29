@@ -13,8 +13,17 @@ public static class BusinessCentralQuality
         ["Mauvais"] = "C",
     };
 
+    /// <summary>
+    /// Qualities the import understands, as written in Business Central.
+    /// </summary>
     public static IReadOnlyCollection<string> KnownValues => Classes.Keys;
 
+    /// <summary>
+    /// Finds the quality class of a Business Central quality. Spaces around it and its case are ignored.
+    /// </summary>
+    /// <param name="businessCentralQuality">Quality written in Business Central, such as Bon.</param>
+    /// <param name="qualityClass">Code of the quality class, such as A.</param>
+    /// <returns>False when the quality is unknown.</returns>
     public static bool TryGetQualityClass(string businessCentralQuality, out string qualityClass) =>
         Classes.TryGetValue(businessCentralQuality.Trim(), out qualityClass!);
 }

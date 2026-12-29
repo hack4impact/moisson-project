@@ -34,6 +34,10 @@ dotnet test --filter "Category!=Integration"      # unit tests only, without Doc
 
 Integration tests start their own PostgreSQL 17 container. The CI runs every test on each pull request.
 
+## Code documentation
+
+Each class and method is described by XML comments in the code. `dotnet build` writes them to `MoissonMontreal.Core.xml`, `MoissonMontreal.Api.xml` and `MoissonMontreal.Desktop.xml`, in the `bin` folder of each project, and warns when a public member has no description.
+
 ## Delivery
 
 | Subject | Page |

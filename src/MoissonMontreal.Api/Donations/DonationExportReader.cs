@@ -16,20 +16,44 @@ namespace MoissonMontreal.Api.Donations;
 /// </summary>
 public static class DonationExportReader
 {
+    /// <summary>
+    /// Sheet that holds the lines.
+    /// </summary>
     public const string SheetName = "Lignes";
 
+    /// <summary>
+    /// Column of the line type.
+    /// </summary>
     public const string TypeHeader = "Type";
 
+    /// <summary>
+    /// Column of the item code.
+    /// </summary>
     public const string CodeHeader = "N°";
 
+    /// <summary>
+    /// Column of the description.
+    /// </summary>
     public const string NameHeader = "Description";
 
+    /// <summary>
+    /// Column of the quantity.
+    /// </summary>
     public const string QuantityHeader = "Quantité";
 
+    /// <summary>
+    /// Column of the unit.
+    /// </summary>
     public const string UnitHeader = "Code d'unité de mesure";
 
+    /// <summary>
+    /// Column of the quality.
+    /// </summary>
     public const string QualityHeader = "Qualité du test";
 
+    /// <summary>
+    /// Column of the line number, which is optional.
+    /// </summary>
     public const string LineNumberHeader = "N° ligne";
 
     private const string ItemType = "Article";
@@ -38,6 +62,10 @@ public static class DonationExportReader
 
     private const decimal LargestQuantity = 9_999_999_999.99m;
 
+    /// <summary>
+    /// Reads and checks every row of the file.
+    /// </summary>
+    /// <exception cref="BusinessCentralExportException">The file is not Excel, or its sheet or a column is missing.</exception>
     public static DonationExport Read(Stream file)
     {
         using var workbook = BusinessCentralWorkbook.Open(file);
@@ -199,11 +227,26 @@ public static class DonationExportReader
         new(rowNumber, code, message, string.IsNullOrEmpty(itemCode) ? null : itemCode);
 }
 
+/// <summary>
+/// Rows read from a Business Central file.
+/// </summary>
+/// <param name="RowsRead">Number of rows that are not empty.</param>
+/// <param name="Lines">Valid rows.</param>
+/// <param name="Errors">Rejected rows.</param>
 public record DonationExport(int RowsRead, IReadOnlyList<DonationExportLine> Lines, IReadOnlyList<DonationImportErrorDto> Errors);
 
+/// <summary>
+/// A valid row of a Business Central file.
+/// </summary>
+/// <param name="RowNumber">Number of the row in the Excel file.</param>
 /// <param name="LineKey">Identifies the line within its purchase order: the Business Central line number when the export
 /// has one, otherwise the item code and its position among the rows with that code, rejected rows included (1000112#2 is
 /// the second Poivron row).</param>
+/// <param name="ItemCode">Business Central code of the item.</param>
+/// <param name="Description">Description of the line.</param>
+/// <param name="Quantity">Quantity received.</param>
+/// <param name="Unit">Unit of the quantity.</param>
+/// <param name="Quality">Quality written in Business Central, such as Bon.</param>
 public record DonationExportLine(
     int RowNumber,
     string LineKey,

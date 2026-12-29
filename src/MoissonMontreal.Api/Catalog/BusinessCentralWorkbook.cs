@@ -10,6 +10,10 @@ namespace MoissonMontreal.Api.Catalog;
 /// </summary>
 public static class BusinessCentralWorkbook
 {
+    /// <summary>
+    /// Opens an Excel file.
+    /// </summary>
+    /// <exception cref="BusinessCentralExportException">The file is not a valid Excel file.</exception>
     public static XLWorkbook Open(Stream file)
     {
         try
@@ -23,6 +27,10 @@ public static class BusinessCentralWorkbook
         }
     }
 
+    /// <summary>
+    /// Finds a sheet by its name.
+    /// </summary>
+    /// <exception cref="BusinessCentralExportException">The file does not have this sheet.</exception>
     public static IXLWorksheet Sheet(XLWorkbook workbook, string sheetName) =>
         workbook.TryGetWorksheet(sheetName, out var sheet)
             ? sheet
@@ -50,11 +58,21 @@ public static class BusinessCentralWorkbook
         return requiredHeaders.ToDictionary(header => header, header => positions[NormalizeHeader(header)]);
     }
 
+    /// <summary>
+    /// Reads a cell as text, without the spaces around it.
+    /// </summary>
     public static string ReadText(IXLCell cell) =>
         SavedValue(cell).ToString(CultureInfo.InvariantCulture).Trim();
 
+    /// <summary>
+    /// Reads the value saved in a cell. For a formula, it is the last result calculated by Excel.
+    /// </summary>
     public static XLCellValue SavedValue(IXLCell cell) => cell.HasFormula ? cell.CachedValue : cell.Value;
 
+    /// <summary>
+    /// Describes the Excel error of a cell, such as #N/A.
+    /// </summary>
+    /// <returns>The message, or null when the cell has no error.</returns>
     public static string? ExcelError(IXLCell cell, string header)
     {
         var value = SavedValue(cell);

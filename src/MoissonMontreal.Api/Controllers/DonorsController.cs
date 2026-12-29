@@ -19,6 +19,7 @@ namespace MoissonMontreal.Api.Controllers;
 /// Any signed-in employee can list and view donors. Creating and editing a donor requires <see cref="Permissions.ManageDonors"/>.
 /// </summary>
 /// <param name="db">Database context of the request.</param>
+/// <param name="receipts">Service that reads the receipts of a donor.</param>
 [ApiController]
 [Route("api/donors")]
 public class DonorsController(MoissonDbContext db, ReceiptQueries receipts) : ControllerBase
