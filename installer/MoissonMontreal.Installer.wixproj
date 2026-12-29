@@ -5,6 +5,8 @@
     <OutputName>MoissonMontreal</OutputName>
     <InstallerPlatform>x64</InstallerPlatform>
     <Cultures>fr-FR</Cultures>
+    <!-- These two checks are for shortcuts of one user. The application is installed for the whole computer. -->
+    <SuppressIces>ICE43;ICE57</SuppressIces>
     <DefineConstants>Version=$(Version)</DefineConstants>
   </PropertyGroup>
 

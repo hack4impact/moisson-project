@@ -33,6 +33,8 @@ function Invoke-Installer([string]$Option) {
 Invoke-Installer '/i'
 $shortcuts = @(Get-ChildItem "$env:ProgramData\Microsoft\Windows\Start Menu\Programs", "$env:PUBLIC\Desktop" -Filter 'Moisson*.lnk')
 Assert ($shortcuts.Count -eq 2) 'the application has one shortcut in the Start menu and one on the desktop'
+$targets = @($shortcuts | ForEach-Object { (New-Object -ComObject WScript.Shell).CreateShortcut($_.FullName).TargetPath } | Select-Object -Unique)
+Assert ($targets.Count -eq 1 -and $targets[0] -like '*\Moisson Montreal\MoissonMontreal.Desktop.exe') "the shortcuts open the program directly, so Windows offers to uninstall it ($($targets -join ', '))"
 $icons = $shortcuts | ForEach-Object { (New-Object -ComObject WScript.Shell).CreateShortcut($_.FullName).IconLocation }
 Assert (-not ($icons | Where-Object { -not (Test-Path ($_ -replace ',\d+$')) })) "the shortcuts have an icon ($($icons -join ', '))"
 Assert ((Get-Service MoissonMontreal).Status -eq 'Running') 'the service runs after the installation'
@@ -67,3 +69,4 @@ Assert (-not [Text.Encoding]::UTF8.GetString([IO.File]::ReadAllBytes($passwordFi
 
 Invoke-Installer '/x'
 Assert (-not (Get-Service MoissonMontreal -ErrorAction SilentlyContinue)) 'the service is removed with the application'
+Assert (-not ($shortcuts | Where-Object { Test-Path $_.FullName })) 'the shortcuts are removed with the application'
