@@ -48,7 +48,7 @@ The app never reads the database and calculates nothing: the API decides everyth
 | Supabase account, private backup repository, first installation | Moisson Montréal and the team |
 | Code-signing certificate | Moisson Montréal IT |
 | Sign-in test with real accounts of each role | Moisson Montréal and the team |
-| Official details of the organization, signatory and place of issue | Moisson Montréal |
+| Confirmation of the official details printed on the receipts: exact legal name on file with the CRA, address, registration number and signatory | Moisson Montréal |
 | Mentions and layout of the receipt, checked against the CRA and Revenu Québec requirements | Moisson Montréal |
 | First restore test | The team |
 | Acceptance of the [security of the installation](hosting/deployment.md#security-of-this-choice) | Moisson Montréal |

@@ -74,7 +74,7 @@ The replacement is corrected if needed, then goes through approval and is issued
 
 - The receipt template: the layout follows a generic receipt until the client template is compared with it. The PDF must visually match the template provided by the client.
 - The list of mentions above, against the CRA documentation, and whether Revenu Québec requires anything more.
-- The real values of the `ReceiptIssuer` settings, including the exact legal name as on file with the CRA.
+- The values of the `ReceiptIssuer` settings given to the installer. They were copied from an existing receipt of Moisson Montréal, and the exact legal name on file with the CRA is still to confirm.
 - The signature: the receipt has a signature line with the name of the signatory. Whether a scanned signature should be printed, and who may sign, is to be decided.
 - Whether the description should be the name of the food item, the name of the catalog item, or both.
 - The cancellation and replacement process, and whether Finance should also be able to download the PDF.
