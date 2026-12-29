@@ -9,6 +9,12 @@ using MoissonMontreal.Core.Receipts;
 
 namespace MoissonMontreal.Api.Receipts;
 
+/// <summary>
+/// Changes the status of receipts.
+/// </summary>
+/// <param name="db">Database context of the request.</param>
+/// <param name="users">Service that finds the app account of the employee.</param>
+/// <param name="issuer">Details of Moisson Montréal printed on the receipts.</param>
 public class ReceiptStatusService(MoissonDbContext db, UserLookupService users, IOptionsSnapshot<ReceiptIssuer> issuer)
 {
     /// <summary>

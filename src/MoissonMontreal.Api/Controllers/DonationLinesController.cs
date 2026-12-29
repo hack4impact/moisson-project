@@ -18,6 +18,9 @@ namespace MoissonMontreal.Api.Controllers;
 [Authorize(Policy = Permissions.ManageDonations)]
 public class DonationLinesController(MoissonDbContext db) : ControllerBase
 {
+    /// <summary>
+    /// Most rows a request can ask for in one page.
+    /// </summary>
     public const int MaxPageSize = 100;
 
     /// <summary>

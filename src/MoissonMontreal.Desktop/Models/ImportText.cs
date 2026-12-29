@@ -10,14 +10,20 @@ namespace MoissonMontreal.Desktop.Models;
 /// </summary>
 public static class ImportText
 {
-public static string Status(DonationImportStatus status) => status switch
+    /// <summary>
+    /// Sentence that tells the result of an import.
+    /// </summary>
+    public static string Status(DonationImportStatus status) => status switch
     {
         DonationImportStatus.Imported => "Import terminé : toutes les lignes ont été importées.",
         DonationImportStatus.ImportedWithErrors => "Import terminé avec des erreurs : les lignes valides ont été importées, les autres sont listées plus bas.",
         _ => "Rien n'a été importé : aucune ligne n'était valide. Corrigez les erreurs plus bas, puis importez de nouveau.",
     };
 
-public static string Level(BcItemSuggestionLevel level) => level switch
+    /// <summary>
+    /// How a catalog item was found, in a few words.
+    /// </summary>
+    public static string Level(BcItemSuggestionLevel level) => level switch
     {
         BcItemSuggestionLevel.ExactCode => "Même code",
         BcItemSuggestionLevel.SameName => "Même nom",

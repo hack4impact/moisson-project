@@ -20,6 +20,9 @@ namespace MoissonMontreal.Api.Controllers;
 [Authorize(Policy = Permissions.ManageDonations)]
 public class BcItemReconciliationController(MoissonDbContext db) : ControllerBase
 {
+    /// <summary>
+    /// Most rows a request can ask for in one page.
+    /// </summary>
     public const int MaxPageSize = 100;
 
     /// <summary>
@@ -75,6 +78,7 @@ public class BcItemReconciliationController(MoissonDbContext db) : ControllerBas
     /// <param name="code">Business Central item code.</param>
     /// <param name="description">Business Central description, used to compare names.</param>
     /// <param name="unit">Unit of the Business Central line, used to flag a catalog item priced in another unit.</param>
+    /// <param name="cancellationToken">Token that cancels the database query.</param>
     [HttpGet("suggestions")]
     public async Task<ActionResult<IReadOnlyList<BcItemSuggestionDto>>> Suggestions(
         [FromQuery] string? code,

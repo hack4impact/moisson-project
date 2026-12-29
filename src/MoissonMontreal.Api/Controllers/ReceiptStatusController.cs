@@ -7,42 +7,68 @@ using MoissonMontreal.Core.Receipts;
 
 namespace MoissonMontreal.Api.Controllers;
 
+/// <summary>
+/// Moves a receipt from one status to the next. Answers 404 when the receipt does not exist, 409 when the action is not allowed
+/// from its status, 400 for a wrong reason and 403 when an employee approves their own receipt.
+/// </summary>
+/// <param name="statuses">Service that applies the actions.</param>
 [ApiController]
 [Route("api/receipts/{receiptId:guid}")]
 public class ReceiptStatusController(ReceiptStatusService statuses) : ControllerBase
 {
+    /// <summary>
+    /// Sends a draft for approval.
+    /// </summary>
     [HttpPost("submit")]
     [Authorize(Policy = Permissions.ManageReceipts)]
     public Task<ActionResult<ReceiptStatusChangeDto>> Submit(Guid receiptId, CancellationToken cancellationToken) =>
         ApplyAsync(receiptId, ReceiptAction.Submit, null, cancellationToken);
 
+    /// <summary>
+    /// Gives the first approval, by Supply.
+    /// </summary>
     [HttpPost("approve-level-1")]
     [Authorize(Policy = Permissions.ApproveReceiptsLevel1)]
     public Task<ActionResult<ReceiptStatusChangeDto>> ApproveLevel1(Guid receiptId, CancellationToken cancellationToken) =>
         ApplyAsync(receiptId, ReceiptAction.ApproveLevel1, null, cancellationToken);
 
+    /// <summary>
+    /// Refuses at the first approval, with a reason. The receipt returns to draft.
+    /// </summary>
     [HttpPost("refuse-level-1")]
     [Authorize(Policy = Permissions.ApproveReceiptsLevel1)]
     public Task<ActionResult<ReceiptStatusChangeDto>> RefuseLevel1(
         Guid receiptId, ReceiptReasonRequest request, CancellationToken cancellationToken) =>
         ApplyAsync(receiptId, ReceiptAction.RefuseLevel1, request.Reason, cancellationToken);
 
+    /// <summary>
+    /// Gives the second approval, by Finance.
+    /// </summary>
     [HttpPost("approve-level-2")]
     [Authorize(Policy = Permissions.ApproveReceiptsLevel2)]
     public Task<ActionResult<ReceiptStatusChangeDto>> ApproveLevel2(Guid receiptId, CancellationToken cancellationToken) =>
         ApplyAsync(receiptId, ReceiptAction.ApproveLevel2, null, cancellationToken);
 
+    /// <summary>
+    /// Refuses at the second approval, with a reason. The receipt returns to draft.
+    /// </summary>
     [HttpPost("refuse-level-2")]
     [Authorize(Policy = Permissions.ApproveReceiptsLevel2)]
     public Task<ActionResult<ReceiptStatusChangeDto>> RefuseLevel2(
         Guid receiptId, ReceiptReasonRequest request, CancellationToken cancellationToken) =>
         ApplyAsync(receiptId, ReceiptAction.RefuseLevel2, request.Reason, cancellationToken);
 
+    /// <summary>
+    /// Issues an approved receipt with its number. Answers 422 when a value required on a tax receipt is missing.
+    /// </summary>
     [HttpPost("issue")]
     [Authorize(Policy = Permissions.ManageReceipts)]
     public Task<ActionResult<ReceiptStatusChangeDto>> Issue(Guid receiptId, CancellationToken cancellationToken) =>
         ApplyAsync(receiptId, ReceiptAction.Issue, null, cancellationToken);
 
+    /// <summary>
+    /// Cancels a receipt, with a reason.
+    /// </summary>
     [HttpPost("cancel")]
     [Authorize(Policy = Permissions.ManageReceipts)]
     public Task<ActionResult<ReceiptStatusChangeDto>> Cancel(

@@ -29,8 +29,14 @@ public class MoissonDbContext(DbContextOptions<MoissonDbContext> options) : DbCo
     /// </summary>
     public DbSet<FoodItem> FoodItems => Set<FoodItem>();
 
+    /// <summary>
+    /// Imports of Business Central files.
+    /// </summary>
     public DbSet<DonationImport> DonationImports => Set<DonationImport>();
 
+    /// <summary>
+    /// Rows rejected by the imports.
+    /// </summary>
     public DbSet<DonationImportError> DonationImportErrors => Set<DonationImportError>();
 
     /// <summary>
@@ -43,8 +49,14 @@ public class MoissonDbContext(DbContextOptions<MoissonDbContext> options) : DbCo
     /// </summary>
     public DbSet<ReceiptItem> ReceiptItems => Set<ReceiptItem>();
 
+    /// <summary>
+    /// Status changes of the receipts.
+    /// </summary>
     public DbSet<ReceiptStatusChange> ReceiptStatusChanges => Set<ReceiptStatusChange>();
 
+    /// <summary>
+    /// Changes made to the content of the receipts.
+    /// </summary>
     public DbSet<ReceiptEvent> ReceiptEvents => Set<ReceiptEvent>();
 
     /// <summary>

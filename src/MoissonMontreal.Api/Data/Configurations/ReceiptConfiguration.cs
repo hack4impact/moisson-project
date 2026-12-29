@@ -10,8 +10,14 @@ namespace MoissonMontreal.Api.Data.Configurations;
 /// </summary>
 public class ReceiptConfiguration : IEntityTypeConfiguration<Receipt>
 {
+    /// <summary>
+    /// Name of the unique index on the receipt number.
+    /// </summary>
     public const string ReceiptNumberIndex = "ix_receipts_receipt_number";
 
+    /// <summary>
+    /// Name of the unique index on the replaced receipt, so that a receipt is replaced only once.
+    /// </summary>
     public const string ReplacesReceiptIdIndex = "ix_receipts_replaces_receipt_id";
 
     /// <summary>

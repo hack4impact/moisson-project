@@ -8,7 +8,16 @@ namespace MoissonMontreal.Core.Catalog;
 [JsonConverter(typeof(JsonStringEnumConverter<BcItemSuggestionLevel>))]
 public enum BcItemSuggestionLevel
 {
+    /// <summary>
+    /// Both items have the same Business Central code.
+    /// </summary>
     ExactCode,
+    /// <summary>
+    /// Both items have the same name once normalized.
+    /// </summary>
     SameName,
+    /// <summary>
+    /// The names look alike.
+    /// </summary>
     SimilarName,
 }

@@ -5,8 +5,12 @@ using MoissonMontreal.Core.Entities;
 
 namespace MoissonMontreal.Api.Data.Configurations;
 
+/// <summary>
+/// Database rules of the donation_import_errors table and its link to the import.
+/// </summary>
 public class DonationImportErrorConfiguration : IEntityTypeConfiguration<DonationImportError>
 {
+    /// <inheritdoc />
     public void Configure(EntityTypeBuilder<DonationImportError> builder)
     {
         builder.ToTable(t =>

@@ -5,8 +5,12 @@ using MoissonMontreal.Core.Receipts;
 
 namespace MoissonMontreal.Api.Data.Configurations;
 
+/// <summary>
+/// Database rules of the receipt_number_counters table, created with one series that starts at 0.
+/// </summary>
 public class ReceiptNumberCounterConfiguration : IEntityTypeConfiguration<ReceiptNumberCounter>
 {
+    /// <inheritdoc />
     public void Configure(EntityTypeBuilder<ReceiptNumberCounter> builder)
     {
         builder.ToTable(t => t.HasCheckConstraint(
