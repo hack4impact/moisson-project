@@ -32,8 +32,9 @@
     <ComponentGroup Id="Application" Directory="INSTALLFOLDER">
       <Component>
         <File Id="AppExe" Source="!(bindpath.app)\MoissonMontreal.Desktop.exe" KeyPath="yes">
-          <Shortcut Id="StartMenu" Directory="ProgramMenuFolder" Name="Moisson Montréal - Reçus" Icon="AppIcon.exe" Advertise="yes" />
-          <Shortcut Id="DesktopShortcut" Directory="DesktopFolder" Name="Moisson Montréal - Reçus" Icon="AppIcon.exe" Advertise="yes" />
+          <!-- Not advertised: Windows does not offer to uninstall from the menu of an advertised shortcut. -->
+          <Shortcut Id="StartMenu" Directory="ProgramMenuFolder" Name="Moisson Montréal - Reçus" Icon="AppIcon.exe" Advertise="no" />
+          <Shortcut Id="DesktopShortcut" Directory="DesktopFolder" Name="Moisson Montréal - Reçus" Icon="AppIcon.exe" Advertise="no" />
         </File>
       </Component>
       <!-- The API runs on each computer, in the background. It answers only to this computer. -->
