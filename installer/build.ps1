@@ -75,6 +75,8 @@ Edit-Settings (Join-Path $api 'appsettings.json') {
 
 Get-ChildItem $app -Recurse -Include 'MoissonMontreal.*.exe', 'MoissonMontreal.*.dll' | ForEach-Object { Set-Signature $_.FullName }
 
+# WiX links its output to this file instead of copying it: without this, a new build would also change the earlier installers.
+Get-ChildItem (Join-Path $PSScriptRoot 'obj') -Recurse -Filter 'MoissonMontreal.msi' | Remove-Item
 Invoke-DotNet build (Join-Path $PSScriptRoot 'MoissonMontreal.Installer.wixproj') --configuration Release --output $output `
     "-p:Version=$Version" "-p:AppFolder=$app" --nologo
 
