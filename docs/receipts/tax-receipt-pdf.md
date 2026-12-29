@@ -31,7 +31,7 @@ Mentions to validate with Moisson Montréal and the CRA documentation:
 - A description of the food received, one line per food item, with its quantity, unit price, quality percentage and fair market value.
 - The fair market value of the property received, the amount of the advantage (0,00 $ for a plain food donation) and the eligible amount of the gift.
 - The name and address of the appraiser, printed only when one is set.
-- The signature of an authorized person, with their name and title.
+- The signature of an authorized person, with their name and title. A preview has no signature.
 - The name of the Canada Revenue Agency and the address of its website, canada.ca/charities-giving.
 - On a replacement receipt: "Ce reçu annule et remplace le reçu n° ... / This receipt cancels and replaces receipt No. ...".
 
@@ -42,6 +42,7 @@ Amounts are printed in the Quebec format, such as 1 234,56 $, and dates as 2026-
 ## Where the values come from
 
 - The organization: the `ReceiptIssuer` section of the API settings (legal name, address, city, province, postal code, registration number, place of issue, name and title of the signatory, appraiser, CRA website). The values in `appsettings.json` are empty on purpose: until they are filled with the real values of Moisson Montréal, every receipt is refused with a message naming the setting to fill, such as "Set ReceiptIssuer:RegistrationNumber in the API settings."
+- The signature: a PNG image in the `receipt_signatures` table, added with `installer/update-database.ps1 -SignatureImage`. It is not in the repository or in the installer, which are public. An issued receipt keeps the signature that was current when it was issued.
 - The donor: the [donor profile](../database/donors.md), copied onto the receipt when it is issued.
 - The food items and their value: the lines of the receipt, valued from the import with the price grid and the quality percentage (see [how the value is calculated](../database/receipts.md#how-the-value-is-calculated)). The description and the donation date of each food item are copied onto its line when the receipt is issued.
 
@@ -50,6 +51,7 @@ Amounts are printed in the Quebec format, such as 1 234,56 $, and dates as 2026-
 A receipt is not issued, and its PDF is not made, when:
 
 - A setting of the organization is empty.
+- There is no signature yet. The preview is still made.
 - The donor has no name, street address, city, province or postal code. The message names each missing part and asks to complete the donor profile.
 - The receipt has no food item, or a food item has no description or date.
 - The total of the receipt does not match the sum of its lines.
@@ -75,7 +77,7 @@ The replacement is corrected if needed, then goes through approval and is issued
 - The receipt template: the layout follows a generic receipt until the client template is compared with it. The PDF must visually match the template provided by the client.
 - The list of mentions above, against the CRA documentation, and whether Revenu Québec requires anything more.
 - The values of the `ReceiptIssuer` settings given to the installer. They were copied from an existing receipt of Moisson Montréal, and the exact legal name on file with the CRA is still to confirm.
-- The signature: the receipt has a signature line with the name of the signatory. Whether a scanned signature should be printed, and who may sign, is to be decided.
+- The agreement of the signatory to have their signature printed on each issued receipt. The current image comes from an existing receipt of Moisson Montréal: a sharper one can replace it.
 - Whether the description should be the name of the food item, the name of the catalog item, or both.
 - The cancellation and replacement process, and whether Finance should also be able to download the PDF.
 - The settings of the organization are read when the PDF is made. If the address of the organization changes, a receipt issued before would be reprinted with the new address. Freezing them on the receipt as well is to be decided.

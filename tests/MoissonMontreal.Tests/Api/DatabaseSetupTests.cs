@@ -31,6 +31,26 @@ public class DatabaseSetupTests(PostgresFixture postgres) : IClassFixture<Postgr
     }
 
     [Fact]
+    public async Task A_signature_is_added_once_and_never_changed()
+    {
+        await using var db = new MoissonDbContext(new DbContextOptionsBuilder<MoissonDbContext>().UseNpgsql(postgres.ConnectionString).Options);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => DatabaseSetup.RunAsync(db, null, signature: [1, 2, 3]));
+        await DatabaseSetup.RunAsync(db, null, signature: TestReceiptIssuer.Signature);
+        await DatabaseSetup.RunAsync(db, null, signature: TestReceiptIssuer.Signature);
+        await DatabaseSetup.RunAsync(db, null);
+        await DatabaseSetup.RunAsync(db, null, signature: TestReceiptIssuer.OtherSignature);
+
+        var images = await db.ReceiptSignatures.OrderBy(s => s.Id).Select(s => s.Image).ToListAsync();
+        Assert.Equal([TestReceiptIssuer.Signature, TestReceiptIssuer.OtherSignature], images);
+        foreach (var sql in new[] { "UPDATE receipt_signatures SET added_at = now()", "DELETE FROM receipt_signatures" })
+        {
+            var exception = await Assert.ThrowsAsync<PostgresException>(() => db.Database.ExecuteSqlRawAsync(sql));
+            Assert.Equal(PostgresErrorCodes.IntegrityConstraintViolation, exception.SqlState);
+        }
+    }
+
+    [Fact]
     public async Task The_data_api_of_supabase_cannot_read_the_tables()
     {
         await using var connection = new NpgsqlConnection(postgres.ConnectionString);
@@ -85,7 +105,7 @@ public class DatabaseSetupTests(PostgresFixture postgres) : IClassFixture<Postgr
         [
             "CREATE TABLE extra (id int)", "DROP TABLE donors", "TRUNCATE receipts CASCADE", "ALTER TABLE receipt_events DISABLE TRIGGER ALL",
             "DELETE FROM receipts", "DELETE FROM donors", "DELETE FROM users", "DELETE FROM receipt_events", "UPDATE receipt_events SET occurred_at = now()",
-            "UPDATE receipt_status_changes SET reason = ''", "DELETE FROM user_account_changes", "UPDATE roles SET code = code", "DELETE FROM \"__EFMigrationsHistory\"",
+            "UPDATE receipt_status_changes SET reason = ''", "DELETE FROM user_account_changes", "UPDATE roles SET code = code", "INSERT INTO receipt_signatures (image) VALUES ('x')", "DELETE FROM \"__EFMigrationsHistory\"",
         ];
         foreach (var sql in refused)
         {

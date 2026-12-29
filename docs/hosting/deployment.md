@@ -52,7 +52,7 @@ Needs a Windows computer with the [.NET 10 SDK](https://dotnet.microsoft.com/dow
    - `ReceiptIssuer`: official details printed on the receipts. Until they are complete, the API refuses to issue a receipt and names what is missing.
 3. **Database**: create the tables, the account of the computers and the first Admin:
    ```powershell
-   ./installer/update-database.ps1 -FirstAdminEmail <work email> -NewApplicationPassword
+   ./installer/update-database.ps1 -FirstAdminEmail <work email> -NewApplicationPassword -SignatureImage <signature.png>
    ```
    The script asks for the password of the `postgres` account. The new password of `moisson_app` is then in the clipboard: save it in Vaultwarden.
 4. **Function**: publish the function that connects the computers. The first command opens the browser to sign in to Supabase.
@@ -71,6 +71,8 @@ The first Admin signs in, then adds the others in Comptes.
 2. Build the installer with a higher version and install it on every computer. The password is kept.
 
 A computer whose version does not match the database refuses to work and tells the employee, so nobody saves data with old rules. Plan the update outside working hours when the database changes. Migrations only go forward: to return to an earlier version after a change of the database, restore a backup.
+
+When the signatory changes, run `./installer/update-database.ps1 -SignatureImage <signature.png>`, and change their name and title in `ReceiptIssuer`. The receipts already issued keep their signature image.
 
 A change of `ReceiptIssuer` also needs a new installer on every computer. Otherwise two computers could print different details.
 

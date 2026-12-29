@@ -209,7 +209,12 @@ public class ReceiptStatusService(MoissonDbContext db, UserLookupService users, 
                 DonationValue.CalculateLine(i.Quantity, i.UnitPrice, i.QualityPercent)))
             .ToList();
 
-        var problems = ReceiptIssueCheck.FindProblems(issuer.Value, donor, lines, receipt.TotalAmount, receipt.AdvantageAmount);
+        var problems = ReceiptIssueCheck.FindProblems(issuer.Value, donor, lines, receipt.TotalAmount, receipt.AdvantageAmount).ToList();
+        if (!await db.ReceiptSignatures.AnyAsync(cancellationToken))
+        {
+            problems.Add("The signature of the receipts is not configured. Add it with installer/update-database.ps1.");
+        }
+
         if (problems.Count > 0)
         {
             throw new ReceiptDataMissingException(receipt.Id, problems);

@@ -95,6 +95,12 @@ public class ReceiptDocumentService(MoissonDbContext db, IOptionsSnapshot<Receip
             _ => ReceiptDocumentKind.Preview,
         };
 
+        // A preview has no signature: it is not an official receipt.
+        var signature = receipt.IssuedAt is { } signedAt
+            ? await db.ReceiptSignatures.AsNoTracking().Where(s => s.AddedAt <= signedAt).OrderByDescending(s => s.Id)
+                .Select(s => s.Image).FirstOrDefaultAsync(cancellationToken)
+            : null;
+
         return new ReceiptDocument(
             kind,
             issuer.Value,
@@ -104,7 +110,8 @@ public class ReceiptDocumentService(MoissonDbContext db, IOptionsSnapshot<Receip
             lines,
             receipt.TotalAmount,
             receipt.AdvantageAmount,
-            receipt.ReplacesReceipt?.ReceiptNumber);
+            receipt.ReplacesReceipt?.ReceiptNumber,
+            signature);
     }
 
     /// <summary>

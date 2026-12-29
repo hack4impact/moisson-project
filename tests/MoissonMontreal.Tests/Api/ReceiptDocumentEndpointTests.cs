@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using MoissonMontreal.Api.Data;
 using MoissonMontreal.Api.Pricing;
 using MoissonMontreal.Api.Receipts;
@@ -120,6 +121,47 @@ public class ReceiptDocumentEndpointTests(PermissionsApiFactory factory) : IClas
         var receipt = await context.Receipts.AsNoTracking().SingleAsync(r => r.Id == receiptId);
         Assert.Equal(ReceiptStatus.Approved, receipt.Status);
         Assert.Null(receipt.ReceiptNumber);
+    }
+
+    [Fact]
+    public async Task Signature_IsOnTheIssuedReceipt_NotOnThePreview_AndANewOneDoesNotChangeIt()
+    {
+        var receiptId = await CreateValuedReceiptAsync("Ferme signée");
+        await ApproveAsync(receiptId);
+        Assert.Equal(0, PdfText.Read(await (await GetPdfAsync(Supply, receiptId)).Content.ReadAsByteArrayAsync()).ImageCount);
+
+        await PostAsync(Supply, receiptId, "issue");
+        Assert.Equal(1, PdfText.Read(await (await GetPdfAsync(Supply, receiptId)).Content.ReadAsByteArrayAsync()).ImageCount);
+
+        await using var context = factory.CreateDbContext();
+        context.ReceiptSignatures.Add(new ReceiptSignature { Image = TestReceiptIssuer.OtherSignature });
+        await context.SaveChangesAsync();
+        using var scope = factory.Services.CreateScope();
+        var document = await scope.ServiceProvider.GetRequiredService<ReceiptDocumentService>().BuildAsync(receiptId);
+        Assert.Equal(TestReceiptIssuer.Signature, document.Signature);
+    }
+
+    [Fact]
+    public async Task Issue_IsRefused_WhenThereIsNoSignature()
+    {
+        var receiptId = await CreateValuedReceiptAsync("Ferme sans signature");
+        await ApproveAsync(receiptId);
+        await using var context = factory.CreateDbContext();
+        await context.Database.ExecuteSqlRawAsync("TRUNCATE receipt_signatures");
+        try
+        {
+            var response = await PostAsync(Supply, receiptId, "issue");
+
+            Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
+            Assert.Contains("signature of the receipts is not configured", await response.Content.ReadAsStringAsync());
+        }
+        finally
+        {
+            context.ReceiptSignatures.Add(new ReceiptSignature { Image = TestReceiptIssuer.Signature });
+            await context.SaveChangesAsync();
+        }
+
+        Assert.Equal(HttpStatusCode.OK, (await PostAsync(Supply, receiptId, "issue")).StatusCode);
     }
 
     [Fact]

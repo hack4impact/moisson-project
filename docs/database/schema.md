@@ -8,7 +8,7 @@ The database has four parts:
 | --- | --- | --- |
 | Accounts | roles, users, user_account_changes | Who can use the app, what each person is allowed to do, and every change made to their access |
 | Donations | donors, food_items, quality_classes, donation_imports, donation_import_errors | Who gave food, what they gave, when, in what condition, and which Business Central import brought it in |
-| Tax receipts | receipts, receipt_items, receipt_status_changes, receipt_events, receipt_number_counters | The receipts given to donors, the value of each food item on them, every change of their status and of their content, and their numbers |
+| Tax receipts | receipts, receipt_items, receipt_status_changes, receipt_events, receipt_number_counters, receipt_signatures | The receipts given to donors, the value of each food item on them, every change of their status and of their content, their numbers and the signature printed on them |
 | Price grid | catalog_items, prices, bc_item_mappings, bc_item_mapping_changes | The types of food the app knows, the price of each one over time, and which Business Central item each one values |
 
 ## Diagram
@@ -112,6 +112,12 @@ More detail: [Receipts and their prices](receipts.md).
 The last receipt number given, one row per series. There is a single series for now: DEN, for food donations. When a receipt is issued, this row is locked and increased by one, so two receipts issued at the same time never get the same number, and a number is never skipped.
 
 More detail: [Receipt statuses](receipt-statuses.md#receipt-numbers).
+
+### receipt_signatures
+
+The signature printed on the issued receipts. A row is added when the signatory changes, and a receipt keeps the signature that was current when it was issued. The app can only read this table.
+
+More detail: [Tax receipt PDF](../receipts/tax-receipt-pdf.md).
 
 ### catalog_items
 
@@ -261,6 +267,7 @@ Each table comes from one of these migrations:
 | receipt details frozen at issue, replacement of a receipt | [20261204154702_AddReceiptIssueDetails](../../src/MoissonMontreal.Api/Data/Migrations/20261204154702_AddReceiptIssueDetails.cs) | [0015_add_receipt_issue_details.sql](sql/0015_add_receipt_issue_details.sql) | [receipts.md](receipts.md) |
 | Item description and unit of donation_import_errors | [20261204164838_AddImportErrorItemDetails](../../src/MoissonMontreal.Api/Data/Migrations/20261204164838_AddImportErrorItemDetails.cs) | [0016_add_import_error_item_details.sql](sql/0016_add_import_error_item_details.sql) | [donation-imports.md](donation-imports.md) |
 | receipt_events, append-only history, source of a price | [20261227012616_AddReceiptAuditLog](../../src/MoissonMontreal.Api/Data/Migrations/20261227012616_AddReceiptAuditLog.cs) | [0017_add_receipt_audit_log.sql](sql/0017_add_receipt_audit_log.sql) | [receipts.md](receipts.md) |
+| receipt_signatures | [20261229205111_AddReceiptSignatures](../../src/MoissonMontreal.Api/Data/Migrations/20261229205111_AddReceiptSignatures.cs) | [0018_add_receipt_signatures.sql](sql/0018_add_receipt_signatures.sql) | [tax-receipt-pdf.md](../receipts/tax-receipt-pdf.md) |
 
 The SQL scripts must be run in order on an empty database.
 

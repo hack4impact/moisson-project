@@ -996,6 +996,35 @@ namespace MoissonMontreal.Api.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("MoissonMontreal.Core.Entities.ReceiptSignature", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTimeOffset>("AddedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("added_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<byte[]>("Image")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("image");
+
+                    b.HasKey("Id")
+                        .HasName("pk_receipt_signatures");
+
+                    b.ToTable("receipt_signatures", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_receipt_signatures_image_size", "octet_length(image) BETWEEN 1 AND 500000");
+                        });
+                });
+
             modelBuilder.Entity("MoissonMontreal.Core.Entities.ReceiptStatusChange", b =>
                 {
                     b.Property<Guid>("Id")

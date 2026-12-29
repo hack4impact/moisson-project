@@ -58,6 +58,7 @@ public class ApiMessagesTests
     [InlineData("A food item of the receipt has no donation date.")]
     [InlineData("The total of the receipt ($5.00) does not match the sum of its food items ($4.00). Recalculate the receipt before issuing it.")]
     [InlineData("The legal name is not configured. Set ReceiptIssuer:LegalName in the API settings.")]
+    [InlineData("The signature of the receipts is not configured. Add it with installer/update-database.ps1.")]
     [InlineData("The text \"abc\" cannot be printed. Correct the donor profile or the food item name before generating the receipt.")]
     [InlineData("No file was sent, or the file is empty. Send the Business Central export in a form field named file.")]
     [InlineData("The file is too large. The limit is 10 MB.")]

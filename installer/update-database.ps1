@@ -13,6 +13,10 @@ Work email of the first Admin. Only used when the application has no account yet
 Creates a new password for the account of the computers and copies it to the clipboard. Needed the first time. Afterwards, the
 computers get the new one by themselves, but it must be changed in the backup.
 
+.PARAMETER SignatureImage
+PNG image of the signature to print on the receipts, 500 KB at most, on a transparent or white background. Needed the first time,
+then only when the signatory changes. The receipts already issued keep the signature they had.
+
 .PARAMETER OwnerPassword
 Password of the postgres account of Supabase. Asked on the screen when it is not given.
 
@@ -24,6 +28,7 @@ param(
     [string]$SettingsPath,
     [string]$FirstAdminEmail,
     [switch]$NewApplicationPassword,
+    [string]$SignatureImage,
     [securestring]$OwnerPassword = (Read-Host 'Password of the postgres account of Supabase' -AsSecureString)
 )
 
@@ -45,6 +50,7 @@ $connection['Root Certificate'] = [string](Join-Path $root 'infra\db-backup\supa
 try {
     $env:ConnectionStrings__Moisson = $connection.ConnectionString
     $env:FirstAdminEmail = $FirstAdminEmail
+    if ($SignatureImage) { $env:SignatureFile = (Resolve-Path -LiteralPath $SignatureImage).ProviderPath }
     if ($NewApplicationPassword) {
         $letters = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789'
         $random = [Security.Cryptography.RandomNumberGenerator]::Create()
@@ -61,7 +67,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'The database was not updated.' }
 }
 finally {
-    Remove-Item Env:ConnectionStrings__Moisson, Env:FirstAdminEmail, Env:ApplicationPassword -ErrorAction SilentlyContinue
+    Remove-Item Env:ConnectionStrings__Moisson, Env:FirstAdminEmail, Env:ApplicationPassword, Env:SignatureFile -ErrorAction SilentlyContinue
 }
 
 Write-Output 'The database is ready.'
