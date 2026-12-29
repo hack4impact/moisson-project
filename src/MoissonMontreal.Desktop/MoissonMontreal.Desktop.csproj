@@ -5,6 +5,7 @@
     <Nullable>enable</Nullable>
     <ApplicationIcon>Assets/moisson-montreal.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AssemblyTitle>Moisson Montréal - Reçus dons</AssemblyTitle>
   </PropertyGroup>
 
   <ItemGroup>
