@@ -2,7 +2,7 @@
      xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
 
   <!-- The upgrade code never changes: Windows uses it to replace an older version instead of installing a second one. -->
-  <Package Name="Moisson Montréal - Reçus" Manufacturer="Moisson Montréal" Version="$(Version)" Language="3084" Codepage="1252"
+  <Package Name="Moisson Montréal - Reçus dons" Manufacturer="Moisson Montréal" Version="$(Version)" Language="3084" Codepage="1252"
            UpgradeCode="6E1F0C0B-5A0E-4C39-9F0E-6B7B0C6D9A21" Scope="perMachine">
     <SummaryInformation Codepage="1252" />
     <MajorUpgrade DowngradeErrorMessage="Une version plus récente est déjà installée." />
@@ -20,7 +20,7 @@
     </UI>
     <WixVariable Id="WixUIDialogBmp" Value="images\dialog.bmp" />
     <WixVariable Id="WixUIBannerBmp" Value="images\banner.bmp" />
-    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Ouvrir Moisson Montréal" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="Ouvrir Moisson Montréal - Reçus dons" />
     <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
     <Property Id="WixUnelevatedShellExecTarget" Value="[#AppExe]" />
     <CustomAction Id="OpenApplication" BinaryRef="Wix4UtilCA_X86" DllEntry="WixUnelevatedShellExec" Return="ignore" />
@@ -33,14 +33,14 @@
       <Component>
         <File Id="AppExe" Source="!(bindpath.app)\MoissonMontreal.Desktop.exe" KeyPath="yes">
           <!-- Not advertised: Windows does not offer to uninstall from the menu of an advertised shortcut. -->
-          <Shortcut Id="StartMenu" Directory="ProgramMenuFolder" Name="Moisson Montréal - Reçus" Icon="AppIcon.exe" Advertise="no" />
-          <Shortcut Id="DesktopShortcut" Directory="DesktopFolder" Name="Moisson Montréal - Reçus" Icon="AppIcon.exe" Advertise="no" />
+          <Shortcut Id="StartMenu" Directory="ProgramMenuFolder" Name="Moisson Montréal - Reçus dons" Icon="AppIcon.exe" Advertise="no" />
+          <Shortcut Id="DesktopShortcut" Directory="DesktopFolder" Name="Moisson Montréal - Reçus dons" Icon="AppIcon.exe" Advertise="no" />
         </File>
       </Component>
       <!-- The API runs on each computer, in the background. It answers only to this computer. -->
       <Component Subdirectory="api">
         <File Id="ApiExe" Source="!(bindpath.app)\api\MoissonMontreal.Api.exe" KeyPath="yes" />
-        <ServiceInstall Name="MoissonMontreal" DisplayName="Moisson Montréal - Reçus" Description="Relie l'application Moisson Montréal à sa base de données."
+        <ServiceInstall Name="MoissonMontreal" DisplayName="Moisson Montréal - Reçus dons" Description="Relie l'application Moisson Montréal à sa base de données."
                         Type="ownProcess" Start="auto" ErrorControl="normal" Account="NT AUTHORITY\LocalService">
           <util:ServiceConfig FirstFailureActionType="restart" SecondFailureActionType="restart" ThirdFailureActionType="restart" RestartServiceDelayInSeconds="30" />
         </ServiceInstall>

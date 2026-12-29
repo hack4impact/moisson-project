@@ -13,7 +13,7 @@
         MinWidth="980" MinHeight="600"
         WindowStartupLocation="CenterScreen"
         Background="{DynamicResource Brush.Page}"
-        Title="Moisson Montréal">
+        Title="Moisson Montréal - Reçus dons">
 
     <Panel>
         <!-- Sign-in: the page is alone in the window. -->

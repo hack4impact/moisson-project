@@ -4,7 +4,7 @@ Ce guide décrit les tâches courantes dans l'application de reçus de Moisson M
 
 ## Se connecter
 
-1. Ouvrir **Moisson Montréal - Reçus** dans le menu Démarrer.
+1. Ouvrir **Moisson Montréal - Reçus dons** dans le menu Démarrer.
 2. Cliquer sur **Se connecter avec Microsoft**.
 3. Choisir le compte professionnel dans la page du navigateur, puis revenir à l'application.
 
