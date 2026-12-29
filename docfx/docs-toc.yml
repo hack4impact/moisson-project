@@ -1,0 +1,54 @@
+- name: "Handover"
+  href: handover.md
+- name: "Guides (French)"
+  items:
+    - name: "Guide d'utilisation"
+      href: guides/guide-utilisation.md
+    - name: "Guide d'administration"
+      href: guides/guide-administration.md
+- name: "Sign-in and roles"
+  items:
+    - name: "Microsoft Entra ID setup"
+      href: auth/entra-id.md
+    - name: "Roles and permissions"
+      href: auth/roles-permissions.md
+- name: "Database"
+  items:
+    - name: "Food catalog"
+      href: database/catalog.md
+    - name: "Donation imports from Business Central"
+      href: database/donation-imports.md
+    - name: "Donor profiles"
+      href: database/donors.md
+    - name: "Price grid"
+      href: database/prices.md
+    - name: "Quality classes"
+      href: database/quality-classes.md
+    - name: "Receipt statuses"
+      href: database/receipt-statuses.md
+    - name: "Receipts and their prices"
+      href: database/receipts.md
+    - name: "Database overview"
+      href: database/schema.md
+    - name: "Users and roles"
+      href: database/users-roles.md
+- name: "Receipts"
+  href: receipts/tax-receipt-pdf.md
+- name: "Hosting"
+  items:
+    - name: "Database backups and restore"
+      href: hosting/backup-restore.md
+    - name: "Hosting and deployment"
+      href: hosting/deployment.md
+- name: "Installer"
+  href: deployment/installer.md
+- name: "Privacy"
+  href: privacy/law-25.md
+- name: "Design"
+  items:
+    - name: "Component library"
+      href: design/components.md
+    - name: "Contrast report"
+      href: design/contrast-report.md
+    - name: "Replacement plan for the temporary screens"
+      href: design/replacement-plan.md
