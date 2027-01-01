@@ -13,7 +13,7 @@ namespace MoissonMontreal.Tests.Api;
 public class DonationExportReaderTests
 {
     private static readonly object[] RealHeaders =
-        ["Type", "N°", "Withholding Tax Prod. Post. Group", "Description", "Code d'emplacement", "Quantité", "Code d’unité de mesure", "Qualité du test"];
+        ["Type", "N°", "Withholding Tax Prod. Post. Group", "Description", "Code d'emplacement", "Quantité", "Code d’unité de mesure", "Qualité du test", "Poids de la ligne"];
 
     [Fact]
     public void Read_ReadsTheItemLines_OfARealPurchaseOrderExport()
@@ -34,6 +34,36 @@ public class DonationExportReaderTests
                 new DonationExportLine(4, "1000112#2", "1000112", "Poivron", 90m, "CA", "Bon"),
             ],
             export.Lines);
+    }
+
+    [Theory]
+    [InlineData("CA", 778, 778, "KG")]
+    [InlineData("CA", 259.33333, 259.33, "KG")]
+    [InlineData("CA", "550,5", 550.5, "KG")]
+    [InlineData("KG", 778, 48, "KG")]
+    [InlineData("CA", 0, 48, "CA")]
+    [InlineData("CA", "", 48, "CA")]
+    [InlineData("CA", "abc", 48, "CA")]
+    public void Read_UsesTheWeightOfTheLine_WhenItIsNotInKg(string unit, object weight, double expectedQuantity, string expectedUnit)
+    {
+        using var file = BuildExport(["Article", "1000094", "", "Citron lime", "CDL", 48, unit, "Bon", weight]);
+
+        var line = Assert.Single(DonationExportReader.Read(file).Lines);
+
+        Assert.Equal(((decimal)expectedQuantity, expectedUnit), (line.Quantity, line.Unit));
+    }
+
+    [Fact]
+    public void Read_GivesTheChosenQuality_OnlyToTheLinesThatHaveNone()
+    {
+        using var file = BuildExport(
+            ["Article", "1000665", "", "Produits variés", "CDL", 30, "KG", " "],
+            ["Article", "1000094", "", "Citron lime", "CDL", 48, "KG", "Bon"]);
+
+        var export = DonationExportReader.Read(file, "Moyen");
+
+        Assert.Empty(export.Errors);
+        Assert.Equal(["Moyen", "Bon"], export.Lines.Select(l => l.Quality));
     }
 
     [Fact]

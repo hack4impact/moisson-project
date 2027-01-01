@@ -30,7 +30,7 @@ public class ReceiptNumberMigrationTests(PostgresFixture postgres) : IClassFixtu
         await using var context = CreateContext("receipt_numbers_existing");
         await context.GetService<IMigrator>().MigrateAsync("20261127052039_AddReceiptStatus");
         await context.Database.ExecuteSqlRawAsync("""
-            INSERT INTO users (email, display_name, role_id) VALUES ('supply@moissonmontreal.org', 'Sam Supply', 1);
+            INSERT INTO users (email, display_name, role_id) VALUES ('philanthropy@moissonmontreal.org', 'Sam Philanthropy', 1);
             INSERT INTO donors (name) VALUES ('Boulangerie Saint-Laurent');
             INSERT INTO receipts (donor_id, total_amount, status, created_at)
             SELECT id, 10, 'Issued', '2026-11-01T10:00:00Z' FROM donors;
@@ -90,6 +90,7 @@ public class ReceiptNumberMigrationTests(PostgresFixture postgres) : IClassFixtu
     [InlineData(ReceiptStatus.Draft)]
     [InlineData(ReceiptStatus.PendingSupplyApproval)]
     [InlineData(ReceiptStatus.PendingFinanceApproval)]
+    [InlineData(ReceiptStatus.PendingExecutiveApproval)]
     [InlineData(ReceiptStatus.Approved)]
     public async Task Receipt_RejectsANumber_BeforeItIsIssued(ReceiptStatus status)
     {

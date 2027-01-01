@@ -124,7 +124,7 @@ public class SchemaDiagramTests(PostgresFixture postgres) : IClassFixture<Postgr
         var diagram = DbmlReader.Read(FullSchema);
 
         var roles = Assert.Single(diagram.Records, r => r.Key == "roles").Value;
-        Assert.Equal(["Supply", "SupplyDirector", "Finance", "Admin"], roles.Rows.Select(r => r[1]));
+        Assert.Equal(["Philanthropy", "SupplyDirector", "Finance", "Admin", "ExecutiveDirector"], roles.Rows.Select(r => r[1]));
     }
 
     private async Task MigrateAsync()

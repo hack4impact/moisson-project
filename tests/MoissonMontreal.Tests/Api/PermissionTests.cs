@@ -18,20 +18,17 @@ public class PermissionTests(PermissionsApiFactory factory) : IClassFixture<Perm
     private static readonly string[] AllPermissions =
     [
         Permissions.ManageDonations, Permissions.ManageDonors, Permissions.ManageReceipts,
-        Permissions.ApproveReceiptsLevel1, Permissions.ApproveReceiptsLevel2,
+        Permissions.ApproveReceiptsLevel1, Permissions.ApproveReceiptsLevel2, Permissions.ApproveReceiptsLevel3,
         Permissions.ViewHistory, Permissions.ExportData,
         Permissions.ManageAccounts, Permissions.ManagePriceGrid, Permissions.ManageQualityPercentages,
     ];
 
     private static readonly Dictionary<string, string[]> PrdPermissionsByRole = new()
     {
-        [RoleCodes.Supply] = [Permissions.ManageDonations, Permissions.ManageDonors, Permissions.ManageReceipts],
-        [RoleCodes.SupplyDirector] =
-        [
-            Permissions.ManageDonations, Permissions.ManageDonors, Permissions.ManageReceipts,
-            Permissions.ApproveReceiptsLevel1,
-        ],
+        [RoleCodes.Philanthropy] = [Permissions.ManageDonations, Permissions.ManageDonors, Permissions.ManageReceipts],
+        [RoleCodes.SupplyDirector] = [Permissions.ApproveReceiptsLevel1],
         [RoleCodes.Finance] = [Permissions.ApproveReceiptsLevel2, Permissions.ViewHistory, Permissions.ExportData],
+        [RoleCodes.ExecutiveDirector] = [Permissions.ApproveReceiptsLevel3, Permissions.ViewHistory],
         [RoleCodes.Admin] = AllPermissions,
     };
 
@@ -56,7 +53,7 @@ public class PermissionTests(PermissionsApiFactory factory) : IClassFixture<Perm
 
         var codes = await context.Roles.OrderBy(r => r.Id).Select(r => r.Code).ToListAsync();
 
-        Assert.Equal([RoleCodes.Supply, RoleCodes.SupplyDirector, RoleCodes.Finance, RoleCodes.Admin], codes);
+        Assert.Equal([RoleCodes.Philanthropy, RoleCodes.SupplyDirector, RoleCodes.Finance, RoleCodes.Admin, RoleCodes.ExecutiveDirector], codes);
     }
 
     [Fact]
@@ -79,7 +76,7 @@ public class PermissionTests(PermissionsApiFactory factory) : IClassFixture<Perm
     [Fact]
     public async Task Policy_IgnoresRolesFromTheToken()
     {
-        await factory.ReplaceUsersWithAsync(RoleCodes.Supply);
+        await factory.ReplaceUsersWithAsync(RoleCodes.Philanthropy);
 
         var allowed = await AuthorizeAsync(Permissions.ManageAccounts, tokenRole: RoleCodes.Admin);
 
@@ -99,7 +96,7 @@ public class PermissionTests(PermissionsApiFactory factory) : IClassFixture<Perm
     }
 
     [Theory]
-    [InlineData(RoleCodes.Supply)]
+    [InlineData(RoleCodes.Philanthropy)]
     [InlineData(RoleCodes.Finance)]
     public async Task ProtectedEndpoint_ReturnsForbidden_WhenRoleIsNotAllowed(string role)
     {
@@ -197,7 +194,7 @@ public class PermissionTests(PermissionsApiFactory factory) : IClassFixture<Perm
     [Fact]
     public async Task UserLookup_QueriesTheDatabaseOncePerRequest()
     {
-        await factory.ReplaceUsersWithAsync(RoleCodes.Supply);
+        await factory.ReplaceUsersWithAsync(RoleCodes.Philanthropy);
         var principal = CreatePrincipal();
 
         using (var request = factory.Services.CreateScope())

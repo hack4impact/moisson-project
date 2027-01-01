@@ -41,6 +41,8 @@ public class ReceiptScreenTests
         await page.SubmitCommand.ExecuteAsync(null);
         await page.ApproveCommand.ExecuteAsync(null);
         await page.ApproveCommand.ExecuteAsync(null);
+        Assert.Equal("Troisième approbation : direction générale", page.StepText);
+        await page.ApproveCommand.ExecuteAsync(null);
         page.IssueCommand.Execute(null);
         await page.ConfirmCommand.ExecuteAsync(null);
         var issued = page.Receipt!.Summary;
@@ -134,6 +136,10 @@ public class ReceiptScreenTests
             Assert.Equal(Permissions.AllowedRoles[Permissions.ManageAccounts].Contains(role), access.CanManageAccounts);
         }
     }
+
+    [Fact]
+    public void The_quality_classes_use_the_words_of_Business_Central() =>
+        Assert.Equal(["Bon", "Moyen", "Mauvais"], new[] { "A", "B", "C" }.Select(ReceiptText.QualityClass));
 
     [Theory]
     [InlineData("12,5", 12.5)]

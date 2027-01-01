@@ -281,6 +281,7 @@ public class ApiClient : IApiClient
         string documentNumber,
         DateOnly donationDate,
         bool confirmDuplicate,
+        string? defaultQuality = null,
         CancellationToken cancellationToken = default)
     {
         try
@@ -296,6 +297,10 @@ public class ApiClient : IApiClient
                 { new StringContent(donationDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)), "donationDate" },
                 { new StringContent(confirmDuplicate ? "true" : "false"), "confirmDuplicate" },
             };
+            if (defaultQuality is not null)
+            {
+                form.Add(new StringContent(defaultQuality), "defaultQuality");
+            }
 
             using var response = await _httpClient.PostAsync("api/donation-imports", form, cancellationToken);
             var status = (int)response.StatusCode;
@@ -416,6 +421,8 @@ public class ApiClient : IApiClient
             ReceiptAction.RefuseLevel1 => "refuse-level-1",
             ReceiptAction.ApproveLevel2 => "approve-level-2",
             ReceiptAction.RefuseLevel2 => "refuse-level-2",
+            ReceiptAction.ApproveLevel3 => "approve-level-3",
+            ReceiptAction.RefuseLevel3 => "refuse-level-3",
             ReceiptAction.Issue => "issue",
             ReceiptAction.Cancel => "cancel",
             _ => throw new ArgumentOutOfRangeException(nameof(action), action, null),

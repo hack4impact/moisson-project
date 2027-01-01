@@ -16,7 +16,7 @@ public class MigrationTests(PostgresFixture postgres) : IClassFixture<PostgresFi
         await context.Database.MigrateAsync();
 
         var codes = await context.Roles.OrderBy(r => r.Id).Select(r => r.Code).ToListAsync();
-        Assert.Equal(["Supply", "SupplyDirector", "Finance", "Admin"], codes);
+        Assert.Equal(["Philanthropy", "SupplyDirector", "Finance", "Admin", "ExecutiveDirector"], codes);
     }
 
     [Fact]

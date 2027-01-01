@@ -188,11 +188,11 @@ public class ReceiptStatusMigrationTests(PostgresFixture postgres) : IClassFixtu
         await using var context = CreateContext();
         await context.Database.MigrateAsync();
 
-        var supplyRoleId = await context.Roles.Where(r => r.Code == RoleCodes.Supply).Select(r => r.Id).SingleAsync();
+        var supplyRoleId = await context.Roles.Where(r => r.Code == RoleCodes.Philanthropy).Select(r => r.Id).SingleAsync();
         var user = new User
         {
             Email = $"{Guid.NewGuid():N}@moissonmontreal.org",
-            DisplayName = "Supply Employee",
+            DisplayName = "Philanthropy Employee",
             RoleId = supplyRoleId,
         };
         var receipt = new Receipt { Donor = new Donor { Name = "Boulangerie Saint-Laurent" }, TotalAmount = 44.97m };

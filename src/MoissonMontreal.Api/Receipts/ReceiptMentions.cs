@@ -72,22 +72,22 @@ public static class ReceiptMentions
     public const string DonorEn = "Donor's name and address";
 
     /// <summary>
-    /// Title of the list of food items, in French.
+    /// Label of the description of the gift, in French.
     /// </summary>
     public const string DescriptionFr = "Description des biens reçus (don en nature)";
     /// <summary>
-    /// Title of the list of food items, in English.
+    /// Label of the description of the gift, in English.
     /// </summary>
     public const string DescriptionEn = "Description of the property received (gift in kind)";
 
     /// <summary>
-    /// Header of the value of each food item, in French.
+    /// Description of every gift, in French.
     /// </summary>
-    public const string LineValueFr = "Juste valeur marchande";
+    public const string FoodFr = "Denrées alimentaires";
     /// <summary>
-    /// Header of the value of each food item, in English.
+    /// Description of every gift, in English.
     /// </summary>
-    public const string LineValueEn = "Fair market value";
+    public const string FoodEn = "Food";
 
     /// <summary>
     /// Label of the total fair market value, in French.

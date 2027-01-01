@@ -1,18 +1,18 @@
 namespace MoissonMontreal.Core.Authorization;
 
 /// <summary>
-/// Codes of the four roles, exactly as stored in the <c>code</c> column of the roles table.
+/// Codes of the roles, exactly as stored in the <c>code</c> column of the roles table.
 /// Use these constants instead of typing the codes by hand.
 /// </summary>
 public static class RoleCodes
 {
     /// <summary>
-    /// Supply team: imports donations, manages donors, prepares and issues receipts.
+    /// Philanthropy team: enters or imports donations, manages donors, prepares receipts and issues them once approved.
     /// </summary>
-    public const string Supply = "Supply";
+    public const string Philanthropy = "Philanthropy";
 
     /// <summary>
-    /// Supply director: everything Supply can do, plus the first-level approval of receipts.
+    /// Supply director: first-level approval of receipts.
     /// </summary>
     public const string SupplyDirector = "SupplyDirector";
 
@@ -27,7 +27,12 @@ public static class RoleCodes
     public const string Admin = "Admin";
 
     /// <summary>
+    /// Executive director: third-level approval of receipts, the last one before they are issued, and history.
+    /// </summary>
+    public const string ExecutiveDirector = "ExecutiveDirector";
+
+    /// <summary>
     /// Codes of every role, used when any active employee is allowed regardless of their role.
     /// </summary>
-    public static IReadOnlyList<string> All { get; } = [Supply, SupplyDirector, Finance, Admin];
+    public static IReadOnlyList<string> All { get; } = [Philanthropy, SupplyDirector, Finance, Admin, ExecutiveDirector];
 }

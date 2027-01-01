@@ -104,11 +104,12 @@ public partial class ReceiptViewModel : ViewModelBase
             var done = Row?.Receipt.Status switch
             {
                 ReceiptStatus.PendingFinanceApproval => 2,
-                ReceiptStatus.Approved => 3,
-                ReceiptStatus.Issued => 4,
+                ReceiptStatus.PendingExecutiveApproval => 3,
+                ReceiptStatus.Approved => 4,
+                ReceiptStatus.Issued => 5,
                 _ => 1,
             };
-            string[] titles = ["Don saisi", "Approuvé par l'approvisionnement", "Approuvé par les finances", "Reçu émis en PDF"];
+            string[] titles = ["Don saisi", "Approuvé par l'approvisionnement", "Approuvé par les finances", "Approuvé par la direction générale", "Reçu émis en PDF"];
             return [.. titles.Select((title, index) => new ReceiptStep(index + 1, title, index < done, index == done))];
         }
     }

@@ -359,8 +359,7 @@ public class DonorEndpointTests(CatalogApiFactory factory) : IClassFixture<Catal
     }
 
     [Theory]
-    [InlineData(RoleCodes.Supply)]
-    [InlineData(RoleCodes.SupplyDirector)]
+    [InlineData(RoleCodes.Philanthropy)]
     [InlineData(RoleCodes.Admin)]
     public async Task CreateAndUpdate_AreAllowed_WhenRoleCanManageDonors(string role)
     {

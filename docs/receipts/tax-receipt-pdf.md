@@ -25,10 +25,10 @@ Mentions to validate with Moisson Montréal and the CRA documentation:
 - The charity registration number.
 - The serial number of the receipt, such as DEN_000001, given by [receipt numbering](../database/receipt-statuses.md#receipt-numbers).
 - The place of issue.
-- The date the gift was received. When the food was given on several days, the first and last days are printed, and each line shows its own date.
+- The date the gift was received. When the food was given on several days, the first and last days are printed.
 - The date the receipt was issued.
 - The full name and address of the donor.
-- A description of the food received, one line per food item, with its quantity, unit price, quality percentage and fair market value.
+- A short description of the gift: "Denrées alimentaires / Food". Moisson Montréal does not want the detail of the calculation on the receipt, so the weight, price, quality and value of each food item are never printed. They stay in the app, in the detail of the donation and its history.
 - The fair market value of the property received, the amount of the advantage (0,00 $ for a plain food donation) and the eligible amount of the gift.
 - The name and address of the appraiser, printed only when one is set.
 - The signature of an authorized person, with their name and title. A preview has no signature.
@@ -78,16 +78,16 @@ The replacement is corrected if needed, then goes through approval and is issued
 - The list of mentions above, against the CRA documentation, and whether Revenu Québec requires anything more.
 - The values of the `ReceiptIssuer` settings given to the installer. They were copied from an existing receipt of Moisson Montréal, and the exact legal name on file with the CRA is still to confirm.
 - The agreement of the signatory to have their signature printed on each issued receipt. The current image comes from an existing receipt of Moisson Montréal: a sharper one can replace it.
-- Whether the description should be the name of the food item, the name of the catalog item, or both.
+- Whether the description "Denrées alimentaires" is precise enough.
 - The cancellation and replacement process, and whether Finance should also be able to download the PDF.
 - The settings of the organization are read when the PDF is made. If the address of the organization changes, a receipt issued before would be reprinted with the new address. Freezing them on the receipt as well is to be decided.
 
 ## For developers
 
-- `ReceiptPdfRenderer` (`src/MoissonMontreal.Api/Receipts/`) draws the PDF with QuestPDF on letter paper. The font is Lato, shipped with QuestPDF and embedded in the PDF, so accents print the same on every computer and the server needs no installed font. The table of food items continues on the next pages with its header repeated, and long names and descriptions wrap.
+- `ReceiptPdfRenderer` (`src/MoissonMontreal.Api/Receipts/`) draws the PDF with QuestPDF on letter paper. The font is Lato, shipped with QuestPDF and embedded in the PDF, so accents print the same on every computer and the server needs no installed font. Long names wrap.
 - `ReceiptMentions` holds the wording of each mention.
 - `ReceiptDocumentService` builds the content of the receipt from the database: the frozen copy for an issued receipt, the current data for a preview.
 - `ReceiptIssueCheck` (`src/MoissonMontreal.Core/Receipts/`) lists the problems that prevent a receipt from being issued.
 - `ReceiptStatusService` freezes the donor and the lines when a receipt is issued, and cancels and replaces a receipt.
 - QuestPDF is free under its Community license for charitable organizations, which Moisson Montréal is. This is to be confirmed by Moisson Montréal, since the license would otherwise be paid.
-- Tests: `ReceiptPdfRendererTests` (mentions, accents, letter paper, embedded fonts, long text and pagination), `ReceiptIssueCheckTests` (refusals), `ReceiptDocumentEndpointTests` (from a real calculation to the PDF, freezing, replacement, and the database refusing changes), `ReceiptIssueDetailsMigrationTests` (receipts issued before the migration).
+- Tests: `ReceiptPdfRendererTests` (mentions, accents, letter paper, embedded fonts, long text, no detail of the calculation), `ReceiptIssueCheckTests` (refusals), `ReceiptDocumentEndpointTests` (from a real calculation to the PDF, freezing, replacement, and the database refusing changes), `ReceiptIssueDetailsMigrationTests` (receipts issued before the migration).

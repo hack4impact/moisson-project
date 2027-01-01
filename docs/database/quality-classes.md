@@ -38,12 +38,14 @@ The three classes are created automatically when the database is set up. Their v
 | B | Imperfect | 50 % | 50 % to 75 % |
 | C | Near expiry | 0 % | 0 % only |
 
+The screens show the words used in Business Central: Bon for A, Moyen for B and Mauvais for C. Moisson Montréal confirmed Bon and Moyen. Food that is not good is thrown away or composted without being entered in Business Central, so C is rare.
+
 Points to confirm with Nafissa:
 
-1. The names of the classes.
+1. That Moyen is worth 50 % by default.
 2. The range of class B, which the warehouse director sets (50 % to 75 % today).
 3. The default for class B. It is set to 50 %, the low end of the range, so a receipt is never overvalued by default.
-4. How the percentage of a class B item is chosen. The PRD lists three options: per type of food, at the discretion of the supply team, or a default that can be changed.
+4. How the percentage of a class B item is chosen. The PRD lists three options: per type of food, at the discretion of the team, or a default that can be changed.
 
 Once confirmed, any value can be changed in the table without a new migration, as long as the rules below are kept. The three classes are inserted by the migration only. They are not part of the Entity Framework model (no HasData), so a later migration never overwrites the values the admin has changed. To change the initial values in code, write a new migration that updates the rows on purpose.
 

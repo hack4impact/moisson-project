@@ -5,10 +5,10 @@ namespace MoissonMontreal.Tests.Fixtures;
 public static class DonationExportFiles
 {
     private static readonly object[] Headers =
-        ["Type", "N°", "Withholding Tax Prod. Post. Group", "Description", "Code d'emplacement", "Quantité", "Code d’unité de mesure", "Qualité du test"];
+        ["Type", "N°", "Withholding Tax Prod. Post. Group", "Description", "Code d'emplacement", "Quantité", "Code d’unité de mesure", "Qualité du test", "Poids de la ligne"];
 
-    public static object[] Line(string code, string name, object quantity, string quality, string unit = "KG") =>
-        ["Article", code, "", name, "CDL", quantity, unit, quality];
+    public static object[] Line(string code, string name, object quantity, string quality, string unit = "KG", object? weight = null) =>
+        ["Article", code, "", name, "CDL", quantity, unit, quality, weight ?? ""];
 
     public static MemoryStream Export(params object[][] rows)
     {

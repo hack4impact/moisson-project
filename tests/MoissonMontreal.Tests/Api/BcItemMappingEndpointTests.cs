@@ -43,9 +43,9 @@ public class BcItemMappingEndpointTests(CatalogApiFactory factory) : IClassFixtu
     }
 
     [Theory]
-    [InlineData(RoleCodes.Supply)]
-    [InlineData(RoleCodes.SupplyDirector)]
-    public async Task Create_IsAllowed_ForTheSupplyTeam(string role)
+    [InlineData(RoleCodes.Philanthropy)]
+    [InlineData(RoleCodes.Admin)]
+    public async Task Create_IsAllowed_ForTheTeamThatEntersDonations(string role)
     {
         using var client = await CreateClientAsync(role);
         var item = await AddCatalogItemAsync();

@@ -118,7 +118,7 @@ public partial class HistoryViewModel : ViewModelBase
     [
         new("Tous les statuts", []),
         new("Brouillon ou à corriger", [ReceiptStatus.Draft]),
-        new("En révision", [ReceiptStatus.PendingSupplyApproval, ReceiptStatus.PendingFinanceApproval]),
+        new("En révision", [ReceiptStatus.PendingSupplyApproval, ReceiptStatus.PendingFinanceApproval, ReceiptStatus.PendingExecutiveApproval]),
         new("Approuvé", [ReceiptStatus.Approved]),
         new("Terminé", [ReceiptStatus.Issued]),
         new("Annulé", [ReceiptStatus.Cancelled]),

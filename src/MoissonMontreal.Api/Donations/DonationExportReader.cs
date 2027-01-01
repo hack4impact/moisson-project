@@ -52,6 +52,11 @@ public static class DonationExportReader
     public const string QualityHeader = "Qualité du test";
 
     /// <summary>
+    /// Column of the total weight of the line in kg, which is optional.
+    /// </summary>
+    public const string WeightHeader = "Poids de la ligne";
+
+    /// <summary>
     /// Column of the line number, which is optional.
     /// </summary>
     public const string LineNumberHeader = "N° ligne";
@@ -63,16 +68,20 @@ public static class DonationExportReader
     private const decimal LargestQuantity = 9_999_999_999.99m;
 
     /// <summary>
-    /// Reads and checks every row of the file.
+    /// Reads and checks every row of the file. A line counted in another unit than kg, such as cases, is read with the weight
+    /// Business Central gives for the line.
     /// </summary>
+    /// <param name="file">Excel file.</param>
+    /// <param name="defaultQuality">Quality of the lines that have none, such as Bon, or null to reject them.</param>
     /// <exception cref="BusinessCentralExportException">The file is not Excel, or its sheet or a column is missing.</exception>
-    public static DonationExport Read(Stream file)
+    public static DonationExport Read(Stream file, string? defaultQuality = null)
     {
         using var workbook = BusinessCentralWorkbook.Open(file);
         var sheet = BusinessCentralWorkbook.Sheet(workbook, SheetName);
         var columns = BusinessCentralWorkbook.FindColumns(
             sheet, [TypeHeader, CodeHeader, NameHeader, QuantityHeader, UnitHeader, QualityHeader]);
         var lineNumberColumn = FindOptionalColumn(sheet, LineNumberHeader);
+        var weightColumn = FindOptionalColumn(sheet, WeightHeader);
 
         var lines = new List<DonationExportLine>();
         var errors = new List<DonationImportErrorDto>();
@@ -112,7 +121,7 @@ public static class DonationExportReader
                 continue;
             }
 
-            var lineError = CheckLine(row, rowNumber, columns, code, out var quantity);
+            var lineError = CheckLine(row, rowNumber, columns, code, defaultQuality, out var quantity, out var quality);
             if (lineError is not null)
             {
                 errors.Add(lineError);
@@ -123,23 +132,33 @@ public static class DonationExportReader
                 ? $"line-{lineNumber}"
                 : $"{code}#{position}";
 
+            var unit = Text(row, columns[UnitHeader]);
+            if (!string.Equals(unit, DonationImporter.PriceUnit, StringComparison.OrdinalIgnoreCase)
+                && weightColumn is { } weightCell && ReadWeight(row.Cell(weightCell)) is { } weight)
+            {
+                quantity = weight;
+                unit = DonationImporter.PriceUnit;
+            }
+
             lines.Add(new DonationExportLine(
                 rowNumber,
                 lineKey,
                 code,
                 Text(row, columns[NameHeader]),
                 quantity,
-                Text(row, columns[UnitHeader]),
-                Text(row, columns[QualityHeader])));
+                unit,
+                quality));
         }
 
         return new DonationExport(rowsRead, lines, errors);
     }
 
     private static DonationImportErrorDto? CheckLine(
-        IXLRow row, int rowNumber, IReadOnlyDictionary<string, int> columns, string code, out decimal quantity)
+        IXLRow row, int rowNumber, IReadOnlyDictionary<string, int> columns, string code, string? defaultQuality,
+        out decimal quantity, out string quality)
     {
         quantity = 0;
+        quality = Text(row, columns[QualityHeader]) is { Length: > 0 } written ? written : defaultQuality ?? string.Empty;
         if (code.Length == 0)
         {
             return Error(rowNumber, DonationImportErrorCode.MissingItemCode, $"The {CodeHeader} cell is empty, so the item cannot be found.", null);
@@ -166,7 +185,6 @@ public static class DonationExportReader
             return Error(rowNumber, DonationImportErrorCode.MissingUnit, "The unit is empty.", code);
         }
 
-        var quality = Text(row, columns[QualityHeader]);
         if (quality.Length == 0)
         {
             return Error(rowNumber, DonationImportErrorCode.MissingQuality, "The quality is empty, so the value cannot be calculated.", code);
@@ -181,10 +199,29 @@ public static class DonationExportReader
     }
 
     /// <summary>
+    /// Reads the weight of a line, rounded to 2 decimals because Business Central calculates it with more.
+    /// </summary>
+    /// <returns>The weight, or null when the cell has no positive number.</returns>
+    private static decimal? ReadWeight(IXLCell cell)
+    {
+        var saved = BusinessCentralWorkbook.SavedValue(cell);
+        if (saved.IsBlank || !TryReadNumber(saved, out var weight))
+        {
+            return null;
+        }
+
+        weight = Math.Round(weight, QuantityDecimals, MidpointRounding.AwayFromZero);
+        return weight > 0 ? weight : null;
+    }
+
+    private static bool TryReadQuantity(XLCellValue cell, out decimal quantity) =>
+        TryReadNumber(cell, out quantity) && quantity == Math.Round(quantity, QuantityDecimals);
+
+    /// <summary>
     /// Reads a quantity saved as a number, or as text with a dot or a comma as decimal separator (48.5 or 48,5).
     /// A number Excel saved in binary is rounded to 10 decimals first, so 0.1 + 0.2 saved as 0.30000000000000004 reads as 0.3.
     /// </summary>
-    private static bool TryReadQuantity(XLCellValue cell, out decimal quantity)
+    private static bool TryReadNumber(XLCellValue cell, out decimal quantity)
     {
         quantity = 0;
         if (cell.IsNumber)
@@ -206,7 +243,7 @@ public static class DonationExportReader
             }
         }
 
-        return Math.Abs(quantity) <= LargestQuantity && quantity == Math.Round(quantity, QuantityDecimals);
+        return Math.Abs(quantity) <= LargestQuantity;
     }
 
     private static int? FindOptionalColumn(IXLWorksheet sheet, string header)
@@ -244,9 +281,9 @@ public record DonationExport(int RowsRead, IReadOnlyList<DonationExportLine> Lin
 /// the second Poivron row).</param>
 /// <param name="ItemCode">Business Central code of the item.</param>
 /// <param name="Description">Description of the line.</param>
-/// <param name="Quantity">Quantity received.</param>
+/// <param name="Quantity">Quantity received, or weight of the line when it is counted in another unit than kg.</param>
 /// <param name="Unit">Unit of the quantity.</param>
-/// <param name="Quality">Quality written in Business Central, such as Bon.</param>
+/// <param name="Quality">Quality written in Business Central, such as Bon, or the one chosen for the lines that have none.</param>
 public record DonationExportLine(
     int RowNumber,
     string LineKey,

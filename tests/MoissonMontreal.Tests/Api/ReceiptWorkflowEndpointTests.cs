@@ -19,9 +19,10 @@ namespace MoissonMontreal.Tests.Api;
 [Trait("Category", "Integration")]
 public class ReceiptWorkflowEndpointTests(PermissionsApiFactory factory) : IClassFixture<PermissionsApiFactory>, IAsyncLifetime
 {
-    private static readonly Employee Supply = new(RoleCodes.Supply, "Sam Supply", "dddddddd-0000-0000-0000-000000000001");
+    private static readonly Employee Philanthropy = new(RoleCodes.Philanthropy, "Sam Philanthropy", "dddddddd-0000-0000-0000-000000000001");
     private static readonly Employee Director = new(RoleCodes.SupplyDirector, "Dana Director", "dddddddd-0000-0000-0000-000000000002");
     private static readonly Employee Finance = new(RoleCodes.Finance, "Fred Finance", "dddddddd-0000-0000-0000-000000000003");
+    private static readonly Employee Executive = new(RoleCodes.ExecutiveDirector, "Erin Executive", "dddddddd-0000-0000-0000-000000000005");
     private static readonly Employee Admin = new(RoleCodes.Admin, "Ada Admin", "dddddddd-0000-0000-0000-000000000004");
 
     private static readonly DateOnly DonationDate = new(2026, 11, 15);
@@ -29,12 +30,12 @@ public class ReceiptWorkflowEndpointTests(PermissionsApiFactory factory) : IClas
     public async Task InitializeAsync()
     {
         await using var context = factory.CreateDbContext();
-        if (await context.Users.AnyAsync(u => u.Email == Supply.Email))
+        if (await context.Users.AnyAsync(u => u.Email == Philanthropy.Email))
         {
             return;
         }
 
-        foreach (var employee in new[] { Supply, Director, Finance, Admin })
+        foreach (var employee in new[] { Philanthropy, Director, Finance, Executive, Admin })
         {
             context.Users.Add(new User
             {
@@ -55,14 +56,14 @@ public class ReceiptWorkflowEndpointTests(PermissionsApiFactory factory) : IClas
     {
         var (importId, _) = await SeedImportAsync(("Pain", 10m, 4m, "A", 100m), ("Fromage", 3.5m, 10m, "B", 50m));
 
-        var receipt = await GetAsync(Supply, await PrepareAsync(importId));
+        var receipt = await GetAsync(Philanthropy, await PrepareAsync(importId));
 
         // 10 kg x $4.00 x 100 % = $40.00, and 3.5 kg x $10.00 x 50 % = $17.50.
         Assert.Equal((ReceiptStatus.Draft, 57.50m, 13.5m, 2), (receipt.Summary.Status, receipt.Summary.TotalAmount, receipt.Summary.WeightKg, receipt.Summary.LineCount));
         Assert.Equal([17.50m, 40m], receipt.Lines.Select(l => l.Value));
-        Assert.Equal(Supply.Name, receipt.Summary.PreparedBy);
+        Assert.Equal(Philanthropy.Name, receipt.Summary.PreparedBy);
         var entry = Assert.Single(receipt.History);
-        Assert.Equal((ReceiptEventKind.Created, Supply.Name), (entry.Event, entry.By));
+        Assert.Equal((ReceiptEventKind.Created, Philanthropy.Name), (entry.Event, entry.By));
         Assert.True(receipt.CanEditLines);
         Assert.Equal([ReceiptAction.Submit, ReceiptAction.Cancel], receipt.AllowedActions.Order());
     }
@@ -75,7 +76,7 @@ public class ReceiptWorkflowEndpointTests(PermissionsApiFactory factory) : IClas
         var ids = await Task.WhenAll(PrepareAsync(importId), PrepareAsync(importId), PrepareAsync(importId));
 
         Assert.Single(ids.Distinct());
-        Assert.Single((await GetAsync(Supply, ids[0])).Lines);
+        Assert.Single((await GetAsync(Philanthropy, ids[0])).Lines);
     }
 
     [Fact]
@@ -83,12 +84,12 @@ public class ReceiptWorkflowEndpointTests(PermissionsApiFactory factory) : IClas
     {
         var (importId, _) = await SeedImportAsync(("Pain", 10m, 4m, "A", 100m), ("Fromage", 3m, 10m, "A", 100m));
         var receiptId = await PrepareAsync(importId);
-        var bread = (await GetAsync(Supply, receiptId)).Lines.Single(l => l.Description == "Pain");
-        Assert.Equal(HttpStatusCode.OK, (await SendAsync(Supply, HttpMethod.Delete, LineUrl(receiptId, bread))).StatusCode);
+        var bread = (await GetAsync(Philanthropy, receiptId)).Lines.Single(l => l.Description == "Pain");
+        Assert.Equal(HttpStatusCode.OK, (await SendAsync(Philanthropy, HttpMethod.Delete, LineUrl(receiptId, bread))).StatusCode);
 
         Assert.Equal(receiptId, await PrepareAsync(importId));
 
-        var receipt = await GetAsync(Supply, receiptId);
+        var receipt = await GetAsync(Philanthropy, receiptId);
         Assert.Equal(("Fromage", 30m), (Assert.Single(receipt.Lines).Description, receipt.Summary.TotalAmount));
     }
 
@@ -96,9 +97,9 @@ public class ReceiptWorkflowEndpointTests(PermissionsApiFactory factory) : IClas
     public async Task FromImport_ReturnsConflict_WhenEverythingIsOnASubmittedReceipt()
     {
         var (importId, _) = await SeedImportAsync(("Pain", 10m, 4m, "A", 100m));
-        await ActAsync(Supply, await PrepareAsync(importId), "submit");
+        await ActAsync(Philanthropy, await PrepareAsync(importId), "submit");
 
-        var response = await SendAsync(Supply, HttpMethod.Post, "/api/receipts/from-import", new ReceiptFromImportRequest(importId));
+        var response = await SendAsync(Philanthropy, HttpMethod.Post, "/api/receipts/from-import", new ReceiptFromImportRequest(importId));
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
     }
@@ -108,11 +109,11 @@ public class ReceiptWorkflowEndpointTests(PermissionsApiFactory factory) : IClas
     {
         var (donorId, itemId) = await SeedPricedItemAsync((new DateOnly(2026, 11, 1), 4m), (new DateOnly(2026, 11, 20), 9m));
 
-        var response = await SendAsync(Supply, HttpMethod.Post, "/api/receipts/manual", new ManualDonationRequest(
+        var response = await SendAsync(Philanthropy, HttpMethod.Post, "/api/receipts/manual", new ManualDonationRequest(
             donorId, DonationDate, [new(itemId, 10m, "B", null), new(itemId, 2m, "B", 75m), new(itemId, 5m, "C", null)]));
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        var receipt = await GetAsync(Supply, (await response.Content.ReadFromJsonAsync<ReceiptPreparedDto>())!.ReceiptId);
+        var receipt = await GetAsync(Philanthropy, (await response.Content.ReadFromJsonAsync<ReceiptPreparedDto>())!.ReceiptId);
         // 10 x 4 x 50 % = 20, 2 x 4 x 75 % = 6, and class C is worth nothing.
         Assert.Equal([0m, 6m, 20m], receipt.Lines.Select(l => l.Value).Order());
         Assert.All(receipt.Lines, l => Assert.Equal((4m, new DateOnly(2026, 11, 1)), (l.UnitPrice, l.PriceEffectiveDate)));
@@ -124,7 +125,7 @@ public class ReceiptWorkflowEndpointTests(PermissionsApiFactory factory) : IClas
     {
         var (donorId, itemId) = await SeedPricedItemAsync((new DateOnly(2026, 11, 1), 4m));
 
-        var response = await SendAsync(Supply, HttpMethod.Post, "/api/receipts/manual", new ManualDonationRequest(
+        var response = await SendAsync(Philanthropy, HttpMethod.Post, "/api/receipts/manual", new ManualDonationRequest(
             donorId, DonationDate, [new(itemId, 0m, "B", 90m), new(Guid.NewGuid(), 1m, "A", null), new(itemId, 1m, "Z", null)]));
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
@@ -144,7 +145,7 @@ public class ReceiptWorkflowEndpointTests(PermissionsApiFactory factory) : IClas
         foreach (var (date, field) in new[] { (DateOnly.FromDateTime(DateTime.UtcNow).AddDays(3), "DonationDate"), (new DateOnly(2026, 10, 1), "Lines[0].CatalogItemId") })
         {
             var response = await SendAsync(
-                Supply, HttpMethod.Post, "/api/receipts/manual", new ManualDonationRequest(donorId, date, [new(itemId, 1m, "A", null)]));
+                Philanthropy, HttpMethod.Post, "/api/receipts/manual", new ManualDonationRequest(donorId, date, [new(itemId, 1m, "A", null)]));
             Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
             Assert.Equal([field], (await response.Content.ReadFromJsonAsync<ValidationProblemDetails>())!.Errors.Keys);
         }
@@ -155,9 +156,9 @@ public class ReceiptWorkflowEndpointTests(PermissionsApiFactory factory) : IClas
     {
         var (importId, _) = await SeedImportAsync(("Pain", 10m, 4m, "A", 100m));
         var receiptId = await PrepareAsync(importId);
-        var line = (await GetAsync(Supply, receiptId)).Lines.Single();
+        var line = (await GetAsync(Philanthropy, receiptId)).Lines.Single();
 
-        var response = await SendAsync(Supply, HttpMethod.Put, LineUrl(receiptId, line), new ReceiptLineRequest(8m, "B", 60m));
+        var response = await SendAsync(Philanthropy, HttpMethod.Put, LineUrl(receiptId, line), new ReceiptLineRequest(8m, "B", 60m));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var receipt = (await response.Content.ReadFromJsonAsync<ReceiptDetailDto>())!;
@@ -171,13 +172,13 @@ public class ReceiptWorkflowEndpointTests(PermissionsApiFactory factory) : IClas
     {
         var (importId, _) = await SeedImportAsync(("Pain", 10m, 4m, "A", 100m));
         var receiptId = await PrepareAsync(importId);
-        var url = LineUrl(receiptId, (await GetAsync(Supply, receiptId)).Lines.Single());
+        var url = LineUrl(receiptId, (await GetAsync(Philanthropy, receiptId)).Lines.Single());
 
-        Assert.Equal(HttpStatusCode.BadRequest, (await SendAsync(Supply, HttpMethod.Put, url, new ReceiptLineRequest(8m, "B", 80m))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await SendAsync(Philanthropy, HttpMethod.Put, url, new ReceiptLineRequest(8m, "B", 80m))).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await SendAsync(Finance, HttpMethod.Put, url, new ReceiptLineRequest(8m, "A", null))).StatusCode);
-        await ActAsync(Supply, receiptId, "submit");
-        Assert.Equal(HttpStatusCode.Conflict, (await SendAsync(Supply, HttpMethod.Put, url, new ReceiptLineRequest(8m, "A", null))).StatusCode);
-        Assert.Equal(40m, (await GetAsync(Supply, receiptId)).Summary.TotalAmount);
+        await ActAsync(Philanthropy, receiptId, "submit");
+        Assert.Equal(HttpStatusCode.Conflict, (await SendAsync(Philanthropy, HttpMethod.Put, url, new ReceiptLineRequest(8m, "A", null))).StatusCode);
+        Assert.Equal(40m, (await GetAsync(Philanthropy, receiptId)).Summary.TotalAmount);
     }
 
     [Fact]
@@ -185,9 +186,9 @@ public class ReceiptWorkflowEndpointTests(PermissionsApiFactory factory) : IClas
     {
         var (importId, _) = await SeedImportAsync(("Pain", 10m, 4m, "A", 100m));
         var receiptId = await PrepareAsync(importId);
-        await SendAsync(Supply, HttpMethod.Delete, LineUrl(receiptId, (await GetAsync(Supply, receiptId)).Lines.Single()));
+        await SendAsync(Philanthropy, HttpMethod.Delete, LineUrl(receiptId, (await GetAsync(Philanthropy, receiptId)).Lines.Single()));
 
-        var response = await SendAsync(Supply, HttpMethod.Post, $"/api/receipts/{receiptId}/submit");
+        var response = await SendAsync(Philanthropy, HttpMethod.Post, $"/api/receipts/{receiptId}/submit");
 
         Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
     }
@@ -196,16 +197,16 @@ public class ReceiptWorkflowEndpointTests(PermissionsApiFactory factory) : IClas
     public async Task Approve_IsRefused_ToTheOneWhoPreparedTheReceipt_EvenIfSomeoneElseSubmittedIt()
     {
         var (importId, _) = await SeedImportAsync(("Pain", 10m, 4m, "A", 100m));
-        var receiptId = await PrepareAsync(importId, Director);
-        await ActAsync(Supply, receiptId, "submit");
+        var receiptId = await PrepareAsync(importId, Admin);
+        await ActAsync(Philanthropy, receiptId, "submit");
 
-        var response = await SendAsync(Director, HttpMethod.Post, $"/api/receipts/{receiptId}/approve-level-1");
+        var response = await SendAsync(Admin, HttpMethod.Post, $"/api/receipts/{receiptId}/approve-level-1");
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
-        Assert.DoesNotContain(ReceiptAction.ApproveLevel1, (await GetAsync(Director, receiptId)).AllowedActions);
-        Assert.Contains(ReceiptAction.ApproveLevel1, (await GetAsync(Admin, receiptId)).AllowedActions);
-        Assert.DoesNotContain((await ListAsync(Director, "toApprove=true&pageSize=100")).Items, r => r.Id == receiptId);
-        Assert.Contains((await ListAsync(Admin, "toApprove=true&pageSize=100")).Items, r => r.Id == receiptId);
+        Assert.DoesNotContain(ReceiptAction.ApproveLevel1, (await GetAsync(Admin, receiptId)).AllowedActions);
+        Assert.Contains(ReceiptAction.ApproveLevel1, (await GetAsync(Director, receiptId)).AllowedActions);
+        Assert.DoesNotContain((await ListAsync(Admin, "toApprove=true&pageSize=100")).Items, r => r.Id == receiptId);
+        Assert.Contains((await ListAsync(Director, "toApprove=true&pageSize=100")).Items, r => r.Id == receiptId);
         Assert.DoesNotContain((await ListAsync(Finance, "toApprove=true&pageSize=100")).Items, r => r.Id == receiptId);
     }
 
@@ -215,23 +216,23 @@ public class ReceiptWorkflowEndpointTests(PermissionsApiFactory factory) : IClas
         var (importId, _) = await SeedImportAsync(("Pain", 10m, 4m, "A", 100m));
         var receiptId = await PrepareAsync(importId);
         await IssueAsync(receiptId);
-        var issued = await GetAsync(Supply, receiptId);
-        Assert.Equal(5, issued.History.Count);
+        var issued = await GetAsync(Philanthropy, receiptId);
+        Assert.Equal(6, issued.History.Count);
         Assert.NotNull(issued.Summary.ReceiptNumber);
         Assert.False(issued.CanEditLines);
 
-        var replace = await SendAsync(Supply, HttpMethod.Post, $"/api/receipts/{receiptId}/replace", new ReceiptReasonRequest("Mauvaise quantité"));
+        var replace = await SendAsync(Philanthropy, HttpMethod.Post, $"/api/receipts/{receiptId}/replace", new ReceiptReasonRequest("Mauvaise quantité"));
         Assert.True(replace.IsSuccessStatusCode, await replace.Content.ReadAsStringAsync());
-        var cancelled = await GetAsync(Supply, receiptId);
-        var draft = await GetAsync(Supply, cancelled.ReplacedByReceiptId!.Value);
+        var cancelled = await GetAsync(Philanthropy, receiptId);
+        var draft = await GetAsync(Philanthropy, cancelled.ReplacedByReceiptId!.Value);
         Assert.Equal((ReceiptStatus.Cancelled, issued.Summary.ReceiptNumber), (cancelled.Summary.Status, draft.ReplacesReceiptNumber));
         Assert.Equal(ReceiptEventKind.Created, draft.History[0].Event);
 
-        var edit = await SendAsync(Supply, HttpMethod.Put, LineUrl(draft.Summary.Id, draft.Lines.Single()), new ReceiptLineRequest(5m, "A", null));
+        var edit = await SendAsync(Philanthropy, HttpMethod.Put, LineUrl(draft.Summary.Id, draft.Lines.Single()), new ReceiptLineRequest(5m, "A", null));
 
         Assert.Equal(HttpStatusCode.OK, edit.StatusCode);
-        Assert.Equal(20m, (await GetAsync(Supply, draft.Summary.Id)).Summary.TotalAmount);
-        var old = await GetAsync(Supply, receiptId);
+        Assert.Equal(20m, (await GetAsync(Philanthropy, draft.Summary.Id)).Summary.TotalAmount);
+        var old = await GetAsync(Philanthropy, receiptId);
         Assert.Equal((40m, 10m), (old.Summary.TotalAmount, old.Lines.Single().Quantity));
     }
 
@@ -243,7 +244,7 @@ public class ReceiptWorkflowEndpointTests(PermissionsApiFactory factory) : IClas
     public async Task AuditLog_CannotBeChanged(string sql)
     {
         var (importId, _) = await SeedImportAsync(("Pain", 10m, 4m, "A", 100m));
-        await ActAsync(Supply, await PrepareAsync(importId), "submit");
+        await ActAsync(Philanthropy, await PrepareAsync(importId), "submit");
         await using var context = factory.CreateDbContext();
 
         var error = await Assert.ThrowsAsync<PostgresException>(() => context.Database.ExecuteSqlRawAsync(sql));
@@ -297,7 +298,7 @@ public class ReceiptWorkflowEndpointTests(PermissionsApiFactory factory) : IClas
         Assert.StartsWith("\"Numéro de reçu\";\"Statut\"", rows[0]);
         Assert.Contains("\"'=HYPERLINK(\"\"x\"\")\"", rows[1]);
         Assert.Contains(";1234,50;\"KG\";4,1234;\"B\";50,00;2545,17;", rows[1]);
-        Assert.Equal(HttpStatusCode.Forbidden, (await SendAsync(Supply, HttpMethod.Get, "/api/receipts/export")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await SendAsync(Philanthropy, HttpMethod.Get, "/api/receipts/export")).StatusCode);
     }
 
     [Fact]
@@ -305,12 +306,12 @@ public class ReceiptWorkflowEndpointTests(PermissionsApiFactory factory) : IClas
     {
         var (first, _) = await SeedImportAsync(("Pain", 10m, 4m, "A", 100m));
         var receiptId = await PrepareAsync(first);
-        var donorId = (await GetAsync(Supply, receiptId)).Summary.DonorId;
+        var donorId = (await GetAsync(Philanthropy, receiptId)).Summary.DonorId;
 
         Assert.Equal(new DonorActivityDto(1, 0, 0m), await ActivityAsync(donorId));
         await IssueAsync(receiptId);
         Assert.Equal(new DonorActivityDto(1, 1, 40m), await ActivityAsync(donorId));
-        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(Supply, HttpMethod.Get, $"/api/donors/{Guid.NewGuid()}/activity")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAsync(Philanthropy, HttpMethod.Get, $"/api/donors/{Guid.NewGuid()}/activity")).StatusCode);
     }
 
     [Fact]
@@ -320,7 +321,7 @@ public class ReceiptWorkflowEndpointTests(PermissionsApiFactory factory) : IClas
         var (donorId, itemId) = await SeedPricedItemAsync((new DateOnly(2026, 11, 1), 4m));
         var today = MoissonMontreal.Api.Receipts.ReceiptDocumentService.ToMontrealDate(DateTimeOffset.UtcNow);
         var response = await SendAsync(
-            Supply, HttpMethod.Post, "/api/receipts/manual", new ManualDonationRequest(donorId, today, [new(itemId, 10m, "A", null)]));
+            Philanthropy, HttpMethod.Post, "/api/receipts/manual", new ManualDonationRequest(donorId, today, [new(itemId, 10m, "A", null)]));
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
 
         var after = await DashboardAsync();
@@ -353,7 +354,7 @@ public class ReceiptWorkflowEndpointTests(PermissionsApiFactory factory) : IClas
     {
         var (_, itemId) = await SeedPricedItemAsync((new DateOnly(2026, 11, 1), 4m));
 
-        Assert.Equal(HttpStatusCode.Forbidden, (await SendAsync(Supply, HttpMethod.Delete, $"/api/catalog-items/{itemId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await SendAsync(Philanthropy, HttpMethod.Delete, $"/api/catalog-items/{itemId}")).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await SendAsync(Admin, HttpMethod.Delete, $"/api/catalog-items/{itemId}")).StatusCode);
         Assert.DoesNotContain(await CatalogAsync(""), i => i.Id == itemId);
         Assert.Contains(await CatalogAsync("?includeInactive=true"), i => i.Id == itemId && !i.IsActive);
@@ -391,7 +392,7 @@ public class ReceiptWorkflowEndpointTests(PermissionsApiFactory factory) : IClas
         await using var context = factory.CreateDbContext();
         var documentNumber = "PO-" + Guid.NewGuid().ToString("N")[..10];
         var donor = TestDonors.Complete("Donateur " + documentNumber);
-        var user = await context.Users.SingleAsync(u => u.Email == Supply.Email);
+        var user = await context.Users.SingleAsync(u => u.Email == Philanthropy.Email);
         var import = new DonationImport
         {
             DocumentNumber = documentNumber,
@@ -441,17 +442,18 @@ public class ReceiptWorkflowEndpointTests(PermissionsApiFactory factory) : IClas
 
     private async Task<Guid> PrepareAsync(Guid importId, Employee? employee = null)
     {
-        var response = await SendAsync(employee ?? Supply, HttpMethod.Post, "/api/receipts/from-import", new ReceiptFromImportRequest(importId));
+        var response = await SendAsync(employee ?? Philanthropy, HttpMethod.Post, "/api/receipts/from-import", new ReceiptFromImportRequest(importId));
         Assert.True(response.StatusCode == HttpStatusCode.Created, await response.Content.ReadAsStringAsync());
         return (await response.Content.ReadFromJsonAsync<ReceiptPreparedDto>())!.ReceiptId;
     }
 
     private async Task IssueAsync(Guid receiptId)
     {
-        await ActAsync(Supply, receiptId, "submit");
+        await ActAsync(Philanthropy, receiptId, "submit");
         await ActAsync(Director, receiptId, "approve-level-1");
         await ActAsync(Finance, receiptId, "approve-level-2");
-        await ActAsync(Supply, receiptId, "issue");
+        await ActAsync(Executive, receiptId, "approve-level-3");
+        await ActAsync(Philanthropy, receiptId, "issue");
     }
 
     private async Task ActAsync(Employee employee, Guid receiptId, string action)
@@ -465,7 +467,7 @@ public class ReceiptWorkflowEndpointTests(PermissionsApiFactory factory) : IClas
     private Task<PagedResult<ReceiptSummaryDto>> ListAsync(Employee employee, string query) =>
         ReadAsync<PagedResult<ReceiptSummaryDto>>(employee, $"/api/receipts?{query}");
 
-    private Task<DonorActivityDto> ActivityAsync(Guid donorId) => ReadAsync<DonorActivityDto>(Supply, $"/api/donors/{donorId}/activity");
+    private Task<DonorActivityDto> ActivityAsync(Guid donorId) => ReadAsync<DonorActivityDto>(Philanthropy, $"/api/donors/{donorId}/activity");
 
     private Task<DashboardDto> DashboardAsync() => ReadAsync<DashboardDto>(Finance, "/api/dashboard");
 

@@ -17,7 +17,7 @@ public class CatalogItemPricesEndpointTests(PermissionsApiFactory factory) : ICl
     private static readonly DateOnly December = new(2026, 12, 1);
 
     // Every route requires an active account, whatever its role.
-    public Task InitializeAsync() => factory.ReplaceUsersWithAsync(RoleCodes.Supply);
+    public Task InitializeAsync() => factory.ReplaceUsersWithAsync(RoleCodes.Philanthropy);
 
     public Task DisposeAsync() => Task.CompletedTask;
 

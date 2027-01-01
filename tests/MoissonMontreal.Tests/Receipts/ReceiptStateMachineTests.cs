@@ -10,12 +10,15 @@ public class ReceiptStateMachineTests
         [(ReceiptStatus.Draft, ReceiptAction.Submit)] = ReceiptStatus.PendingSupplyApproval,
         [(ReceiptStatus.PendingSupplyApproval, ReceiptAction.ApproveLevel1)] = ReceiptStatus.PendingFinanceApproval,
         [(ReceiptStatus.PendingSupplyApproval, ReceiptAction.RefuseLevel1)] = ReceiptStatus.Draft,
-        [(ReceiptStatus.PendingFinanceApproval, ReceiptAction.ApproveLevel2)] = ReceiptStatus.Approved,
+        [(ReceiptStatus.PendingFinanceApproval, ReceiptAction.ApproveLevel2)] = ReceiptStatus.PendingExecutiveApproval,
         [(ReceiptStatus.PendingFinanceApproval, ReceiptAction.RefuseLevel2)] = ReceiptStatus.Draft,
+        [(ReceiptStatus.PendingExecutiveApproval, ReceiptAction.ApproveLevel3)] = ReceiptStatus.Approved,
+        [(ReceiptStatus.PendingExecutiveApproval, ReceiptAction.RefuseLevel3)] = ReceiptStatus.Draft,
         [(ReceiptStatus.Approved, ReceiptAction.Issue)] = ReceiptStatus.Issued,
         [(ReceiptStatus.Draft, ReceiptAction.Cancel)] = ReceiptStatus.Cancelled,
         [(ReceiptStatus.PendingSupplyApproval, ReceiptAction.Cancel)] = ReceiptStatus.Cancelled,
         [(ReceiptStatus.PendingFinanceApproval, ReceiptAction.Cancel)] = ReceiptStatus.Cancelled,
+        [(ReceiptStatus.PendingExecutiveApproval, ReceiptAction.Cancel)] = ReceiptStatus.Cancelled,
         [(ReceiptStatus.Approved, ReceiptAction.Cancel)] = ReceiptStatus.Cancelled,
         [(ReceiptStatus.Issued, ReceiptAction.Cancel)] = ReceiptStatus.Cancelled,
     };
@@ -27,6 +30,8 @@ public class ReceiptStateMachineTests
         [ReceiptAction.RefuseLevel1] = Permissions.ApproveReceiptsLevel1,
         [ReceiptAction.ApproveLevel2] = Permissions.ApproveReceiptsLevel2,
         [ReceiptAction.RefuseLevel2] = Permissions.ApproveReceiptsLevel2,
+        [ReceiptAction.ApproveLevel3] = Permissions.ApproveReceiptsLevel3,
+        [ReceiptAction.RefuseLevel3] = Permissions.ApproveReceiptsLevel3,
         [ReceiptAction.Issue] = Permissions.ManageReceipts,
         [ReceiptAction.Cancel] = Permissions.ManageReceipts,
     };
@@ -77,7 +82,7 @@ public class ReceiptStateMachineTests
     [Fact]
     public void Transitions_RequireAReason_OnlyToRefuseOrCancel()
     {
-        ReceiptAction[] withReason = [ReceiptAction.RefuseLevel1, ReceiptAction.RefuseLevel2, ReceiptAction.Cancel];
+        ReceiptAction[] withReason = [ReceiptAction.RefuseLevel1, ReceiptAction.RefuseLevel2, ReceiptAction.RefuseLevel3, ReceiptAction.Cancel];
 
         Assert.All(ReceiptStateMachine.Transitions, t => Assert.Equal(withReason.Contains(t.Action), t.RequiresReason));
     }
@@ -85,7 +90,7 @@ public class ReceiptStateMachineTests
     [Fact]
     public void Transitions_ForbidTheSubmitter_OnlyToApprove()
     {
-        ReceiptAction[] approvals = [ReceiptAction.ApproveLevel1, ReceiptAction.ApproveLevel2];
+        ReceiptAction[] approvals = [ReceiptAction.ApproveLevel1, ReceiptAction.ApproveLevel2, ReceiptAction.ApproveLevel3];
 
         Assert.All(ReceiptStateMachine.Transitions, t => Assert.Equal(approvals.Contains(t.Action), t.ForbiddenToSubmitter));
     }
@@ -100,6 +105,7 @@ public class ReceiptStateMachineTests
     [InlineData(ReceiptStatus.Draft)]
     [InlineData(ReceiptStatus.PendingSupplyApproval)]
     [InlineData(ReceiptStatus.PendingFinanceApproval)]
+    [InlineData(ReceiptStatus.PendingExecutiveApproval)]
     [InlineData(ReceiptStatus.Approved)]
     public void Replacement_CannotBeCancelled_BeforeItIsIssued(ReceiptStatus status)
     {

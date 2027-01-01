@@ -24,7 +24,7 @@ public partial class FakeApiClient : IApiClient
     /// Sample account shown in the previewer.
     /// </summary>
     private static readonly AccountDto SampleAccount = new(
-        2, "jean.tremblay@moissonmontreal.org", "Jean Tremblay", RoleCodes.Supply, "Supply",
+        2, "jean.tremblay@moissonmontreal.org", "Jean Tremblay", RoleCodes.Philanthropy, "Philanthropy",
         true, true, DateTimeOffset.UtcNow, null, 1);
 
     /// <inheritdoc/>
@@ -62,10 +62,11 @@ public partial class FakeApiClient : IApiClient
     {
         List<RoleDto> roles =
         [
-            new(RoleCodes.Supply, "Supply"),
+            new(RoleCodes.Philanthropy, "Philanthropy"),
             new(RoleCodes.SupplyDirector, "Supply Director"),
             new(RoleCodes.Finance, "Finance"),
             new(RoleCodes.Admin, "Admin"),
+            new(RoleCodes.ExecutiveDirector, "Executive Director"),
         ];
         return Task.FromResult(ApiResult<List<RoleDto>>.Ok(roles, HttpStatusCode.OK));
     }
@@ -137,6 +138,7 @@ public partial class FakeApiClient : IApiClient
         string documentNumber,
         DateOnly donationDate,
         bool confirmDuplicate,
+        string? defaultQuality = null,
         CancellationToken cancellationToken = default) =>
         Task.FromResult(new DonationImportResult(
             DonationImportOutcome.Imported, new DonationImportReport(SampleImport, ["1000999"], []), null, null, null, 201));

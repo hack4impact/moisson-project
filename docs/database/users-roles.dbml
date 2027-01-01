@@ -77,8 +77,9 @@ Ref fk_user_account_changes_roles_old_role_id: user_account_changes.old_role_id 
 Ref fk_user_account_changes_roles_new_role_id: user_account_changes.new_role_id > roles.id [delete: restrict]
 
 Records roles(id, code, name) {
-  1, 'Supply', 'Supply'
+  1, 'Philanthropy', 'Philanthropy'
   2, 'SupplyDirector', 'Supply Director'
   3, 'Finance', 'Finance'
   4, 'Admin', 'Admin'
+  5, 'ExecutiveDirector', 'Executive Director'
 }

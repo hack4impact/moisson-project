@@ -13,7 +13,7 @@ public enum ReceiptStatus
     /// </summary>
     Draft,
     /// <summary>
-    /// Waits for the first approval, by Supply.
+    /// Waits for the first approval, by the supply director.
     /// </summary>
     PendingSupplyApproval,
     /// <summary>
@@ -21,7 +21,11 @@ public enum ReceiptStatus
     /// </summary>
     PendingFinanceApproval,
     /// <summary>
-    /// Approved twice, ready to be issued.
+    /// Waits for the third and last approval, by the executive director.
+    /// </summary>
+    PendingExecutiveApproval,
+    /// <summary>
+    /// Approved three times, ready to be issued.
     /// </summary>
     Approved,
     /// <summary>

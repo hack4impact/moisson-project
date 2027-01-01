@@ -126,9 +126,10 @@ public static class DisplayText
     /// <returns>The name, or the code itself when it is unknown.</returns>
     public static string Role(string? code) => code switch
     {
-        RoleCodes.Supply => "Approvisionnement",
+        RoleCodes.Philanthropy => "Philanthropie",
         RoleCodes.SupplyDirector => "Direction de l'approvisionnement",
         RoleCodes.Finance => "Finances",
+        RoleCodes.ExecutiveDirector => "Direction générale",
         RoleCodes.Admin => "Administration",
         _ => code ?? string.Empty,
     };

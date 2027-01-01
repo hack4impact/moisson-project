@@ -23,7 +23,7 @@ One row per tax receipt.
 | total_amount | Total value of the receipt, in dollars and cents. It is the sum of the rounded values of its food items. |
 | receipt_date | Date of the receipt in Montreal time, set automatically. This is the date used for the tax year. |
 | created_at | Date and time the receipt was created, stored in UTC |
-| status | Where the receipt is in the approval process: Draft, PendingSupplyApproval, PendingFinanceApproval, Approved, Issued or Cancelled. A new receipt starts as Draft. |
+| status | Where the receipt is in the approval process: Draft, PendingSupplyApproval, PendingFinanceApproval, PendingExecutiveApproval, Approved, Issued or Cancelled. A new receipt starts as Draft. |
 | receipt_number | Unique number of the receipt, such as DEN_000001. Empty until the receipt is issued, then kept even if the receipt is cancelled. |
 
 Columns added for the PDF of the receipt (migration [20261204154702_AddReceiptIssueDetails](../../src/MoissonMontreal.Api/Data/Migrations/20261204154702_AddReceiptIssueDetails.cs)):
@@ -136,7 +136,7 @@ The value is never guessed. The calculation is refused with a clear error when t
 
 Prices are per kilogram (issue #28), so a donation in another unit is refused.
 
-The percentage of a class B item starts at the default of the class, and Supply can change it on each line within the range set by the admin (see [quality-classes.md](quality-classes.md)). Moisson Montréal still has to confirm this choice.
+The percentage of a class B item starts at the default of the class, and Philanthropy can change it on each line within the range set by the admin (see [quality-classes.md](quality-classes.md)). Moisson Montréal still has to confirm this choice.
 
 ## Dates and time zones
 

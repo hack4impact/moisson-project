@@ -13,23 +13,23 @@ namespace MoissonMontreal.Tests.Api;
 [Trait("Category", "Integration")]
 public class ReceiptNumberingEndpointTests(PermissionsApiFactory factory) : IClassFixture<PermissionsApiFactory>, IAsyncLifetime
 {
-    private const string SupplyEmail = "supply.numbering@moissonmontreal.org";
-    private const string SupplyObjectId = "bbbbbbbb-0000-0000-0000-000000000001";
+    private const string PhilanthropyEmail = "philanthropy.numbering@moissonmontreal.org";
+    private const string PhilanthropyObjectId = "bbbbbbbb-0000-0000-0000-000000000001";
 
     public async Task InitializeAsync()
     {
         await using var context = factory.CreateDbContext();
-        if (await context.Users.AnyAsync(u => u.Email == SupplyEmail))
+        if (await context.Users.AnyAsync(u => u.Email == PhilanthropyEmail))
         {
             return;
         }
 
         context.Users.Add(new User
         {
-            Email = SupplyEmail,
-            DisplayName = "Sam Supply",
-            EntraObjectId = Guid.Parse(SupplyObjectId),
-            RoleId = await context.Roles.Where(r => r.Code == RoleCodes.Supply).Select(r => r.Id).SingleAsync(),
+            Email = PhilanthropyEmail,
+            DisplayName = "Sam Philanthropy",
+            EntraObjectId = Guid.Parse(PhilanthropyObjectId),
+            RoleId = await context.Roles.Where(r => r.Code == RoleCodes.Philanthropy).Select(r => r.Id).SingleAsync(),
         });
         await context.SaveChangesAsync();
     }
@@ -155,7 +155,7 @@ public class ReceiptNumberingEndpointTests(PermissionsApiFactory factory) : ICla
     {
         using var client = factory.CreateClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
-            "Bearer", factory.CreateToken(email: SupplyEmail, objectId: SupplyObjectId));
+            "Bearer", factory.CreateToken(email: PhilanthropyEmail, objectId: PhilanthropyObjectId));
         var url = $"/api/receipts/{receiptId}/{action}";
         return body is null ? await client.PostAsync(url, null) : await client.PostAsJsonAsync(url, body);
     }

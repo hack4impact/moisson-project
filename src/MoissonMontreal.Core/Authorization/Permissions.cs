@@ -32,6 +32,11 @@ public static class Permissions
     public const string ApproveReceiptsLevel2 = "ApproveReceiptsLevel2";
 
     /// <summary>
+    /// Approve or refuse a receipt, third and last level.
+    /// </summary>
+    public const string ApproveReceiptsLevel3 = "ApproveReceiptsLevel3";
+
+    /// <summary>
     /// View the history.
     /// </summary>
     public const string ViewHistory = "ViewHistory";
@@ -57,17 +62,18 @@ public static class Permissions
     public const string ManageQualityPercentages = "ManageQualityPercentages";
 
     /// <summary>
-    /// Roles allowed for each permission. Supply Director has everything Supply has, and Admin has everything.
+    /// Roles allowed for each permission. Each approval belongs to one director, and Admin has everything.
     /// </summary>
     public static IReadOnlyDictionary<string, IReadOnlyList<string>> AllowedRoles { get; } =
         new Dictionary<string, IReadOnlyList<string>>
         {
-            [ManageDonations] = [RoleCodes.Supply, RoleCodes.SupplyDirector, RoleCodes.Admin],
-            [ManageDonors] = [RoleCodes.Supply, RoleCodes.SupplyDirector, RoleCodes.Admin],
-            [ManageReceipts] = [RoleCodes.Supply, RoleCodes.SupplyDirector, RoleCodes.Admin],
+            [ManageDonations] = [RoleCodes.Philanthropy, RoleCodes.Admin],
+            [ManageDonors] = [RoleCodes.Philanthropy, RoleCodes.Admin],
+            [ManageReceipts] = [RoleCodes.Philanthropy, RoleCodes.Admin],
             [ApproveReceiptsLevel1] = [RoleCodes.SupplyDirector, RoleCodes.Admin],
             [ApproveReceiptsLevel2] = [RoleCodes.Finance, RoleCodes.Admin],
-            [ViewHistory] = [RoleCodes.Finance, RoleCodes.Admin],
+            [ApproveReceiptsLevel3] = [RoleCodes.ExecutiveDirector, RoleCodes.Admin],
+            [ViewHistory] = [RoleCodes.Finance, RoleCodes.ExecutiveDirector, RoleCodes.Admin],
             [ExportData] = [RoleCodes.Finance, RoleCodes.Admin],
             [ManageAccounts] = [RoleCodes.Admin],
             [ManagePriceGrid] = [RoleCodes.Admin],

@@ -818,7 +818,7 @@ namespace MoissonMontreal.Api.Data.Migrations
 
                             t.HasCheckConstraint("ck_receipts_replaces_another_receipt", "replaces_receipt_id <> id");
 
-                            t.HasCheckConstraint("ck_receipts_status_valid", "status IN ('Draft', 'PendingSupplyApproval', 'PendingFinanceApproval', 'Approved', 'Issued', 'Cancelled')");
+                            t.HasCheckConstraint("ck_receipts_status_valid", "status IN ('Draft', 'PendingSupplyApproval', 'PendingFinanceApproval', 'PendingExecutiveApproval', 'Approved', 'Issued', 'Cancelled')");
 
                             t.HasCheckConstraint("ck_receipts_total_amount_not_negative", "total_amount >= 0");
                         });
@@ -1075,7 +1075,7 @@ namespace MoissonMontreal.Api.Data.Migrations
 
                     b.ToTable("receipt_status_changes", null, t =>
                         {
-                            t.HasCheckConstraint("ck_receipt_status_changes_from_status_valid", "from_status IN ('Draft', 'PendingSupplyApproval', 'PendingFinanceApproval', 'Approved', 'Issued', 'Cancelled')");
+                            t.HasCheckConstraint("ck_receipt_status_changes_from_status_valid", "from_status IN ('Draft', 'PendingSupplyApproval', 'PendingFinanceApproval', 'PendingExecutiveApproval', 'Approved', 'Issued', 'Cancelled')");
 
                             t.HasCheckConstraint("ck_receipt_status_changes_reason_not_empty", "length(reason) > 0");
 
@@ -1083,7 +1083,7 @@ namespace MoissonMontreal.Api.Data.Migrations
 
                             t.HasCheckConstraint("ck_receipt_status_changes_status_differs", "from_status <> to_status");
 
-                            t.HasCheckConstraint("ck_receipt_status_changes_to_status_valid", "to_status IN ('Draft', 'PendingSupplyApproval', 'PendingFinanceApproval', 'Approved', 'Issued', 'Cancelled')");
+                            t.HasCheckConstraint("ck_receipt_status_changes_to_status_valid", "to_status IN ('Draft', 'PendingSupplyApproval', 'PendingFinanceApproval', 'PendingExecutiveApproval', 'Approved', 'Issued', 'Cancelled')");
                         });
                 });
 
@@ -1122,8 +1122,8 @@ namespace MoissonMontreal.Api.Data.Migrations
                         new
                         {
                             Id = 1,
-                            Code = "Supply",
-                            Name = "Supply"
+                            Code = "Philanthropy",
+                            Name = "Philanthropy"
                         },
                         new
                         {
@@ -1142,6 +1142,12 @@ namespace MoissonMontreal.Api.Data.Migrations
                             Id = 4,
                             Code = "Admin",
                             Name = "Admin"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Code = "ExecutiveDirector",
+                            Name = "Executive Director"
                         });
                 });
 

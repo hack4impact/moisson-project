@@ -287,7 +287,7 @@ public partial class FakeApiClient
             .Where(r => query.DonorId is null || r.DonorId == query.DonorId)
             .Where(r => (query.From is null || r.Date >= query.From) && (query.To is null || r.Date <= query.To))
             .Where(r => query.Statuses is not { Count: > 0 } statuses || statuses.Contains(r.Status))
-            .Where(r => !query.ToApprove || r.Status is ReceiptStatus.PendingSupplyApproval or ReceiptStatus.PendingFinanceApproval)
+            .Where(r => !query.ToApprove || r.Status is ReceiptStatus.PendingSupplyApproval or ReceiptStatus.PendingFinanceApproval or ReceiptStatus.PendingExecutiveApproval)
             .OrderByDescending(r => r.Date);
     }
 
@@ -474,7 +474,8 @@ public partial class FakeApiClient
 
         if (status == ReceiptStatus.Issued)
         {
-            history.Add(Change(submitted.AddDays(2), "Alex Roy", ReceiptStatus.PendingFinanceApproval, ReceiptStatus.Approved));
+            history.Add(Change(submitted.AddDays(2), "Alex Roy", ReceiptStatus.PendingFinanceApproval, ReceiptStatus.PendingExecutiveApproval));
+            history.Add(Change(submitted.AddDays(2).AddHours(3), "Dominique Roy", ReceiptStatus.PendingExecutiveApproval, ReceiptStatus.Approved));
             history.Add(Change(submitted.AddDays(3), OtherEmployee, ReceiptStatus.Approved, ReceiptStatus.Issued));
         }
 

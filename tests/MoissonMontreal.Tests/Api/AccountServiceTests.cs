@@ -29,8 +29,8 @@ public class AccountServiceTests(PostgresFixture postgres) : IClassFixture<Postg
 
         await using (var context = CreateContext())
         {
-            var user = await new AccountService(context).AddAsync($"  {email.ToUpperInvariant()} ", " Jean Tremblay ", RoleCodes.Supply, admin.Id);
-            Assert.Equal((email, "Jean Tremblay", RoleCodes.Supply, true, null), (user.Email, user.DisplayName, user.Role.Code, user.IsActive, user.EntraObjectId));
+            var user = await new AccountService(context).AddAsync($"  {email.ToUpperInvariant()} ", " Jean Tremblay ", RoleCodes.Philanthropy, admin.Id);
+            Assert.Equal((email, "Jean Tremblay", RoleCodes.Philanthropy, true, null), (user.Email, user.DisplayName, user.Role.Code, user.IsActive, user.EntraObjectId));
             Assert.NotEqual(0u, user.Version);
         }
 
@@ -47,7 +47,7 @@ public class AccountServiceTests(PostgresFixture postgres) : IClassFixture<Postg
     public async Task Add_RefusesAnEmailAlreadyUsed_RegardlessOfCase_EvenByADeactivatedAccount()
     {
         var admin = await AddUserAsync(RoleCodes.Admin);
-        var existing = await AddUserAsync(RoleCodes.Supply, isActive: false);
+        var existing = await AddUserAsync(RoleCodes.Philanthropy, isActive: false);
 
         await using var context = CreateContext();
         var exception = await Assert.ThrowsAsync<AccountEmailAlreadyUsedException>(
@@ -75,7 +75,7 @@ public class AccountServiceTests(PostgresFixture postgres) : IClassFixture<Postg
 
         await using var context = CreateContext();
         await Assert.ThrowsAsync<ArgumentException>(
-            () => new AccountService(context).AddAsync(email, name, RoleCodes.Supply, admin.Id));
+            () => new AccountService(context).AddAsync(email, name, RoleCodes.Philanthropy, admin.Id));
     }
 
     [Fact]
@@ -86,14 +86,14 @@ public class AccountServiceTests(PostgresFixture postgres) : IClassFixture<Postg
 
         await using var context = CreateContext();
         await Assert.ThrowsAsync<ArgumentException>(
-            () => new AccountService(context).AddAsync(email, "Jean", RoleCodes.Supply, admin.Id));
+            () => new AccountService(context).AddAsync(email, "Jean", RoleCodes.Philanthropy, admin.Id));
     }
 
     [Fact]
     public async Task Update_EditsTheNameAndEmail_AndLogsOnlyWhatChanged()
     {
         var admin = await AddUserAsync(RoleCodes.Admin);
-        var user = await AddUserAsync(RoleCodes.Supply);
+        var user = await AddUserAsync(RoleCodes.Philanthropy);
 
         await using (var context = CreateContext())
         {
@@ -113,7 +113,7 @@ public class AccountServiceTests(PostgresFixture postgres) : IClassFixture<Postg
     public async Task Update_WithTheSameValues_SavesNothing()
     {
         var admin = await AddUserAsync(RoleCodes.Admin);
-        var user = await AddUserAsync(RoleCodes.Supply);
+        var user = await AddUserAsync(RoleCodes.Philanthropy);
 
         await using (var context = CreateContext())
         {
@@ -128,7 +128,7 @@ public class AccountServiceTests(PostgresFixture postgres) : IClassFixture<Postg
     public async Task Update_RefusesAnOldVersion_AndKeepsTheOtherChange()
     {
         var admin = await AddUserAsync(RoleCodes.Admin);
-        var user = await AddUserAsync(RoleCodes.Supply);
+        var user = await AddUserAsync(RoleCodes.Philanthropy);
 
         await using (var first = CreateContext())
         {
@@ -149,7 +149,7 @@ public class AccountServiceTests(PostgresFixture postgres) : IClassFixture<Postg
     public async Task Update_RefusesAChangeSavedByAnotherAdminBetweenTheCheckAndTheSave()
     {
         var admin = await AddUserAsync(RoleCodes.Admin);
-        var user = await AddUserAsync(RoleCodes.Supply);
+        var user = await AddUserAsync(RoleCodes.Philanthropy);
 
         await using (var context = CreateContext(new SameAccountEditedMeanwhile(postgres.ConnectionString, user.Id)))
         {
@@ -165,7 +165,7 @@ public class AccountServiceTests(PostgresFixture postgres) : IClassFixture<Postg
     public async Task Update_RefusesAnEmailUsedByAnotherAccount()
     {
         var admin = await AddUserAsync(RoleCodes.Admin);
-        var user = await AddUserAsync(RoleCodes.Supply);
+        var user = await AddUserAsync(RoleCodes.Philanthropy);
         var other = await AddUserAsync(RoleCodes.Finance);
 
         await using var context = CreateContext();
@@ -188,7 +188,7 @@ public class AccountServiceTests(PostgresFixture postgres) : IClassFixture<Postg
     public async Task ChangeRole_ChangesTheRole_AndLogsTheOldAndNewRoles()
     {
         var admin = await AddUserAsync(RoleCodes.Admin);
-        var user = await AddUserAsync(RoleCodes.Supply);
+        var user = await AddUserAsync(RoleCodes.Philanthropy);
 
         await using (var context = CreateContext())
         {
@@ -198,7 +198,7 @@ public class AccountServiceTests(PostgresFixture postgres) : IClassFixture<Postg
 
         var change = Assert.Single(await HistoryAsync(user.Id));
         Assert.Equal(UserAccountAction.RoleChanged, change.Action);
-        Assert.Equal((await RoleIdAsync(RoleCodes.Supply), await RoleIdAsync(RoleCodes.Finance)), (change.OldRoleId, change.NewRoleId));
+        Assert.Equal((await RoleIdAsync(RoleCodes.Philanthropy), await RoleIdAsync(RoleCodes.Finance)), (change.OldRoleId, change.NewRoleId));
     }
 
     [Fact]
@@ -208,7 +208,7 @@ public class AccountServiceTests(PostgresFixture postgres) : IClassFixture<Postg
 
         await using var context = CreateContext();
         await Assert.ThrowsAsync<OwnAccountChangeException>(
-            () => new AccountService(context).ChangeRoleAsync(admin.Id, RoleCodes.Supply, admin.Version, admin.Id));
+            () => new AccountService(context).ChangeRoleAsync(admin.Id, RoleCodes.Philanthropy, admin.Version, admin.Id));
     }
 
     [Fact]
@@ -216,12 +216,12 @@ public class AccountServiceTests(PostgresFixture postgres) : IClassFixture<Postg
     {
         await DeactivateAllAdminsAsync();
         var lastAdmin = await AddUserAsync(RoleCodes.Admin);
-        var actor = await AddUserAsync(RoleCodes.Supply);
+        var actor = await AddUserAsync(RoleCodes.Philanthropy);
 
         await using (var context = CreateContext())
         {
             await Assert.ThrowsAsync<LastActiveAdminException>(
-                () => new AccountService(context).ChangeRoleAsync(lastAdmin.Id, RoleCodes.Supply, lastAdmin.Version, actor.Id));
+                () => new AccountService(context).ChangeRoleAsync(lastAdmin.Id, RoleCodes.Philanthropy, lastAdmin.Version, actor.Id));
         }
 
         Assert.Equal(RoleCodes.Admin, (await ReloadAsync(lastAdmin.Id)).Role.Code);
@@ -242,7 +242,7 @@ public class AccountServiceTests(PostgresFixture postgres) : IClassFixture<Postg
     {
         await DeactivateAllAdminsAsync();
         var lastAdmin = await AddUserAsync(RoleCodes.Admin);
-        var actor = await AddUserAsync(RoleCodes.Supply);
+        var actor = await AddUserAsync(RoleCodes.Philanthropy);
 
         await using (var context = CreateContext())
         {
@@ -290,7 +290,7 @@ public class AccountServiceTests(PostgresFixture postgres) : IClassFixture<Postg
     public async Task DeactivateThenReactivate_KeepsTheAccount_AndLogsBothChanges()
     {
         var admin = await AddUserAsync(RoleCodes.Admin);
-        var user = await AddUserAsync(RoleCodes.Supply);
+        var user = await AddUserAsync(RoleCodes.Philanthropy);
 
         await using (var context = CreateContext())
         {
@@ -317,7 +317,7 @@ public class AccountServiceTests(PostgresFixture postgres) : IClassFixture<Postg
     public async Task Deactivate_AnInactiveAccount_SavesNothing()
     {
         var admin = await AddUserAsync(RoleCodes.Admin);
-        var user = await AddUserAsync(RoleCodes.Supply, isActive: false);
+        var user = await AddUserAsync(RoleCodes.Philanthropy, isActive: false);
 
         await using (var context = CreateContext())
         {
@@ -331,11 +331,11 @@ public class AccountServiceTests(PostgresFixture postgres) : IClassFixture<Postg
     public async Task ChangeRole_ToTheSameRole_SavesNothing()
     {
         var admin = await AddUserAsync(RoleCodes.Admin);
-        var user = await AddUserAsync(RoleCodes.Supply);
+        var user = await AddUserAsync(RoleCodes.Philanthropy);
 
         await using (var context = CreateContext())
         {
-            await new AccountService(context).ChangeRoleAsync(user.Id, RoleCodes.Supply, user.Version, admin.Id);
+            await new AccountService(context).ChangeRoleAsync(user.Id, RoleCodes.Philanthropy, user.Version, admin.Id);
         }
 
         Assert.Equal(user.Version, (await ReloadAsync(user.Id)).Version);
@@ -346,7 +346,7 @@ public class AccountServiceTests(PostgresFixture postgres) : IClassFixture<Postg
     public async Task Reactivate_AnActiveAccount_SavesNothing()
     {
         var admin = await AddUserAsync(RoleCodes.Admin);
-        var user = await AddUserAsync(RoleCodes.Supply);
+        var user = await AddUserAsync(RoleCodes.Philanthropy);
 
         await using (var context = CreateContext())
         {

@@ -2,7 +2,8 @@ namespace MoissonMontreal.Core.Donations;
 
 /// <summary>
 /// Turns the quality written by the operations team in Business Central (column "Qualité du test") into a quality class.
-/// To confirm with Moisson Montréal: Bon is read as A, Moyen as B and Mauvais as C.
+/// Bon is read as A, Moyen as B and Mauvais as C. Moisson Montréal uses Bon and Moyen: food that is not good is thrown away
+/// or composted without being entered in Business Central.
 /// </summary>
 public static class BusinessCentralQuality
 {

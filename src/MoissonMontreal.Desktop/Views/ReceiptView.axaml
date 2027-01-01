@@ -90,35 +90,13 @@
                                 </Grid>
                                 <StackPanel>
                                     <TextBlock Classes="label" Text="DESCRIPTION DU DON (DON EN NATURE)" />
-                                    <Border BorderBrush="{DynamicResource Brush.Text}" BorderThickness="0,0,0,1" Padding="4,8">
-                                        <Grid ColumnDefinitions="*,80,150">
-                                            <TextBlock Classes="caption strong" Text="Description" />
-                                            <TextBlock Grid.Column="1" Classes="caption strong right" Text="Poids" />
-                                            <TextBlock Grid.Column="2" Classes="caption strong right" Text="Juste valeur marchande" />
-                                        </Grid>
-                                    </Border>
-                                    <ItemsControl ItemsSource="{Binding Items}">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate x:DataType="m:ReceiptLineRow">
-                                                <Border Classes="table-line" Padding="4,8">
-                                                    <Grid ColumnDefinitions="*,80,150">
-                                                        <TextBlock Classes="caption" Text="{Binding Line.Description}" TextWrapping="Wrap" />
-                                                        <TextBlock Grid.Column="1" Classes="caption right" Text="{Binding WeightText}" />
-                                                        <TextBlock Grid.Column="2" Classes="caption right" Text="{Binding ReceiptAmountText}" />
-                                                    </Grid>
-                                                </Border>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
+                                    <TextBlock Text="Denrées alimentaires" />
                                 </StackPanel>
                                 <StackPanel Width="290" HorizontalAlignment="Right" Spacing="5">
                                     <DockPanel><TextBlock DockPanel.Dock="Right" Text="{Binding Row.ValueText}" /><TextBlock Text="Juste valeur marchande totale" /></DockPanel>
                                     <Border Height="1" Background="{DynamicResource Brush.Text}" />
                                     <DockPanel><TextBlock DockPanel.Dock="Right" Classes="strong" Text="{Binding Row.ValueText}" /><TextBlock Classes="strong" Text="Montant admissible du don" /></DockPanel>
-                                    <DockPanel><TextBlock DockPanel.Dock="Right" Text="{Binding Row.WeightText}" /><TextBlock Text="Poids total" /></DockPanel>
                                 </StackPanel>
-                                <TextBlock Classes="caption muted" TextWrapping="Wrap"
-                                           Text="Valeur établie selon la grille de prix en vigueur à la date de réception." />
                                 <Grid ColumnDefinitions="2*,*" ColumnSpacing="20" Margin="0,36,0,0">
                                     <Border BorderBrush="{DynamicResource Brush.Text}" BorderThickness="0,1,0,0" Padding="0,5">
                                         <TextBlock Classes="caption" Text="Signature autorisée" />
@@ -166,7 +144,7 @@
                             <Button Classes="primary" Content="Émettre le reçu" Command="{Binding Donation.IssueCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
                                     IsVisible="{Binding IsPreview}" IsEnabled="{Binding Donation.CanIssue}" />
                             <TextBlock Classes="caption muted" TextWrapping="Wrap" IsVisible="{Binding IsPreview}"
-                                       Text="Disponible pour l'approvisionnement après les deux approbations. Une fois émis, le reçu ne peut plus être modifié : il faut l'annuler et le remplacer." />
+                                       Text="Disponible pour la philanthropie après les trois approbations. Une fois émis, le reçu ne peut plus être modifié : il faut l'annuler et le remplacer." />
                             <Button Classes="primary" Content="Télécharger le PDF" Command="{Binding Donation.SavePdfCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" IsVisible="{Binding HasNumber}" IsEnabled="{Binding Donation.CanViewPdf}" />
                             <Button Content="Ouvrir le PDF pour imprimer" Command="{Binding Donation.OpenPdfCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" IsVisible="{Binding HasNumber}" IsEnabled="{Binding Donation.CanViewPdf}" />
                             <Button Content="Aperçu du PDF" Command="{Binding Donation.OpenPdfCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" IsVisible="{Binding IsPreview}" IsEnabled="{Binding Donation.CanViewPdf}" />

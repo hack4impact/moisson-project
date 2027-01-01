@@ -16,13 +16,13 @@ public record ReceiptRow(ReceiptSummaryDto Receipt)
 {
     /// <summary>Statuses of the receipts that are not issued nor cancelled.</summary>
     public static IReadOnlyList<ReceiptStatus> OpenStatuses { get; } =
-        [ReceiptStatus.Draft, ReceiptStatus.PendingSupplyApproval, ReceiptStatus.PendingFinanceApproval, ReceiptStatus.Approved];
+        [ReceiptStatus.Draft, ReceiptStatus.PendingSupplyApproval, ReceiptStatus.PendingFinanceApproval, ReceiptStatus.PendingExecutiveApproval, ReceiptStatus.Approved];
 
     /// <summary>Name of the donor.</summary>
     public string Donor => Receipt.DonorName;
 
     /// <summary><c>true</c> while one of the two approvals is missing.</summary>
-    public bool IsInReview => Receipt.Status is ReceiptStatus.PendingSupplyApproval or ReceiptStatus.PendingFinanceApproval;
+    public bool IsInReview => Receipt.Status is ReceiptStatus.PendingSupplyApproval or ReceiptStatus.PendingFinanceApproval or ReceiptStatus.PendingExecutiveApproval;
 
     /// <summary><c>true</c> until the receipt is issued or cancelled.</summary>
     public bool IsOpen => OpenStatuses.Contains(Receipt.Status);
@@ -115,7 +115,7 @@ public record HistoryStep(string Title, string Detail, bool IsCurrent = false);
 /// <param name="Class">Class sent by the API.</param>
 public record QualityClassRow(QualityClassDto Class)
 {
-    /// <summary>Title of the tile, such as "Classe A - Très bon".</summary>
+    /// <summary>Title of the tile, such as "Classe A - Bon".</summary>
     public string Title => ReceiptText.QualityClass(Class.Code) is { } name ? $"Classe {Class.Code} - {name}" : $"Classe {Class.Code}";
 
     /// <summary>Percentage as shown on the tile.</summary>
@@ -148,7 +148,7 @@ public static class ReceiptText
     public static string Status(ReceiptStatus status) => status switch
     {
         ReceiptStatus.Draft => "Brouillon",
-        ReceiptStatus.PendingSupplyApproval or ReceiptStatus.PendingFinanceApproval => "En révision",
+        ReceiptStatus.PendingSupplyApproval or ReceiptStatus.PendingFinanceApproval or ReceiptStatus.PendingExecutiveApproval => "En révision",
         ReceiptStatus.Approved => "Approuvé",
         ReceiptStatus.Issued => "Terminé",
         _ => "Annulé",
@@ -160,9 +160,9 @@ public static class ReceiptText
     /// <param name="code">Letter of the class.</param>
     public static string? QualityClass(string code) => code switch
     {
-        "A" => "Très bon",
-        "B" => "Bon",
-        "C" => "Plus bon",
+        "A" => "Bon",
+        "B" => "Moyen",
+        "C" => "Mauvais",
         _ => null,
     };
 
@@ -174,10 +174,11 @@ public static class ReceiptText
     {
         var waiting = receipt.Summary.Status switch
         {
-            ReceiptStatus.Draft => new HistoryStep("À soumettre pour révision", "Équipe de l'approvisionnement", true),
+            ReceiptStatus.Draft => new HistoryStep("À soumettre pour révision", "Équipe de la philanthropie", true),
             ReceiptStatus.PendingSupplyApproval => new HistoryStep("En attente d'approbation", "Direction de l'approvisionnement", true),
             ReceiptStatus.PendingFinanceApproval => new HistoryStep("En attente d'approbation", "Finances", true),
-            ReceiptStatus.Approved => new HistoryStep("Prêt à être émis", "Équipe de l'approvisionnement", true),
+            ReceiptStatus.PendingExecutiveApproval => new HistoryStep("En attente d'approbation", "Direction générale", true),
+            ReceiptStatus.Approved => new HistoryStep("Prêt à être émis", "Équipe de la philanthropie", true),
             _ => null,
         };
         var past = receipt.History.Reverse().Select(ToStep);
@@ -199,7 +200,8 @@ public static class ReceiptText
             {
                 (_, ReceiptStatus.PendingSupplyApproval) => "Soumis pour révision",
                 (_, ReceiptStatus.PendingFinanceApproval) => "Approuvé par l'approvisionnement",
-                (_, ReceiptStatus.Approved) => "Approuvé par les finances",
+                (_, ReceiptStatus.PendingExecutiveApproval) => "Approuvé par les finances",
+                (_, ReceiptStatus.Approved) => "Approuvé par la direction générale",
                 (_, ReceiptStatus.Issued) => "Reçu émis",
                 (_, ReceiptStatus.Draft) => "Modifications demandées",
                 _ => "Reçu annulé",

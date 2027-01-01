@@ -27,9 +27,10 @@ public class DonorListEndpointTests(CatalogApiFactory factory) : IClassFixture<C
     }
 
     [Theory]
-    [InlineData(RoleCodes.Supply)]
+    [InlineData(RoleCodes.Philanthropy)]
     [InlineData(RoleCodes.SupplyDirector)]
     [InlineData(RoleCodes.Finance)]
+    [InlineData(RoleCodes.ExecutiveDirector)]
     [InlineData(RoleCodes.Admin)]
     public async Task List_ReturnsOk_ForEveryRole(string role)
     {

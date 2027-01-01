@@ -17,8 +17,8 @@ namespace MoissonMontreal.Tests.Api;
 public class DonationLinesEndpointTests(PermissionsApiFactory factory) : IClassFixture<PermissionsApiFactory>, IAsyncLifetime
 {
     private const string Route = "/api/donation-lines";
-    private const string SupplyEmail = "supply.lines@moissonmontreal.org";
-    private const string SupplyObjectId = "eeeeeeee-0000-0000-0000-000000000001";
+    private const string PhilanthropyEmail = "philanthropy.lines@moissonmontreal.org";
+    private const string PhilanthropyObjectId = "eeeeeeee-0000-0000-0000-000000000001";
     private const string FinanceEmail = "finance.lines@moissonmontreal.org";
     private const string FinanceObjectId = "eeeeeeee-0000-0000-0000-000000000002";
 
@@ -27,7 +27,7 @@ public class DonationLinesEndpointTests(PermissionsApiFactory factory) : IClassF
     public async Task InitializeAsync()
     {
         await using var context = factory.CreateDbContext();
-        var existing = await context.Users.SingleOrDefaultAsync(u => u.Email == SupplyEmail);
+        var existing = await context.Users.SingleOrDefaultAsync(u => u.Email == PhilanthropyEmail);
         if (existing is not null)
         {
             _supplyUserId = existing.Id;
@@ -35,11 +35,11 @@ public class DonationLinesEndpointTests(PermissionsApiFactory factory) : IClassF
         }
 
         var roles = await context.Roles.ToDictionaryAsync(r => r.Code, r => r.Id);
-        var supply = new User { Email = SupplyEmail, DisplayName = "Sam Supply", EntraObjectId = Guid.Parse(SupplyObjectId), RoleId = roles[RoleCodes.Supply] };
-        context.Users.Add(supply);
+        var philanthropy = new User { Email = PhilanthropyEmail, DisplayName = "Sam Philanthropy", EntraObjectId = Guid.Parse(PhilanthropyObjectId), RoleId = roles[RoleCodes.Philanthropy] };
+        context.Users.Add(philanthropy);
         context.Users.Add(new User { Email = FinanceEmail, DisplayName = "Fred Finance", EntraObjectId = Guid.Parse(FinanceObjectId), RoleId = roles[RoleCodes.Finance] });
         await context.SaveChangesAsync();
-        _supplyUserId = supply.Id;
+        _supplyUserId = philanthropy.Id;
     }
 
     public Task DisposeAsync() => Task.CompletedTask;
@@ -104,7 +104,7 @@ public class DonationLinesEndpointTests(PermissionsApiFactory factory) : IClassF
     [Fact]
     public async Task List_RefusesAnInvalidPage()
     {
-        using var client = Client(SupplyEmail, SupplyObjectId);
+        using var client = Client(PhilanthropyEmail, PhilanthropyObjectId);
 
         var response = await client.GetAsync($"{Route}?pageSize=1000");
 
@@ -156,7 +156,7 @@ public class DonationLinesEndpointTests(PermissionsApiFactory factory) : IClassF
 
     private async Task<Guid> ImportAsync(string donorCode, string documentNumber, Stream file)
     {
-        using var client = Client(SupplyEmail, SupplyObjectId);
+        using var client = Client(PhilanthropyEmail, PhilanthropyObjectId);
         var content = new StreamContent(file);
         content.Headers.ContentType = new MediaTypeHeaderValue("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
         var form = new MultipartFormDataContent
@@ -175,7 +175,7 @@ public class DonationLinesEndpointTests(PermissionsApiFactory factory) : IClassF
 
     private async Task<T> GetAsync<T>(string url)
     {
-        using var client = Client(SupplyEmail, SupplyObjectId);
+        using var client = Client(PhilanthropyEmail, PhilanthropyObjectId);
         var response = await client.GetAsync(url);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         return (await response.Content.ReadFromJsonAsync<T>())!;

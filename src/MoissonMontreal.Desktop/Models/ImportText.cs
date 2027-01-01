@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using MoissonMontreal.Core.Catalog;
 using MoissonMontreal.Core.Donations;
@@ -49,12 +50,14 @@ private static string ErrorMessage(DonationImportErrorDto error) => error.Code s
         DonationImportErrorCode.InvalidQuantity => "la quantité n'est pas un nombre valide (au plus 2 décimales).",
         DonationImportErrorCode.NegativeQuantity => "la quantité est nulle ou négative, par exemple un retour. Un don doit avoir une quantité positive.",
         DonationImportErrorCode.MissingUnit => "l'unité de mesure est vide.",
-        DonationImportErrorCode.MissingQuality => "la qualité du test est vide. Valeurs acceptées : Bon, Moyen ou Mauvais.",
+        DonationImportErrorCode.MissingQuality => "la qualité est vide. Choisissez-en une dans « Lignes sans qualité dans le fichier », puis importez de nouveau.",
         DonationImportErrorCode.UnknownQuality => "la qualité du test n'est pas reconnue. Valeurs acceptées : Bon, Moyen ou Mauvais.",
         DonationImportErrorCode.UnknownDonor => "aucun donateur n'a ce code Business Central. Ajoutez le code au profil du donateur, puis importez de nouveau.",
         DonationImportErrorCode.UnmappedItem => "cet article n'est associé à aucun article de la grille de prix. Associez-le dans l'onglet « À associer », puis importez de nouveau.",
         DonationImportErrorCode.InactiveCatalogItem => "cet article est associé à un article retiré de la grille de prix. Revoyez son association.",
-        DonationImportErrorCode.UnitMismatch => $"l'unité {error.Unit ?? "de la ligne"} ne correspond pas à l'unité du prix (kg). Cette ligne ne peut pas encore être évaluée.",
+        DonationImportErrorCode.UnitMismatch when string.Equals(error.Unit, "KG", StringComparison.OrdinalIgnoreCase) =>
+            "l'article associé dans la grille de prix n'est pas au kilo. Revoyez son association.",
+        DonationImportErrorCode.UnitMismatch => $"la ligne est en {error.Unit ?? "une autre unité"} et son poids (colonne « Poids de la ligne ») est vide. Ajoutez le poids dans Business Central, puis exportez de nouveau.",
         DonationImportErrorCode.NoPriceOnDate => "aucun prix n'était en vigueur à la date du don pour cet article.",
         _ => error.Message,
     };

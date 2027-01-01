@@ -292,7 +292,7 @@ public class BcItemMappingServiceTests(PostgresFixture postgres) : IClassFixture
 
     private static async Task<int> AddUserAsync(MoissonDbContext context)
     {
-        var roleId = await context.Roles.Where(r => r.Code == RoleCodes.Supply).Select(r => r.Id).SingleAsync();
+        var roleId = await context.Roles.Where(r => r.Code == RoleCodes.Philanthropy).Select(r => r.Id).SingleAsync();
         var user = new User
         {
             Email = $"mapping.{Guid.NewGuid():N}@moissonmontreal.org",

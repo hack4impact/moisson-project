@@ -141,6 +141,7 @@ public interface IApiClient
     /// <param name="documentNumber">Business Central document number, such as COMA-000295.</param>
     /// <param name="donationDate">Day the food was received.</param>
     /// <param name="confirmDuplicate">True to import a file that was already imported. Lines already imported are still skipped.</param>
+    /// <param name="defaultQuality">Quality of the lines that have none in the file, such as Bon, or null to refuse them.</param>
     /// <param name="cancellationToken">Lets the caller stop the request early.</param>
     /// <returns>The report, the previous import of the same file, or the reason it was refused.</returns>
     Task<DonationImportResult> ImportDonationsAsync(
@@ -149,6 +150,7 @@ public interface IApiClient
         string documentNumber,
         DateOnly donationDate,
         bool confirmDuplicate,
+        string? defaultQuality = null,
         CancellationToken cancellationToken = default);
 
     /// <summary>
