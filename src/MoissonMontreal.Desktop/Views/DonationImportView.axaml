@@ -28,6 +28,9 @@
                         <CalendarDatePicker SelectedDate="{Binding DonationDate}" HorizontalAlignment="Stretch" />
                     </ui:FormField>
                 </Grid>
+                <ui:FormField Label="Lignes sans qualité dans le fichier" HelpText="La qualité choisie s'applique à toutes les lignes où elle est vide. Vous pouvez ensuite la corriger ligne par ligne dans le don.">
+                    <ComboBox ItemsSource="{Binding MissingQualityChoices}" SelectedItem="{Binding MissingQuality}" Width="220" HorizontalAlignment="Left" AutomationProperties.Name="Lignes sans qualité dans le fichier" />
+                </ui:FormField>
                 <ui:Alert Severity="Error" Message="{Binding ErrorMessage}" IsVisible="{Binding ErrorMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
                 <ui:Alert Severity="Warning" Message="{Binding DuplicateWarning}" IsVisible="{Binding DuplicateWarning, Converter={x:Static ObjectConverters.IsNotNull}}">
                     <Button Content="Importer de nouveau" Command="{Binding ImportAnywayCommand}" />

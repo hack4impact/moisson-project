@@ -27,7 +27,7 @@ The diagram is generated from [schema.dbml](schema.dbml). To update it, paste th
 
 ### roles
 
-The four roles of the app, one per department: Supply, Supply Director, Finance and Admin. A role decides what a person can see and do. For example, Finance gives the second approval on a receipt. The four roles are created automatically and do not need to be entered by hand.
+The five roles of the app: Philanthropy, Supply Director, Finance, Executive Director and Admin. A role decides what a person can see and do. For example, Finance gives the second approval on a receipt. The roles are created automatically and do not need to be entered by hand.
 
 ### users
 
@@ -85,7 +85,7 @@ More detail: [Quality classes](quality-classes.md).
 
 ### receipts
 
-One row per tax receipt. It holds the donor who receives it, the total value in dollars and cents, the date of the receipt, its status (draft, waiting for the supply director, waiting for Finance, approved, issued or cancelled) and, once issued, its number, such as DEN_000001.
+One row per tax receipt. It holds the donor who receives it, the total value in dollars and cents, the date of the receipt, its status (draft, waiting for the supply director, waiting for Finance, waiting for the executive director, approved, issued or cancelled) and, once issued, its number, such as DEN_000001.
 
 More detail: [Receipts and their prices](receipts.md) and [Receipt statuses](receipt-statuses.md).
 
@@ -268,6 +268,7 @@ Each table comes from one of these migrations:
 | Item description and unit of donation_import_errors | [20261204164838_AddImportErrorItemDetails](../../src/MoissonMontreal.Api/Data/Migrations/20261204164838_AddImportErrorItemDetails.cs) | [0016_add_import_error_item_details.sql](sql/0016_add_import_error_item_details.sql) | [donation-imports.md](donation-imports.md) |
 | receipt_events, append-only history, source of a price | [20261227012616_AddReceiptAuditLog](../../src/MoissonMontreal.Api/Data/Migrations/20261227012616_AddReceiptAuditLog.cs) | [0017_add_receipt_audit_log.sql](sql/0017_add_receipt_audit_log.sql) | [receipts.md](receipts.md) |
 | receipt_signatures | [20261229205111_AddReceiptSignatures](../../src/MoissonMontreal.Api/Data/Migrations/20261229205111_AddReceiptSignatures.cs) | [0018_add_receipt_signatures.sql](sql/0018_add_receipt_signatures.sql) | [tax-receipt-pdf.md](../receipts/tax-receipt-pdf.md) |
+| roles, receipts and receipt_status_changes (philanthropy and third approval) | [20270101232448_AddPhilanthropyAndExecutiveApproval](../../src/MoissonMontreal.Api/Data/Migrations/20270101232448_AddPhilanthropyAndExecutiveApproval.cs) | [0019_add_philanthropy_and_executive_approval.sql](sql/0019_add_philanthropy_and_executive_approval.sql) | [receipt-statuses.md](receipt-statuses.md) |
 
 The SQL scripts must be run in order on an empty database.
 

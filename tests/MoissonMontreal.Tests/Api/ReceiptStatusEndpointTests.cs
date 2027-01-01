@@ -18,20 +18,21 @@ namespace MoissonMontreal.Tests.Api;
 [Trait("Category", "Integration")]
 public class ReceiptStatusEndpointTests(PermissionsApiFactory factory) : IClassFixture<PermissionsApiFactory>, IAsyncLifetime
 {
-    private static readonly Employee Supply = new(RoleCodes.Supply, "Sam Supply", "aaaaaaaa-0000-0000-0000-000000000001");
+    private static readonly Employee Philanthropy = new(RoleCodes.Philanthropy, "Sam Philanthropy", "aaaaaaaa-0000-0000-0000-000000000001");
     private static readonly Employee Director = new(RoleCodes.SupplyDirector, "Dana Director", "aaaaaaaa-0000-0000-0000-000000000002");
     private static readonly Employee Finance = new(RoleCodes.Finance, "Fred Finance", "aaaaaaaa-0000-0000-0000-000000000003");
+    private static readonly Employee Executive = new(RoleCodes.ExecutiveDirector, "Erin Executive", "aaaaaaaa-0000-0000-0000-000000000005");
     private static readonly Employee Admin = new(RoleCodes.Admin, "Ada Admin", "aaaaaaaa-0000-0000-0000-000000000004");
 
     public async Task InitializeAsync()
     {
         await using var context = factory.CreateDbContext();
-        if (await context.Users.AnyAsync(u => u.Email == Supply.Email))
+        if (await context.Users.AnyAsync(u => u.Email == Philanthropy.Email))
         {
             return;
         }
 
-        foreach (var employee in new[] { Supply, Director, Finance, Admin })
+        foreach (var employee in new[] { Philanthropy, Director, Finance, Executive, Admin })
         {
             context.Users.Add(new User
             {
@@ -53,10 +54,11 @@ public class ReceiptStatusEndpointTests(PermissionsApiFactory factory) : IClassF
         var receiptId = await CreateReceiptAsync();
         var start = DateTimeOffset.UtcNow;
 
-        Assert.Equal(HttpStatusCode.OK, (await PostAsync(Supply, receiptId, "submit")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await PostAsync(Philanthropy, receiptId, "submit")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await PostAsync(Director, receiptId, "approve-level-1")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await PostAsync(Finance, receiptId, "approve-level-2")).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await PostAsync(Supply, receiptId, "issue")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await PostAsync(Executive, receiptId, "approve-level-3")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await PostAsync(Philanthropy, receiptId, "issue")).StatusCode);
 
         await using var context = factory.CreateDbContext();
         var changes = await context.ReceiptStatusChanges
@@ -66,10 +68,11 @@ public class ReceiptStatusEndpointTests(PermissionsApiFactory factory) : IClassF
             .ToListAsync();
         Assert.Equal(
             [
-                (ReceiptStatus.Draft, ReceiptStatus.PendingSupplyApproval, Supply.Name),
+                (ReceiptStatus.Draft, ReceiptStatus.PendingSupplyApproval, Philanthropy.Name),
                 (ReceiptStatus.PendingSupplyApproval, ReceiptStatus.PendingFinanceApproval, Director.Name),
-                (ReceiptStatus.PendingFinanceApproval, ReceiptStatus.Approved, Finance.Name),
-                (ReceiptStatus.Approved, ReceiptStatus.Issued, Supply.Name),
+                (ReceiptStatus.PendingFinanceApproval, ReceiptStatus.PendingExecutiveApproval, Finance.Name),
+                (ReceiptStatus.PendingExecutiveApproval, ReceiptStatus.Approved, Executive.Name),
+                (ReceiptStatus.Approved, ReceiptStatus.Issued, Philanthropy.Name),
             ],
             changes.Select(c => (c.FromStatus, c.ToStatus, c.DisplayName)));
         Assert.All(changes, c => Assert.InRange(c.ChangedAt, start.AddMinutes(-1), DateTimeOffset.UtcNow.AddMinutes(1)));
@@ -81,14 +84,14 @@ public class ReceiptStatusEndpointTests(PermissionsApiFactory factory) : IClassF
     {
         var receiptId = await CreateReceiptAsync();
 
-        var response = await PostAsync(Supply, receiptId, "submit");
+        var response = await PostAsync(Philanthropy, receiptId, "submit");
 
         var change = await response.Content.ReadFromJsonAsync<ReceiptStatusChangeDto>();
         Assert.NotNull(change);
         Assert.Equal(receiptId, change.ReceiptId);
         Assert.Equal(ReceiptStatus.Draft, change.FromStatus);
         Assert.Equal(ReceiptStatus.PendingSupplyApproval, change.ToStatus);
-        Assert.Equal(Supply.Name, change.ChangedBy);
+        Assert.Equal(Philanthropy.Name, change.ChangedBy);
         Assert.Null(change.Reason);
         Assert.Equal([ReceiptAction.ApproveLevel1, ReceiptAction.RefuseLevel1, ReceiptAction.Cancel], change.AllowedActions);
     }
@@ -98,7 +101,7 @@ public class ReceiptStatusEndpointTests(PermissionsApiFactory factory) : IClassF
     {
         var receiptId = await CreateReceiptAsync();
 
-        var response = await PostAsync(Supply, receiptId, "submit");
+        var response = await PostAsync(Philanthropy, receiptId, "submit");
 
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         Assert.Equal("PendingSupplyApproval", json.RootElement.GetProperty("toStatus").GetString());
@@ -109,7 +112,7 @@ public class ReceiptStatusEndpointTests(PermissionsApiFactory factory) : IClassF
     {
         var receiptId = await CreateReceiptAsync();
 
-        var response = await PostAsync(Supply, receiptId, "issue");
+        var response = await PostAsync(Philanthropy, receiptId, "issue");
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
@@ -127,9 +130,9 @@ public class ReceiptStatusEndpointTests(PermissionsApiFactory factory) : IClassF
     public async Task CancelledReceipt_RefusesEveryAction()
     {
         var receiptId = await CreateReceiptAsync();
-        await PostAsync(Supply, receiptId, "cancel", new ReceiptReasonRequest("Duplicate"));
+        await PostAsync(Philanthropy, receiptId, "cancel", new ReceiptReasonRequest("Duplicate"));
 
-        var response = await PostAsync(Supply, receiptId, "submit");
+        var response = await PostAsync(Philanthropy, receiptId, "submit");
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
         Assert.Equal(ReceiptStatus.Cancelled, await StatusOfAsync(receiptId));
@@ -142,7 +145,7 @@ public class ReceiptStatusEndpointTests(PermissionsApiFactory factory) : IClassF
     public async Task Refuse_ReturnsBadRequest_WhenTheReasonIsMissing(string? reason)
     {
         var receiptId = await CreateReceiptAsync();
-        await PostAsync(Supply, receiptId, "submit");
+        await PostAsync(Philanthropy, receiptId, "submit");
 
         var response = await PostAsync(Director, receiptId, "refuse-level-1", new ReceiptReasonRequest(reason));
 
@@ -157,7 +160,7 @@ public class ReceiptStatusEndpointTests(PermissionsApiFactory factory) : IClassF
     public async Task Refuse_ReturnsBadRequest_WhenTheReasonIsTooLong()
     {
         var receiptId = await CreateReceiptAsync();
-        await PostAsync(Supply, receiptId, "submit");
+        await PostAsync(Philanthropy, receiptId, "submit");
 
         var response = await PostAsync(
             Director, receiptId, "refuse-level-1", new ReceiptReasonRequest(new string('x', ReceiptStatusChange.ReasonMaxLength + 1)));
@@ -169,7 +172,7 @@ public class ReceiptStatusEndpointTests(PermissionsApiFactory factory) : IClassF
     public async Task Refuse_SendsTheReceiptBackToDraftWithTheReason()
     {
         var receiptId = await CreateReceiptAsync();
-        await PostAsync(Supply, receiptId, "submit");
+        await PostAsync(Philanthropy, receiptId, "submit");
         await PostAsync(Director, receiptId, "approve-level-1");
 
         var response = await PostAsync(Finance, receiptId, "refuse-level-2", new ReceiptReasonRequest("  Wrong quantity of bread  "));
@@ -182,11 +185,28 @@ public class ReceiptStatusEndpointTests(PermissionsApiFactory factory) : IClassF
     }
 
     [Fact]
+    public async Task Receipt_CannotBeIssued_BeforeTheExecutiveDirectorApproves()
+    {
+        var receiptId = await CreateReceiptAsync();
+        await PostAsync(Philanthropy, receiptId, "submit");
+        await PostAsync(Director, receiptId, "approve-level-1");
+        await PostAsync(Finance, receiptId, "approve-level-2");
+
+        Assert.Equal(HttpStatusCode.Conflict, (await PostAsync(Philanthropy, receiptId, "issue")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await PostAsync(Finance, receiptId, "approve-level-3")).StatusCode);
+        Assert.Equal(ReceiptStatus.PendingExecutiveApproval, await StatusOfAsync(receiptId));
+
+        var refusal = await PostAsync(Executive, receiptId, "refuse-level-3", new ReceiptReasonRequest("Wrong donor"));
+        Assert.Equal(HttpStatusCode.OK, refusal.StatusCode);
+        Assert.Equal(ReceiptStatus.Draft, await StatusOfAsync(receiptId));
+    }
+
+    [Fact]
     public async Task Cancel_ReturnsBadRequest_WhenTheReasonIsMissing()
     {
         var receiptId = await CreateReceiptAsync();
 
-        var response = await PostAsync(Supply, receiptId, "cancel", new ReceiptReasonRequest(null));
+        var response = await PostAsync(Philanthropy, receiptId, "cancel", new ReceiptReasonRequest(null));
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal(ReceiptStatus.Draft, await StatusOfAsync(receiptId));
@@ -196,12 +216,13 @@ public class ReceiptStatusEndpointTests(PermissionsApiFactory factory) : IClassF
     public async Task Cancel_CancelsAnIssuedReceipt()
     {
         var receiptId = await CreateReceiptAsync();
-        await PostAsync(Supply, receiptId, "submit");
+        await PostAsync(Philanthropy, receiptId, "submit");
         await PostAsync(Director, receiptId, "approve-level-1");
         await PostAsync(Finance, receiptId, "approve-level-2");
-        await PostAsync(Supply, receiptId, "issue");
+        await PostAsync(Executive, receiptId, "approve-level-3");
+        await PostAsync(Philanthropy, receiptId, "issue");
 
-        var response = await PostAsync(Supply, receiptId, "cancel", new ReceiptReasonRequest("Wrong donor"));
+        var response = await PostAsync(Philanthropy, receiptId, "cancel", new ReceiptReasonRequest("Wrong donor"));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(ReceiptStatus.Cancelled, await StatusOfAsync(receiptId));
@@ -238,7 +259,7 @@ public class ReceiptStatusEndpointTests(PermissionsApiFactory factory) : IClassF
     public async Task Approve_ReturnsForbidden_WhenTheRoleIsNotAllowed()
     {
         var receiptId = await CreateReceiptAsync();
-        await PostAsync(Supply, receiptId, "submit");
+        await PostAsync(Philanthropy, receiptId, "submit");
 
         var response = await PostAsync(Finance, receiptId, "approve-level-1");
 
@@ -249,7 +270,7 @@ public class ReceiptStatusEndpointTests(PermissionsApiFactory factory) : IClassF
     [Fact]
     public async Task UnknownReceipt_ReturnsNotFound()
     {
-        var response = await PostAsync(Supply, Guid.NewGuid(), "submit");
+        var response = await PostAsync(Philanthropy, Guid.NewGuid(), "submit");
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
@@ -258,7 +279,7 @@ public class ReceiptStatusEndpointTests(PermissionsApiFactory factory) : IClassF
     public async Task Approve_ChecksTheSubmitterAgain_WhenTheReceiptIsResubmittedWhileTheApprovalWaits()
     {
         var receiptId = await CreateReceiptAsync();
-        await PostAsync(Supply, receiptId, "submit");
+        await PostAsync(Philanthropy, receiptId, "submit");
 
         await using var holder = factory.CreateDbContext();
         await using var transaction = await holder.Database.BeginTransactionAsync();
@@ -290,7 +311,7 @@ public class ReceiptStatusEndpointTests(PermissionsApiFactory factory) : IClassF
     {
         var (receiptId, donorId, foodItemId) = await CreateReceiptWithAFoodItemAsync();
 
-        var response = await PostAsync(Supply, receiptId, "cancel", new ReceiptReasonRequest("Wrong quantity"));
+        var response = await PostAsync(Philanthropy, receiptId, "cancel", new ReceiptReasonRequest("Wrong quantity"));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         await using var context = factory.CreateDbContext();
@@ -311,7 +332,7 @@ public class ReceiptStatusEndpointTests(PermissionsApiFactory factory) : IClassF
     {
         var (receiptId, donorId, foodItemId) = await CreateReceiptWithAFoodItemAsync();
 
-        await PostAsync(Supply, receiptId, "submit");
+        await PostAsync(Philanthropy, receiptId, "submit");
 
         await using var context = factory.CreateDbContext();
         context.Receipts.Add(new Receipt { DonorId = donorId, TotalAmount = 10m, Items = [Line(foodItemId)] });
@@ -322,7 +343,7 @@ public class ReceiptStatusEndpointTests(PermissionsApiFactory factory) : IClassF
     public async Task SimultaneousApprovals_LetOnlyOneSucceed()
     {
         var receiptId = await CreateReceiptAsync();
-        await PostAsync(Supply, receiptId, "submit");
+        await PostAsync(Philanthropy, receiptId, "submit");
 
         var responses = await Task.WhenAll(
             PostAsync(Director, receiptId, "approve-level-1"),

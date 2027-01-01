@@ -16,7 +16,7 @@ public class AccountEndpointTests(PermissionsApiFactory factory) : IClassFixture
     public static TheoryData<string, string, string> NonAdminRolesAndRoutes()
     {
         var data = new TheoryData<string, string, string>();
-        string[] roles = [RoleCodes.Supply, RoleCodes.SupplyDirector, RoleCodes.Finance];
+        string[] roles = [RoleCodes.Philanthropy, RoleCodes.SupplyDirector, RoleCodes.Finance];
         (string Method, string Path)[] routes =
         [
             ("GET", Url),
@@ -80,17 +80,17 @@ public class AccountEndpointTests(PermissionsApiFactory factory) : IClassFixture
     {
         using var admin = await SignInAsync();
 
-        var response = await admin.PostAsJsonAsync(Url, new AccountCreateRequest("New.Employee@MoissonMontreal.org", "New Employee", RoleCodes.Supply));
+        var response = await admin.PostAsJsonAsync(Url, new AccountCreateRequest("New.Employee@MoissonMontreal.org", "New Employee", RoleCodes.Philanthropy));
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var account = (await response.Content.ReadFromJsonAsync<AccountDto>())!;
         Assert.Equal($"{Url}/{account.Id}", response.Headers.Location?.AbsolutePath);
-        Assert.Equal(("new.employee@moissonmontreal.org", "New Employee", RoleCodes.Supply, true, false),
+        Assert.Equal(("new.employee@moissonmontreal.org", "New Employee", RoleCodes.Philanthropy, true, false),
             (account.Email, account.DisplayName, account.RoleCode, account.IsActive, account.IsLinked));
 
         using var employee = ClientFor(Guid.NewGuid(), "new.employee@moissonmontreal.org");
         var me = await employee.GetFromJsonAsync<CurrentUserDto>("/api/me");
-        Assert.Equal(RoleCodes.Supply, me!.Role);
+        Assert.Equal(RoleCodes.Philanthropy, me!.Role);
 
         var linked = await admin.GetFromJsonAsync<AccountDto>($"{Url}/{account.Id}");
         Assert.True(linked!.IsLinked);
@@ -122,7 +122,7 @@ public class AccountEndpointTests(PermissionsApiFactory factory) : IClassFixture
     }
 
     [Theory]
-    [InlineData("no-at-sign.org", RoleCodes.Supply, "Email")]
+    [InlineData("no-at-sign.org", RoleCodes.Philanthropy, "Email")]
     [InlineData("jean@moissonmontreal.org", "Volunteer", "RoleCode")]
     public async Task Create_ReturnsBadRequest_ForAnInvalidEmailOrAnUnknownRole(string email, string role, string field)
     {
@@ -175,7 +175,7 @@ public class AccountEndpointTests(PermissionsApiFactory factory) : IClassFixture
         using var admin = await SignInAsync();
         var self = (await admin.GetFromJsonAsync<List<AccountDto>>(Url))!.Single(a => a.Email == AuthenticatedApiFactory.Email);
 
-        var role = await admin.PutAsJsonAsync($"{Url}/{self.Id}/role", new AccountRoleRequest(RoleCodes.Supply, self.Version));
+        var role = await admin.PutAsJsonAsync($"{Url}/{self.Id}/role", new AccountRoleRequest(RoleCodes.Philanthropy, self.Version));
         var deactivate = await admin.PostAsJsonAsync($"{Url}/{self.Id}/deactivate", new AccountVersionRequest(self.Version));
 
         Assert.Equal((HttpStatusCode.BadRequest, HttpStatusCode.BadRequest), (role.StatusCode, deactivate.StatusCode));
@@ -193,7 +193,7 @@ public class AccountEndpointTests(PermissionsApiFactory factory) : IClassFixture
         Assert.Equal(RoleCodes.Finance, (await response.Content.ReadFromJsonAsync<AccountDto>())!.RoleCode);
         var history = (await admin.GetFromJsonAsync<List<AccountChangeDto>>($"{Url}/{account.Id}/history"))!;
         Assert.Equal(["RoleChanged", "Created"], history.Select(c => c.Action));
-        Assert.Equal((RoleCodes.Supply, RoleCodes.Finance), (history[0].OldRoleCode, history[0].NewRoleCode));
+        Assert.Equal((RoleCodes.Philanthropy, RoleCodes.Finance), (history[0].OldRoleCode, history[0].NewRoleCode));
         Assert.All(history, c => Assert.Equal(AuthenticatedApiFactory.Name, c.ChangedByName));
     }
 
@@ -330,7 +330,7 @@ public class AccountEndpointTests(PermissionsApiFactory factory) : IClassFixture
 
     private static async Task<AccountDto> CreateAsync(HttpClient admin, string email)
     {
-        var response = await admin.PostAsJsonAsync(Url, new AccountCreateRequest(email, "Employee " + email, RoleCodes.Supply));
+        var response = await admin.PostAsJsonAsync(Url, new AccountCreateRequest(email, "Employee " + email, RoleCodes.Philanthropy));
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         return (await response.Content.ReadFromJsonAsync<AccountDto>())!;
     }

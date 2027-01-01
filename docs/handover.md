@@ -64,5 +64,8 @@ The application works with these choices. Each one can be changed.
 | Receipt number | `DEN_000001`, one sequence that never restarts |
 | Donation worth $0 | Allowed, if it has at least one food item |
 | Food received in two different years on one receipt | Allowed. The first and last days are printed |
-| Two approvals by the same Admin | Allowed, if the Admin did not prepare, correct or submit the donation |
+| Several approvals by the same Admin | Allowed, if the Admin did not prepare, correct or submit the donation |
+| Weight of a Business Central line in cases | The `Poids de la ligne` column, read as the total weight in kg |
+| Business Central line without a quality | Refused, unless the employee chooses Bon or Moyen for these lines |
+| Description printed on the receipt | « Denrées alimentaires », with no weight, price or quality |
 | How long data and backups are kept | Data without limit, backups 30 days |

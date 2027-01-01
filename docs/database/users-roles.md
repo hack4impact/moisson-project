@@ -12,18 +12,19 @@ The diagram is generated from [users-roles.dbml](users-roles.dbml). To update it
 
 ### roles
 
-The list of roles available in the app. The four roles below are created automatically when the database is set up, so there is nothing to enter by hand.
+The list of roles available in the app. The five roles below are created automatically when the database is set up, so there is nothing to enter by hand.
 
 | Role | What it can do |
 | --- | --- |
-| Supply | Import donations from Business Central, link a donation to a donor, manage donors, prepare a receipt, issue it once approved, generate the PDF |
-| Supply Director | Everything Supply can do, plus approve or refuse a receipt (first level) |
+| Philanthropy | Enter donations by hand or import them from Business Central, link a donation to a donor, manage donors, prepare a receipt, issue it once approved, generate the PDF |
+| Supply Director | Approve or refuse a receipt (first level) |
 | Finance | Approve or refuse a receipt (second level), view the history, export the data |
+| Executive Director | Approve or refuse a receipt (third and last level), view the history |
 | Admin | Everything above, plus manage accounts, the price grid and the quality percentages |
 
 | Column | Meaning |
 | --- | --- |
-| id | Number that identifies the role (1 to 4) |
+| id | Number that identifies the role (1 to 5) |
 | code | Short name used by the app to check permissions. It never changes. |
 | name | Name shown on screen |
 

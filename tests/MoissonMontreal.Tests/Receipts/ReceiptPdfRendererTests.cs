@@ -38,7 +38,7 @@ public class ReceiptPdfRendererTests
         { "donor address", "4500, boulevard Saint-Laurent" },
         { "donor city and postal code", "Montréal (QC) H2T 1R2" },
         { "description label", "Description des biens reçus" },
-        { "description of a line", "Pain de blé entier" },
+        { "description", "Denrées alimentaires / Food" },
         { "fair market value label", "Juste valeur marchande des biens reçus" },
         { "fair market value", "1 044,97 $" },
         { "advantage label", "Montant de l'avantage" },
@@ -95,7 +95,7 @@ public class ReceiptPdfRendererTests
     public void AccentsAndSpecialCharacters_AreKept()
     {
         var special = "Crème brûlée & œufs « bio » à 50 % (Ç, É, À, Ô, Ï, Ù, ë)";
-        var receipt = Official() with { Lines = [Line(special, November3, 1m, 10m)], FairMarketValue = 10m };
+        var receipt = Official() with { Donor = Official().Donor with { Name = special } };
 
         var text = PdfText.Read(ReceiptPdfRenderer.Render(receipt));
 
@@ -103,48 +103,33 @@ public class ReceiptPdfRendererTests
     }
 
     [Fact]
-    public void ManyLines_ContinueOnMorePages_AllOnLetterPaper_WithTheTotalsAfterTheLastLine()
+    public void DetailOfTheCalculation_IsNeverPrinted_HoweverManyLines()
     {
-        var lines = Enumerable.Range(1, 120)
-            .Select(i => Line($"Article de test numéro {i:000}", November3, 1m, 1m))
-            .ToList();
-        var receipt = Official() with { Lines = lines, FairMarketValue = 120m };
+        var lines = Enumerable.Range(1, 120).Select(i => Line($"Article de test numéro {i:000}", November3, 7m, 3.21m, 75m)).ToList();
 
-        var text = PdfText.Read(ReceiptPdfRenderer.Render(receipt));
+        var text = PdfText.Read(ReceiptPdfRenderer.Render(Official() with { Lines = lines, FairMarketValue = 2022.00m }));
 
-        Assert.True(text.Pages.Count > 1, "120 lines must not fit on one page.");
-        Assert.All(text.PageSizes, size => Assert.Equal((LetterWidth, LetterHeight), size));
-        Assert.All(Enumerable.Range(1, 120), i => Assert.Contains($"Article de test numéro {i:000}", text.All));
-        Assert.All(text.Pages, page => Assert.Contains("DEN_000123", page));
+        Assert.Single(text.Pages);
+        Assert.Contains("2 022,00 $", text.All);
         Assert.All(
-            text.Pages.Where(page => page.Contains("Article de test", StringComparison.Ordinal)),
-            page => Assert.Contains("Description Description", page));
-        Assert.Contains($"Page {text.Pages.Count} / {text.Pages.Count}", text.Pages[^1]);
-        Assert.True(
-            text.All.IndexOf("Montant admissible du don", StringComparison.Ordinal) > text.All.IndexOf("Article de test numéro 120", StringComparison.Ordinal),
-            "The totals must come after the last line.");
-        Assert.Contains("120,00 $", text.All);
-        Assert.Contains("Signature autorisée", text.Pages[^1]);
+            ["Article de test", "3,21", "16,85", "75 %", " kg", "Quantité", "Prix unitaire", "Qualité"],
+            detail => Assert.DoesNotContain(detail, text.All));
     }
 
     [Fact]
-    public void LongNamesAndDescriptions_Wrap_WithoutLosingText()
+    public void LongNames_Wrap_WithoutLosingText()
     {
         var longName = string.Join(" ", Enumerable.Repeat("Coopérative alimentaire régionale", 7));
         var longWord = new string('é', 255);
-        var longDescription = string.Join(" ", Enumerable.Repeat("Légumes variés", 18));
         var receipt = Official() with
         {
-            Donor = Official().Donor with { Name = longName },
-            Lines = [Line(longDescription, November3, 1m, 5m), Line(longWord, November3, 1m, 5m)],
-            FairMarketValue = 10m,
+            Donor = Official().Donor with { Name = longName, Address = longWord },
         };
 
         var text = PdfText.Read(ReceiptPdfRenderer.Render(receipt));
 
         var compact = text.All.Replace(" ", string.Empty, StringComparison.Ordinal);
         Assert.Contains(longName.Replace(" ", string.Empty, StringComparison.Ordinal), compact);
-        Assert.Contains(longDescription.Replace(" ", string.Empty, StringComparison.Ordinal), compact);
         Assert.Contains(longWord, compact);
     }
 
@@ -188,14 +173,14 @@ public class ReceiptPdfRendererTests
     [Theory]
     [InlineData("Pain 🍞")]
     [InlineData("寿司")]
-    public void TextTheFontCannotPrint_IsRefused_NotDroppedSilently(string description)
+    public void TextTheFontCannotPrint_IsRefused_NotDroppedSilently(string donorName)
     {
-        var receipt = Official() with { Lines = [Line(description, November3, 1m, 10m)], FairMarketValue = 10m };
+        var receipt = Official() with { Donor = Official().Donor with { Name = donorName } };
 
         var e = Assert.Throws<ReceiptTextNotPrintableException>(() => ReceiptPdfRenderer.Render(receipt));
 
-        Assert.Equal(description, e.Text);
-        Assert.Contains($"The text \"{description}\" has characters the receipt cannot print", e.Message);
+        Assert.Equal(donorName, e.Text);
+        Assert.Contains($"The text \"{donorName}\" has characters the receipt cannot print", e.Message);
     }
 
     [Fact]
@@ -203,8 +188,7 @@ public class ReceiptPdfRendererTests
     {
         var receipt = Official() with
         {
-            Lines = [Line("Œufs € ½ – « bio » “frais” ’ …", November3, 1m, 10m), Line("Ligne\tavec\nsaut", November3, 1m, 10m)],
-            FairMarketValue = 20m,
+            Donor = Official().Donor with { Name = "Œufs € ½ – « bio » “frais” ’ …", Address = "Ligne\tavec\nsaut" },
         };
 
         var text = PdfText.Read(ReceiptPdfRenderer.Render(receipt));
@@ -220,8 +204,8 @@ public class ReceiptPdfRendererTests
 
         var text = PdfText.Read(ReceiptPdfRenderer.Render(receipt));
 
-        Assert.Contains("Pain de grade C", text.All);
-        Assert.Contains("0 %", text.All);
+        Assert.Contains("Montant admissible du don", text.All);
+        Assert.Contains("0,00 $", text.All);
     }
 
     [Fact]

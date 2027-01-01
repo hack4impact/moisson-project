@@ -16,7 +16,7 @@ public class ReceiptIssueDetailsMigrationTests(PostgresFixture postgres) : IClas
         await using var context = CreateContext("receipt_issue_details_existing");
         await context.GetService<IMigrator>().MigrateAsync("20261204063259_AddDonationImports");
         await context.Database.ExecuteSqlRawAsync("""
-            INSERT INTO users (email, display_name, role_id) VALUES ('supply@moissonmontreal.org', 'Sam Supply', 1);
+            INSERT INTO users (email, display_name, role_id) VALUES ('philanthropy@moissonmontreal.org', 'Sam Philanthropy', 1);
             INSERT INTO donors (name, search_name, type, address, city, province, postal_code)
             VALUES ('Boulangerie Saint-Éloi', 'boulangerie saint-eloi', 'organization', '4500, boulevard Saint-Laurent', 'Montréal', 'QC', 'H2T 1R2');
             INSERT INTO food_items (donor_id, name, quantity, unit, donation_date, quality)

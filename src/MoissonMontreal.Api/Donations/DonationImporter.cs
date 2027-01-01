@@ -24,8 +24,8 @@ namespace MoissonMontreal.Api.Donations;
 public class DonationImporter(MoissonDbContext db, UserLookupService users, BcItemMappingService mappings)
 {
     /// <summary>
-    /// Unit of every price in the grid (issue #28). A line counted in another unit, such as CA (case), cannot be valued
-    /// until we know how to turn it into kg, so it is rejected instead of being valued with a price per kg.
+    /// Unit of every price in the grid (issue #28). A line counted in another unit, such as CA (case), is read with its
+    /// weight by <see cref="DonationExportReader"/>. Without a weight, it is rejected instead of being valued with a price per kg.
     /// </summary>
     public const string PriceUnit = "KG";
 
@@ -176,7 +176,7 @@ public class DonationImporter(MoissonDbContext db, UserLookupService users, BcIt
 
         if (!string.Equals(line.Unit.Trim(), PriceUnit, StringComparison.OrdinalIgnoreCase))
         {
-            return Error(line, DonationImportErrorCode.UnitMismatch, $"The line is in {line.Unit}, but prices are per kg. A line in another unit cannot be valued yet.");
+            return Error(line, DonationImportErrorCode.UnitMismatch, $"The line is in {line.Unit}, but prices are per kg, and the line has no weight in the {DonationExportReader.WeightHeader} column.");
         }
 
         if (!string.Equals(line.Unit.Trim(), catalogItem.Unit.Trim(), StringComparison.OrdinalIgnoreCase))

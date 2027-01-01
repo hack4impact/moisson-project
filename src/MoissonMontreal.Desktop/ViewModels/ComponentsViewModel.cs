@@ -30,13 +30,13 @@ public partial class ComponentsViewModel : ViewModelBase
     /// <summary>
     /// Sample choices for the select examples.
     /// </summary>
-    public IReadOnlyList<string> SampleRoles { get; } = ["Supply", "Supply Director", "Finance", "Admin"];
+    public IReadOnlyList<string> SampleRoles { get; } = ["Philanthropy", "Supply Director", "Finance", "Admin", "Executive Director"];
 
     /// <summary>
     /// Choice of the select example.
     /// </summary>
     [ObservableProperty]
-    public partial string? SelectedRole { get; set; } = "Supply";
+    public partial string? SelectedRole { get; set; } = "Philanthropy";
 
     /// <summary>
     /// Row selected in the selectable table example.

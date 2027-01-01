@@ -21,7 +21,7 @@ public class AccountService(MoissonDbContext db)
     /// </summary>
     /// <param name="email">Work email. Spaces around it are removed and it is stored in lowercase.</param>
     /// <param name="displayName">Name shown in the app. Spaces around it are removed.</param>
-    /// <param name="roleCode">Code of the role, such as Supply.</param>
+    /// <param name="roleCode">Code of the role, such as Philanthropy.</param>
     /// <param name="adminUserId">Administrator who adds the employee.</param>
     /// <param name="cancellationToken">Token that cancels the database queries.</param>
     /// <returns>The new account, with its role.</returns>

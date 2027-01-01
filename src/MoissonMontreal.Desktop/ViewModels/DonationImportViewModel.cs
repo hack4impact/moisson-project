@@ -44,6 +44,8 @@ public record ImportRow(DonationImportDto Import)
 /// <param name="openReceipt">Opens the receipt prepared.</param>
 public partial class DonationImportViewModel(IApiClient apiClient, IFileService files, Action<Guid> openReceipt) : ViewModelBase
 {
+    private const string RefuseLine = "Refuser la ligne";
+
     /// <summary>Donor of the donation.</summary>
     public DonorPicker DonorPicker { get; } = new(apiClient);
 
@@ -59,6 +61,13 @@ public partial class DonationImportViewModel(IApiClient apiClient, IFileService 
     /// <summary>Day the food was received.</summary>
     [ObservableProperty]
     public partial DateTime? DonationDate { get; set; } = DateTime.Today;
+
+    /// <summary>What can be done with the lines that have no quality in the file.</summary>
+    public IReadOnlyList<string> MissingQualityChoices { get; } = [RefuseLine, "Bon", "Moyen"];
+
+    /// <summary>What to do with the lines that have no quality in the file.</summary>
+    [ObservableProperty]
+    public partial string MissingQuality { get; set; } = RefuseLine;
 
     /// <summary><c>true</c> while a request is in progress.</summary>
     [ObservableProperty]
@@ -224,7 +233,8 @@ public partial class DonationImportViewModel(IApiClient apiClient, IFileService 
         Errors = [];
         IsBusy = true;
         var result = await apiClient.ImportDonationsAsync(
-            FilePath!, DonorPicker.Donor!.BusinessCentralCode!, DocumentNumber.Trim(), DateOnly.FromDateTime(DonationDate!.Value), confirmDuplicate);
+            FilePath!, DonorPicker.Donor!.BusinessCentralCode!, DocumentNumber.Trim(), DateOnly.FromDateTime(DonationDate!.Value), confirmDuplicate,
+            MissingQuality == RefuseLine ? null : MissingQuality);
         IsBusy = false;
         switch (result.Outcome)
         {

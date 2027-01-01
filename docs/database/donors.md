@@ -81,8 +81,8 @@ The search reads the search_name column through the trigram index ix_donors_sear
 | --- | --- | --- |
 | List and search donors | GET `api/donors` with `q`, `page`, `pageSize`, `sort` (`name`, `-name`, `createdAt` or `-createdAt`) and `includeInactive` | Any signed-in employee |
 | View a donor | GET `api/donors/{id}` | Any signed-in employee |
-| Create a donor | POST `api/donors` | ManageDonors: Supply, Supply Director and Admin |
-| Edit a donor | PUT `api/donors/{id}` | ManageDonors: Supply, Supply Director and Admin |
+| Create a donor | POST `api/donors` | ManageDonors: Philanthropy and Admin |
+| Edit a donor | PUT `api/donors/{id}` | ManageDonors: Philanthropy and Admin |
 
 - A donor id that does not exist returns 404, and so does a donor deleted while it is being edited.
 - A missing or invalid field returns 400, with one message per field.

@@ -13,7 +13,7 @@ public enum ReceiptAction
     /// </summary>
     Submit,
     /// <summary>
-    /// First approval, by Supply.
+    /// First approval, by the supply director.
     /// </summary>
     ApproveLevel1,
     /// <summary>
@@ -28,6 +28,14 @@ public enum ReceiptAction
     /// Refusal at the second approval. The receipt returns to draft.
     /// </summary>
     RefuseLevel2,
+    /// <summary>
+    /// Third and last approval, by the executive director.
+    /// </summary>
+    ApproveLevel3,
+    /// <summary>
+    /// Refusal at the third approval. The receipt returns to draft.
+    /// </summary>
+    RefuseLevel3,
     /// <summary>
     /// Gives the receipt its number and makes it official.
     /// </summary>

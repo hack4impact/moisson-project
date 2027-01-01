@@ -69,9 +69,15 @@ public class DonationImportsController(DonationImporter importer, MoissonDbConte
         [FromForm] string? documentNumber,
         [FromForm] DateOnly? donationDate,
         [FromForm] bool confirmDuplicate,
+        [FromForm] string? defaultQuality,
         CancellationToken cancellationToken)
     {
         var fieldErrors = CheckFields(donorCode, documentNumber, donationDate);
+        if (!string.IsNullOrWhiteSpace(defaultQuality) && !BusinessCentralQuality.TryGetQualityClass(defaultQuality, out _))
+        {
+            fieldErrors[nameof(defaultQuality)] = [$"The quality must be one of {string.Join(", ", BusinessCentralQuality.KnownValues)}."];
+        }
+
         if (fieldErrors.Count > 0)
         {
             return ValidationProblem(new ValidationProblemDetails(fieldErrors));
@@ -104,7 +110,7 @@ public class DonationImportsController(DonationImporter importer, MoissonDbConte
         DonationExport export;
         try
         {
-            export = DonationExportReader.Read(content);
+            export = DonationExportReader.Read(content, string.IsNullOrWhiteSpace(defaultQuality) ? null : defaultQuality.Trim());
         }
         catch (BusinessCentralExportException exception)
         {

@@ -19,8 +19,8 @@ namespace MoissonMontreal.Tests.Api;
 public class BcItemReconciliationEndpointTests(PermissionsApiFactory factory) : IClassFixture<PermissionsApiFactory>, IAsyncLifetime
 {
     private const string Route = "/api/bc-item-reconciliation";
-    private const string SupplyEmail = "supply.reconciliation@moissonmontreal.org";
-    private const string SupplyObjectId = "dddddddd-0000-0000-0000-000000000001";
+    private const string PhilanthropyEmail = "philanthropy.reconciliation@moissonmontreal.org";
+    private const string PhilanthropyObjectId = "dddddddd-0000-0000-0000-000000000001";
     private const string FinanceEmail = "finance.reconciliation@moissonmontreal.org";
     private const string FinanceObjectId = "dddddddd-0000-0000-0000-000000000002";
 
@@ -29,7 +29,7 @@ public class BcItemReconciliationEndpointTests(PermissionsApiFactory factory) : 
     public async Task InitializeAsync()
     {
         await using var context = factory.CreateDbContext();
-        var existing = await context.Users.SingleOrDefaultAsync(u => u.Email == SupplyEmail);
+        var existing = await context.Users.SingleOrDefaultAsync(u => u.Email == PhilanthropyEmail);
         if (existing is not null)
         {
             _supplyUserId = existing.Id;
@@ -37,11 +37,11 @@ public class BcItemReconciliationEndpointTests(PermissionsApiFactory factory) : 
         }
 
         var roles = await context.Roles.ToDictionaryAsync(r => r.Code, r => r.Id);
-        var supply = new User { Email = SupplyEmail, DisplayName = "Sam Supply", EntraObjectId = Guid.Parse(SupplyObjectId), RoleId = roles[RoleCodes.Supply] };
-        context.Users.Add(supply);
+        var philanthropy = new User { Email = PhilanthropyEmail, DisplayName = "Sam Philanthropy", EntraObjectId = Guid.Parse(PhilanthropyObjectId), RoleId = roles[RoleCodes.Philanthropy] };
+        context.Users.Add(philanthropy);
         context.Users.Add(new User { Email = FinanceEmail, DisplayName = "Fred Finance", EntraObjectId = Guid.Parse(FinanceObjectId), RoleId = roles[RoleCodes.Finance] });
         await context.SaveChangesAsync();
-        _supplyUserId = supply.Id;
+        _supplyUserId = philanthropy.Id;
     }
 
     public Task DisposeAsync() => Task.CompletedTask;
@@ -83,7 +83,7 @@ public class BcItemReconciliationEndpointTests(PermissionsApiFactory factory) : 
         Assert.Contains(code, await UnmatchedCodesAsync());
 
         var catalogItemId = await AddCatalogItemAsync($"Brocoli {suffix}", $"CAT-{suffix}");
-        using var client = Client(SupplyEmail, SupplyObjectId);
+        using var client = Client(PhilanthropyEmail, PhilanthropyObjectId);
         var confirmed = await client.PostAsJsonAsync("/api/bc-item-mappings", new BcItemMappingCreateRequest(code, catalogItemId));
         Assert.Equal(HttpStatusCode.Created, confirmed.StatusCode);
 
@@ -115,7 +115,7 @@ public class BcItemReconciliationEndpointTests(PermissionsApiFactory factory) : 
     [Fact]
     public async Task Suggestions_RequireACode()
     {
-        using var client = Client(SupplyEmail, SupplyObjectId);
+        using var client = Client(PhilanthropyEmail, PhilanthropyObjectId);
 
         var response = await client.GetAsync($"{Route}/suggestions?description=Lait");
 
@@ -174,7 +174,7 @@ public class BcItemReconciliationEndpointTests(PermissionsApiFactory factory) : 
 
     private async Task ImportAsync(string donorCode, string documentNumber, Stream file)
     {
-        using var client = Client(SupplyEmail, SupplyObjectId);
+        using var client = Client(PhilanthropyEmail, PhilanthropyObjectId);
         var content = new StreamContent(file);
         content.Headers.ContentType = new MediaTypeHeaderValue("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
         var form = new MultipartFormDataContent
@@ -192,7 +192,7 @@ public class BcItemReconciliationEndpointTests(PermissionsApiFactory factory) : 
 
     private async Task<T> GetAsync<T>(string url)
     {
-        using var client = Client(SupplyEmail, SupplyObjectId);
+        using var client = Client(PhilanthropyEmail, PhilanthropyObjectId);
         var response = await client.GetAsync(url);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         return (await response.Content.ReadFromJsonAsync<T>())!;

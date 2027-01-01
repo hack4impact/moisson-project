@@ -20,7 +20,7 @@ public class AuthenticationTests(PermissionsApiFactory factory) : IClassFixture<
     [Fact]
     public async Task Me_ReturnsCurrentUser_WhenTokenIsValid()
     {
-        await factory.ReplaceUsersWithAsync(RoleCodes.Supply);
+        await factory.ReplaceUsersWithAsync(RoleCodes.Philanthropy);
 
         var response = await GetMeAsync(factory.CreateToken());
 
@@ -32,14 +32,15 @@ public class AuthenticationTests(PermissionsApiFactory factory) : IClassFixture<
                 AuthenticatedApiFactory.Name,
                 AuthenticatedApiFactory.Email,
                 factory.TenantId,
-                RoleCodes.Supply),
+                RoleCodes.Philanthropy),
             user);
     }
 
     [Theory]
-    [InlineData(RoleCodes.Supply)]
+    [InlineData(RoleCodes.Philanthropy)]
     [InlineData(RoleCodes.SupplyDirector)]
     [InlineData(RoleCodes.Finance)]
+    [InlineData(RoleCodes.ExecutiveDirector)]
     [InlineData(RoleCodes.Admin)]
     public async Task Me_ReturnsTheRoleOfTheAccount(string role)
     {
@@ -53,7 +54,7 @@ public class AuthenticationTests(PermissionsApiFactory factory) : IClassFixture<
     [Fact]
     public async Task Me_ReturnsTheNewRole_OnTheNextRequestAfterARoleChange()
     {
-        await factory.ReplaceUsersWithAsync(RoleCodes.Supply);
+        await factory.ReplaceUsersWithAsync(RoleCodes.Philanthropy);
         var token = factory.CreateToken();
         var before = await (await GetMeAsync(token)).Content.ReadFromJsonAsync<CurrentUserDto>();
 
@@ -65,13 +66,13 @@ public class AuthenticationTests(PermissionsApiFactory factory) : IClassFixture<
 
         var after = await (await GetMeAsync(token)).Content.ReadFromJsonAsync<CurrentUserDto>();
 
-        Assert.Equal((RoleCodes.Supply, RoleCodes.Admin), (before?.Role, after?.Role));
+        Assert.Equal((RoleCodes.Philanthropy, RoleCodes.Admin), (before?.Role, after?.Role));
     }
 
     [Fact]
     public async Task Me_ReturnsPreferredUsernameAsEmail_WhenEmailClaimIsMissing()
     {
-        await factory.ReplaceUsersWithAsync(RoleCodes.Supply);
+        await factory.ReplaceUsersWithAsync(RoleCodes.Philanthropy);
 
         var response = await GetMeAsync(factory.CreateToken(email: null));
 

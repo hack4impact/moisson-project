@@ -43,9 +43,9 @@ Cliquer sur **Modifier**, puis sur **Retirer de la grille**. Les imports qui uti
 
 | Classe | Signification | Pourcentage |
 | --- | --- | --- |
-| A | Très bon | 100 %, fixe |
-| B | Bon | 50 % par défaut, de 50 % à 75 % |
-| C | Plus bon | 0 %, fixe |
+| A | Bon | 100 %, fixe |
+| B | Moyen | 50 % par défaut, de 50 % à 75 % |
+| C | Mauvais | 0 %, fixe |
 
 Seule la classe B se modifie, avec **Modifier** dans la section **Classes de qualité**. Le changement s'applique aux prochains dons.
 

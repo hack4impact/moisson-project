@@ -1,6 +1,6 @@
 # Roles and permissions
 
-Each employee who uses the app has one role, which matches their department. The role decides what the employee can see and do. This page lists the roles and what each one is allowed to do, as defined in the PRD.
+Each employee who uses the app has one role, which matches their department. The role decides what the employee can see and do. This page lists the roles and what each one is allowed to do, as defined in the PRD and confirmed by Moisson Montréal.
 
 ## Who decides what
 
@@ -16,52 +16,56 @@ The check always happens on the server. Hiding a button in the desktop app is on
 
 | Department | Role in the app |
 | --- | --- |
-| Supply | Supply |
+| Philanthropy | Philanthropy |
 | Supply management | Supply Director |
 | Finance | Finance |
+| General management | Executive Director |
 | Administration of the app | Admin |
 
-The department names above come from the PRD. The admin chooses the role that matches the employee's department when they add them to the app. Roles that IT might set in Microsoft 365 are not used.
+The departments and the three approvals follow the PRD and the process confirmed by Moisson Montréal in December 2026. The admin chooses the role that matches the employee's department when they add them to the app. Roles that IT might set in Microsoft 365 are not used.
 
 ## What each role can do
 
 | Role | What it can do |
 | --- | --- |
-| Supply | Import donations from Business Central, link a donation to a donor, manage donors, prepare a receipt, issue it once approved, generate the PDF |
-| Supply Director | Everything Supply can do, plus approve or refuse a receipt (first level) |
+| Philanthropy | Enter donations by hand or import them from Business Central, link a donation to a donor, manage donors, prepare a receipt, issue it once approved, generate the PDF to send it to the donor |
+| Supply Director | Approve or refuse a receipt (first level) |
 | Finance | Approve or refuse a receipt (second level), view the history, export the data |
+| Executive Director | Approve or refuse a receipt (third and last level), view the history |
 | Admin | Everything above, plus manage accounts, the price grid and the quality percentages |
 
 ## Permissions table
 
-| Permission | Supply | Supply Director | Finance | Admin |
-| --- | :---: | :---: | :---: | :---: |
-| Import donations and link them to donors | ✓ | ✓ | | ✓ |
-| Manage donors | ✓ | ✓ | | ✓ |
-| Prepare, issue and generate receipts | ✓ | ✓ | | ✓ |
-| Approve or refuse a receipt (first level) | | ✓ | | ✓ |
-| Approve or refuse a receipt (second level) | | | ✓ | ✓ |
-| View the history | | | ✓ | ✓ |
-| Export the data | | | ✓ | ✓ |
-| Manage accounts | | | | ✓ |
-| Manage the price grid | | | | ✓ |
-| Manage the quality percentages | | | | ✓ |
+| Permission | Philanthropy | Supply Director | Finance | Executive Director | Admin |
+| --- | :---: | :---: | :---: | :---: | :---: |
+| Enter or import donations and link them to donors | ✓ | | | | ✓ |
+| Manage donors | ✓ | | | | ✓ |
+| Prepare, issue and generate receipts | ✓ | | | | ✓ |
+| Approve or refuse a receipt (first level) | | ✓ | | | ✓ |
+| Approve or refuse a receipt (second level) | | | ✓ | | ✓ |
+| Approve or refuse a receipt (third level) | | | | ✓ | ✓ |
+| View the history | | | ✓ | ✓ | ✓ |
+| Export the data | | | ✓ | | ✓ |
+| Manage accounts | | | | | ✓ |
+| Manage the price grid | | | | | ✓ |
+| Manage the quality percentages | | | | | ✓ |
 
-Every role takes part in the life of a receipt (Supply prepares it, two levels approve it, Supply issues it and corrects it), so every employee with an active account can read the list and the detail of the receipts. "View the history" and "Export the data" are what the PRD gives to Finance: in the API, the export is the only one that needs its own permission.
+Every role takes part in the life of a receipt (Philanthropy prepares it, three directors approve it, Philanthropy issues it and corrects it), so every employee with an active account can read the list and the detail of the receipts. "View the history" and "Export the data" are what the PRD gives to Finance: in the API, the export is the only one that needs its own permission.
 
 ## Navigation of each role
 
-| Screen | Supply | Supply Director | Finance | Admin |
-| --- | :---: | :---: | :---: | :---: |
-| Accueil, Donateurs, Historique, Demandes en cours, Grilles de prix | ✓ | ✓ | ✓ | ✓ |
-| + Nouveau don (import, matching, manual entry) | ✓ | ✓ | | ✓ |
-| Add or change a donor | ✓ | ✓ | | ✓ |
-| Correct a draft, submit, issue, cancel, replace, PDF | ✓ | ✓ | | ✓ |
-| Approve or refuse, first level | | ✓ | | ✓ |
-| Approve or refuse, second level | | | ✓ | ✓ |
-| Export to CSV | | | ✓ | ✓ |
-| Change the price grid and the percentages | | | | ✓ |
-| Comptes | | | | ✓ |
+| Screen | Philanthropy | Supply Director | Finance | Executive Director | Admin |
+| --- | :---: | :---: | :---: | :---: | :---: |
+| Accueil, Donateurs, Historique, Demandes en cours, Grilles de prix | ✓ | ✓ | ✓ | ✓ | ✓ |
+| + Nouveau don (import, matching, manual entry) | ✓ | | | | ✓ |
+| Add or change a donor | ✓ | | | | ✓ |
+| Correct a draft, submit, issue, cancel, replace, PDF | ✓ | | | | ✓ |
+| Approve or refuse, first level | | ✓ | | | ✓ |
+| Approve or refuse, second level | | | ✓ | | ✓ |
+| Approve or refuse, third level | | | | ✓ | ✓ |
+| Export to CSV | | | ✓ | | ✓ |
+| Change the price grid and the percentages | | | | | ✓ |
+| Comptes | | | | | ✓ |
 
 ```mermaid
 flowchart LR
@@ -70,7 +74,7 @@ flowchart LR
     Home --> History[Historique]
     Home --> Requests[Demandes en cours]
     Home --> Prices[Grilles de prix]
-    Home -->|Supply, Supply Director, Admin| NewDonation[Nouveau don]
+    Home -->|Philanthropy, Admin| NewDonation[Nouveau don]
     Home -->|Admin| Accounts[Comptes]
     NewDonation --> Receipt[Détail du don]
     Requests --> Receipt
@@ -114,7 +118,7 @@ Use the constants in `Permissions`, never a role name. The roles allowed for eac
 
 | Piece | Location | Role |
 | --- | --- | --- |
-| `RoleCodes` | `src/MoissonMontreal.Core/Authorization/` | The four role codes, the same as the `code` column of the `roles` table |
+| `RoleCodes` | `src/MoissonMontreal.Core/Authorization/` | The five role codes, the same as the `code` column of the `roles` table |
 | `Permissions` | `src/MoissonMontreal.Core/Authorization/` | The permissions and the roles allowed for each one |
 | `PermissionPolicies` | `src/MoissonMontreal.Api/Authorization/` | Creates one authorization policy per permission |
 | `PermissionHandler` | `src/MoissonMontreal.Api/Authorization/` | Allows the request when the employee's role is in the list, otherwise the API answers 403 |
@@ -132,5 +136,5 @@ The Microsoft account is linked by `UserLookupService`, called from `PermissionH
 
 ## Open points
 
-- With "Admin can do everything", the same Admin can approve a receipt at both levels, as long as they did not prepare, correct or submit it (see [receipt-statuses.md](../database/receipt-statuses.md)).
+- With "Admin can do everything", the same Admin can approve a receipt at every level, as long as they did not prepare, correct or submit it (see [receipt-statuses.md](../database/receipt-statuses.md)).
 - The app cannot reset the Microsoft link of an account yet (empty `entra_object_id`), for example when IT recreates an employee's Microsoft account. To discuss with the team: an action for this in the account management screen.

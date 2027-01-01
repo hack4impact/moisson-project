@@ -148,6 +148,7 @@ public partial class CalculationViewModel : ViewModelBase
     {
         ReceiptStatus.PendingSupplyApproval => "Première approbation : direction de l'approvisionnement",
         ReceiptStatus.PendingFinanceApproval => "Deuxième approbation : finances",
+        ReceiptStatus.PendingExecutiveApproval => "Troisième approbation : direction générale",
         _ => string.Empty,
     };
 
@@ -164,7 +165,7 @@ public partial class CalculationViewModel : ViewModelBase
     public bool CanSubmit => Can(ReceiptAction.Submit);
 
     /// <summary><c>true</c> when the employee can approve or refuse now.</summary>
-    public bool CanDecide => Can(ReceiptAction.ApproveLevel1) || Can(ReceiptAction.ApproveLevel2);
+    public bool CanDecide => Can(ReceiptAction.ApproveLevel1) || Can(ReceiptAction.ApproveLevel2) || Can(ReceiptAction.ApproveLevel3);
 
     /// <summary><c>true</c> when the receipt can be issued.</summary>
     public bool CanIssue => Can(ReceiptAction.Issue);
@@ -280,16 +281,16 @@ public partial class CalculationViewModel : ViewModelBase
     /// <summary>Approves the receipt.</summary>
     [RelayCommand]
     private Task ApproveAsync() => RunAsync(() => ApplyAsync(
-        Can(ReceiptAction.ApproveLevel1) ? ReceiptAction.ApproveLevel1 : ReceiptAction.ApproveLevel2, null, "Le don a été approuvé."));
+        FirstAllowed(ReceiptAction.ApproveLevel1, ReceiptAction.ApproveLevel2, ReceiptAction.ApproveLevel3), null, "Le don a été approuvé."));
 
     /// <summary>Asks for the changes to make.</summary>
     [RelayCommand]
     private void Refuse()
     {
-        var action = Can(ReceiptAction.RefuseLevel1) ? ReceiptAction.RefuseLevel1 : ReceiptAction.RefuseLevel2;
+        var action = FirstAllowed(ReceiptAction.RefuseLevel1, ReceiptAction.RefuseLevel2, ReceiptAction.RefuseLevel3);
         Ask(new PendingAction(
             "Demander des modifications",
-            "Le don retourne à l'équipe de l'approvisionnement, avec votre message. Il repassera ensuite par les deux approbations.",
+            "Le don retourne à l'équipe de la philanthropie, avec votre message. Il repassera ensuite par les trois approbations.",
             "Envoyer la demande",
             true,
             reason => ApplyAsync(action, reason, "La demande de modifications a été envoyée.")));
@@ -465,6 +466,11 @@ public partial class CalculationViewModel : ViewModelBase
     /// Tells whether the employee can do an action now.
     /// </summary>
     private bool Can(ReceiptAction action) => Receipt?.AllowedActions.Contains(action) == true;
+
+    /// <summary>
+    /// Gives the first of these actions that the employee can do now, or the last one.
+    /// </summary>
+    private ReceiptAction FirstAllowed(params ReceiptAction[] actions) => actions.Where(Can).DefaultIfEmpty(actions[^1]).First();
 
     /// <summary>
     /// Opens the confirmation of an action.

@@ -11,7 +11,7 @@ The format below comes from a real purchase order exported from Business Central
 | File | Excel workbook (.xlsx), 10 MB at most |
 | Sheet | `Lignes`, one row per line of the purchase order, headers on the first row |
 | Encoding and separators | None to handle: an .xlsx file is a zipped set of XML files in UTF-8, so accents such as in `Qualité` are always read correctly. A CSV or text file renamed to .xlsx is refused |
-| Columns read | `Type`, `N°`, `Description`, `Quantité`, `Code d'unité de mesure`, `Qualité du test`, and `N° ligne` when the export has it. Columns are found by their header, so their order does not matter and other columns, such as `Code d'emplacement`, are ignored. The straight and curly apostrophes are the same |
+| Columns read | `Type`, `N°`, `Description`, `Quantité`, `Code d'unité de mesure`, `Qualité du test`, and `Poids de la ligne` and `N° ligne` when the export has them. Columns are found by their header, so their order does not matter and other columns, such as `Code d'emplacement`, are ignored. The straight and curly apostrophes are the same |
 | Numbers | A quantity saved as a number, or as text with a comma or a dot (`48,5` or `48.5`). At most 2 decimals |
 | Dates | The export has no date on its lines. The date of the donation is entered with the file (see Running an import) |
 | Donor | The export has no donor on its lines. The donor's Business Central code is entered with the file |
@@ -35,7 +35,13 @@ The operations team writes the quality of each line in `Qualité du test`. It is
 | Moyen | B | the default percentage of class B (50 %) |
 | Mauvais | C | 0 % |
 
-This correspondence is still to confirm with Moisson Montréal. It is written in one place, [BusinessCentralQuality.cs](../../src/MoissonMontreal.Core/Donations/BusinessCentralQuality.cs).
+Moisson Montréal confirmed that it uses Bon and Moyen. That Moyen is worth 50 % is still to confirm. This correspondence is written in one place, [BusinessCentralQuality.cs](../../src/MoissonMontreal.Core/Donations/BusinessCentralQuality.cs).
+
+Some exports have no quality at all. The employee then chooses Bon or Moyen for the lines that have none (`defaultQuality`), and can correct each line on the draft of the receipt. Without a choice, these lines are rejected with `MissingQuality`.
+
+### Weight
+
+Prices are per kg (issue #28). A line in another unit, such as 100 `CA` (cases), uses the weight of `Poids de la ligne`, rounded to 2 decimals, as its quantity in kg. In the real exports, a line already in kg has the same number in `Quantité` and `Poids de la ligne`, which shows that the column is the total weight of the line. To confirm with Moisson Montréal, with one more question: when the quantity received differs from the quantity ordered, whether the weight is the one received.
 
 ### Edge cases
 
@@ -46,7 +52,7 @@ This correspondence is still to confirm with Moisson Montréal. It is written in
 | A negative or zero quantity, such as a return | Rejected with `NegativeQuantity`. A return is not a donation |
 | The same item on several lines, such as 8 lines of Poivron | Each line is a separate donation |
 | A cell with an Excel error, such as `#DIV/0!` | Rejected with `ExcelError` |
-| A line that is not in kg, such as `CA` | Rejected with `UnitMismatch`. Prices are per kg (issue #28), and how to turn a case into kg is still open |
+| A line that is not in kg, such as `CA` | Read with its weight (see Weight). Rejected with `UnitMismatch` when the weight is missing, zero or not a number |
 | Total rows | None in the real export. A total row would have an empty or non-article type and be rejected |
 
 ### Uniqueness key of a line
@@ -60,7 +66,7 @@ The key is unique in the database, so a line can become only one donation.
 
 ## Running an import
 
-`POST api/donation-imports` with a form (`multipart/form-data`), for the Supply, Supply Director and Admin roles (ManageDonations permission):
+`POST api/donation-imports` with a form (`multipart/form-data`), for the Philanthropy and Admin roles (ManageDonations permission):
 
 | Field | Example |
 | --- | --- |
@@ -69,6 +75,7 @@ The key is unique in the database, so a line can become only one donation.
 | `documentNumber` | `COMA-000295` |
 | `donationDate` | `2026-11-15` |
 | `confirmDuplicate` | `true` only to import again a file that was already imported |
+| `defaultQuality` | `Bon` or `Moyen`, for the lines that have no quality in the file. Optional |
 
 The import then:
 
@@ -91,12 +98,12 @@ Valid lines are imported and invalid lines are rejected with their reason. If an
 | InvalidQuantity | The quantity is not a number with at most 2 decimals |
 | NegativeQuantity | The quantity is zero or negative |
 | MissingUnit | The unit is empty |
-| MissingQuality | The quality is empty |
+| MissingQuality | The quality is empty and no quality was chosen for these lines |
 | UnknownQuality | The quality is not Bon, Moyen or Mauvais |
 | UnknownDonor | No donor has the Business Central code entered |
 | UnmappedItem | The item code has no confirmed mapping to a catalog item |
 | InactiveCatalogItem | The item is mapped to a catalog item that is no longer in the price grid |
-| UnitMismatch | The line is not in kg, the unit of every price, or its unit differs from the unit of the catalog item |
+| UnitMismatch | The line is not in kg and has no weight, or its unit differs from the unit of the catalog item |
 | NoPriceOnDate | The catalog item has no price on the donation date |
 
 ### The report and its endpoints

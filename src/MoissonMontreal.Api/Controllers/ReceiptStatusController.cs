@@ -25,7 +25,7 @@ public class ReceiptStatusController(ReceiptStatusService statuses) : Controller
         ApplyAsync(receiptId, ReceiptAction.Submit, null, cancellationToken);
 
     /// <summary>
-    /// Gives the first approval, by Supply.
+    /// Gives the first approval, by the supply director.
     /// </summary>
     [HttpPost("approve-level-1")]
     [Authorize(Policy = Permissions.ApproveReceiptsLevel1)]
@@ -57,6 +57,23 @@ public class ReceiptStatusController(ReceiptStatusService statuses) : Controller
     public Task<ActionResult<ReceiptStatusChangeDto>> RefuseLevel2(
         Guid receiptId, ReceiptReasonRequest request, CancellationToken cancellationToken) =>
         ApplyAsync(receiptId, ReceiptAction.RefuseLevel2, request.Reason, cancellationToken);
+
+    /// <summary>
+    /// Gives the third and last approval, by the executive director.
+    /// </summary>
+    [HttpPost("approve-level-3")]
+    [Authorize(Policy = Permissions.ApproveReceiptsLevel3)]
+    public Task<ActionResult<ReceiptStatusChangeDto>> ApproveLevel3(Guid receiptId, CancellationToken cancellationToken) =>
+        ApplyAsync(receiptId, ReceiptAction.ApproveLevel3, null, cancellationToken);
+
+    /// <summary>
+    /// Refuses at the third approval, with a reason. The receipt returns to draft.
+    /// </summary>
+    [HttpPost("refuse-level-3")]
+    [Authorize(Policy = Permissions.ApproveReceiptsLevel3)]
+    public Task<ActionResult<ReceiptStatusChangeDto>> RefuseLevel3(
+        Guid receiptId, ReceiptReasonRequest request, CancellationToken cancellationToken) =>
+        ApplyAsync(receiptId, ReceiptAction.RefuseLevel3, request.Reason, cancellationToken);
 
     /// <summary>
     /// Issues an approved receipt with its number. Answers 422 when a value required on a tax receipt is missing.

@@ -135,8 +135,8 @@ public class DonationImportMigrationTests(PostgresFixture postgres) : IClassFixt
     {
         await using var context = CreateContext();
         await context.Database.MigrateAsync();
-        var roleId = await context.Roles.Where(r => r.Code == RoleCodes.Supply).Select(r => r.Id).SingleAsync();
-        var user = new User { Email = $"{Guid.NewGuid():N}@moissonmontreal.org", DisplayName = "Sam Supply", RoleId = roleId };
+        var roleId = await context.Roles.Where(r => r.Code == RoleCodes.Philanthropy).Select(r => r.Id).SingleAsync();
+        var user = new User { Email = $"{Guid.NewGuid():N}@moissonmontreal.org", DisplayName = "Sam Philanthropy", RoleId = roleId };
         var donor = new Donor { Name = "Boulangerie Saint-Laurent" };
         context.Users.Add(user);
         context.Donors.Add(donor);

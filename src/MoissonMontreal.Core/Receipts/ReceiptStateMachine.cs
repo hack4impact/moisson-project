@@ -13,6 +13,7 @@ public static class ReceiptStateMachine
         ReceiptStatus.Draft,
         ReceiptStatus.PendingSupplyApproval,
         ReceiptStatus.PendingFinanceApproval,
+        ReceiptStatus.PendingExecutiveApproval,
         ReceiptStatus.Approved,
         ReceiptStatus.Issued,
     ];
@@ -25,8 +26,10 @@ public static class ReceiptStateMachine
         new(ReceiptStatus.Draft, ReceiptAction.Submit, ReceiptStatus.PendingSupplyApproval, Permissions.ManageReceipts),
         new(ReceiptStatus.PendingSupplyApproval, ReceiptAction.ApproveLevel1, ReceiptStatus.PendingFinanceApproval, Permissions.ApproveReceiptsLevel1, ForbiddenToSubmitter: true),
         new(ReceiptStatus.PendingSupplyApproval, ReceiptAction.RefuseLevel1, ReceiptStatus.Draft, Permissions.ApproveReceiptsLevel1, RequiresReason: true),
-        new(ReceiptStatus.PendingFinanceApproval, ReceiptAction.ApproveLevel2, ReceiptStatus.Approved, Permissions.ApproveReceiptsLevel2, ForbiddenToSubmitter: true),
+        new(ReceiptStatus.PendingFinanceApproval, ReceiptAction.ApproveLevel2, ReceiptStatus.PendingExecutiveApproval, Permissions.ApproveReceiptsLevel2, ForbiddenToSubmitter: true),
         new(ReceiptStatus.PendingFinanceApproval, ReceiptAction.RefuseLevel2, ReceiptStatus.Draft, Permissions.ApproveReceiptsLevel2, RequiresReason: true),
+        new(ReceiptStatus.PendingExecutiveApproval, ReceiptAction.ApproveLevel3, ReceiptStatus.Approved, Permissions.ApproveReceiptsLevel3, ForbiddenToSubmitter: true),
+        new(ReceiptStatus.PendingExecutiveApproval, ReceiptAction.RefuseLevel3, ReceiptStatus.Draft, Permissions.ApproveReceiptsLevel3, RequiresReason: true),
         new(ReceiptStatus.Approved, ReceiptAction.Issue, ReceiptStatus.Issued, Permissions.ManageReceipts),
         .. CancellableStatuses.Select(status =>
             new ReceiptTransition(status, ReceiptAction.Cancel, ReceiptStatus.Cancelled, Permissions.ManageReceipts, RequiresReason: true)),

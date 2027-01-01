@@ -185,9 +185,10 @@ public class CatalogEndpointTests(CatalogApiFactory factory) : IClassFixture<Cat
     }
 
     [Theory]
-    [InlineData(RoleCodes.Supply)]
+    [InlineData(RoleCodes.Philanthropy)]
     [InlineData(RoleCodes.SupplyDirector)]
     [InlineData(RoleCodes.Finance)]
+    [InlineData(RoleCodes.ExecutiveDirector)]
     public async Task Create_ReturnsForbidden_WhenRoleCannotManageThePriceGrid(string role)
     {
         using var client = await CreateClientAsync(role);
@@ -202,7 +203,7 @@ public class CatalogEndpointTests(CatalogApiFactory factory) : IClassFixture<Cat
     {
         using var adminClient = await CreateClientAsync();
         var created = await CreateAsync(adminClient, Request(code: "BC-NO-EDIT"));
-        using var client = await CreateClientAsync(RoleCodes.Supply);
+        using var client = await CreateClientAsync(RoleCodes.Philanthropy);
 
         var response = await client.PutAsJsonAsync($"/api/catalog-items/{created.Id}", Request(name: "Pain bio", code: "BC-NO-EDIT"));
 
@@ -212,7 +213,7 @@ public class CatalogEndpointTests(CatalogApiFactory factory) : IClassFixture<Cat
     [Fact]
     public async Task List_ReturnsOk_WhenRoleCannotManageThePriceGrid()
     {
-        using var client = await CreateClientAsync(RoleCodes.Supply);
+        using var client = await CreateClientAsync(RoleCodes.Philanthropy);
 
         var response = await client.GetAsync("/api/catalog-items");
 

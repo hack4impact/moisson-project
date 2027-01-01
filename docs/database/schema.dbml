@@ -262,7 +262,7 @@ Table receipts {
 
   checks {
     `total_amount >= 0` [name: 'ck_receipts_total_amount_not_negative']
-    `status IN ('Draft', 'PendingSupplyApproval', 'PendingFinanceApproval', 'Approved', 'Issued', 'Cancelled')` [name: 'ck_receipts_status_valid']
+    `status IN ('Draft', 'PendingSupplyApproval', 'PendingFinanceApproval', 'PendingExecutiveApproval', 'Approved', 'Issued', 'Cancelled')` [name: 'ck_receipts_status_valid']
     `receipt_number ~ '^DEN_[0-9]{6}$'` [name: 'ck_receipts_receipt_number_format']
     `status <> 'Issued' OR receipt_number IS NOT NULL` [name: 'ck_receipts_issued_has_receipt_number']
     `status IN ('Issued', 'Cancelled') OR receipt_number IS NULL` [name: 'ck_receipts_receipt_number_only_once_issued']
@@ -290,8 +290,8 @@ Table receipt_status_changes {
   }
 
   checks {
-    `from_status IN ('Draft', 'PendingSupplyApproval', 'PendingFinanceApproval', 'Approved', 'Issued', 'Cancelled')` [name: 'ck_receipt_status_changes_from_status_valid']
-    `to_status IN ('Draft', 'PendingSupplyApproval', 'PendingFinanceApproval', 'Approved', 'Issued', 'Cancelled')` [name: 'ck_receipt_status_changes_to_status_valid']
+    `from_status IN ('Draft', 'PendingSupplyApproval', 'PendingFinanceApproval', 'PendingExecutiveApproval', 'Approved', 'Issued', 'Cancelled')` [name: 'ck_receipt_status_changes_from_status_valid']
+    `to_status IN ('Draft', 'PendingSupplyApproval', 'PendingFinanceApproval', 'PendingExecutiveApproval', 'Approved', 'Issued', 'Cancelled')` [name: 'ck_receipt_status_changes_to_status_valid']
     `from_status <> to_status` [name: 'ck_receipt_status_changes_status_differs']
     `length(reason) > 0` [name: 'ck_receipt_status_changes_reason_not_empty']
     `to_status NOT IN ('Draft', 'Cancelled') OR reason IS NOT NULL` [name: 'ck_receipt_status_changes_reason_required']
@@ -557,10 +557,11 @@ TableGroup price_grid {
 }
 
 Records roles(id, code, name) {
-  1, 'Supply', 'Supply'
+  1, 'Philanthropy', 'Philanthropy'
   2, 'SupplyDirector', 'Supply Director'
   3, 'Finance', 'Finance'
   4, 'Admin', 'Admin'
+  5, 'ExecutiveDirector', 'Executive Director'
 }
 
 Records receipt_number_counters(series, last_number) {

@@ -33,9 +33,10 @@ public class CatalogImportEndpointTests(CatalogApiFactory factory) : IClassFixtu
     }
 
     [Theory]
-    [InlineData(RoleCodes.Supply)]
+    [InlineData(RoleCodes.Philanthropy)]
     [InlineData(RoleCodes.SupplyDirector)]
     [InlineData(RoleCodes.Finance)]
+    [InlineData(RoleCodes.ExecutiveDirector)]
     public async Task Import_ReturnsForbidden_WhenRoleCannotManageThePriceGrid(string role)
     {
         using var client = await CreateClientAsync(role);

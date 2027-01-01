@@ -13,9 +13,10 @@ public class ActiveAccountTests(PermissionsApiFactory factory) : IClassFixture<P
     private const string DefaultPolicyRoute = "/api/catalog-items";
 
     [Theory]
-    [InlineData(RoleCodes.Supply)]
+    [InlineData(RoleCodes.Philanthropy)]
     [InlineData(RoleCodes.SupplyDirector)]
     [InlineData(RoleCodes.Finance)]
+    [InlineData(RoleCodes.ExecutiveDirector)]
     [InlineData(RoleCodes.Admin)]
     public async Task DefaultRoute_IsAllowed_ForAnActiveAccountOfAnyRole(string role)
     {
@@ -64,7 +65,7 @@ public class ActiveAccountTests(PermissionsApiFactory factory) : IClassFixture<P
     [Fact]
     public async Task AnAccountDeactivatedWhileItsTokenIsStillValid_IsRefusedOnItsNextRequest()
     {
-        await factory.ReplaceUsersWithAsync(RoleCodes.Supply);
+        await factory.ReplaceUsersWithAsync(RoleCodes.Philanthropy);
         var token = factory.CreateToken();
         var before = await GetAsync(DefaultPolicyRoute, token);
 

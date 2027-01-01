@@ -60,6 +60,7 @@ public static class ReceiptCsv
         ReceiptStatus.Draft => "Brouillon",
         ReceiptStatus.PendingSupplyApproval => "En attente de la direction de l'approvisionnement",
         ReceiptStatus.PendingFinanceApproval => "En attente des finances",
+        ReceiptStatus.PendingExecutiveApproval => "En attente de la direction générale",
         ReceiptStatus.Approved => "Approuvé",
         ReceiptStatus.Issued => "Émis",
         _ => "Annulé",

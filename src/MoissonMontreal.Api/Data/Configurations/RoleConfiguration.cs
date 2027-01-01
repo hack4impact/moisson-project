@@ -5,7 +5,7 @@ using MoissonMontreal.Core.Entities;
 namespace MoissonMontreal.Api.Data.Configurations;
 
 /// <summary>
-/// Database rules of the roles table and the four roles inserted by the migration.
+/// Database rules of the roles table and the roles inserted by the migrations.
 /// </summary>
 public class RoleConfiguration : IEntityTypeConfiguration<Role>
 {
@@ -24,9 +24,10 @@ public class RoleConfiguration : IEntityTypeConfiguration<Role>
         builder.HasIndex(r => r.Name).IsUnique();
 
         builder.HasData(
-            new Role { Id = 1, Code = "Supply", Name = "Supply" },
+            new Role { Id = 1, Code = "Philanthropy", Name = "Philanthropy" },
             new Role { Id = 2, Code = "SupplyDirector", Name = "Supply Director" },
             new Role { Id = 3, Code = "Finance", Name = "Finance" },
-            new Role { Id = 4, Code = "Admin", Name = "Admin" });
+            new Role { Id = 4, Code = "Admin", Name = "Admin" },
+            new Role { Id = 5, Code = "ExecutiveDirector", Name = "Executive Director" });
     }
 }

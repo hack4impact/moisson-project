@@ -19,9 +19,10 @@ namespace MoissonMontreal.Tests.Api;
 [Trait("Category", "Integration")]
 public class ReceiptDocumentEndpointTests(PermissionsApiFactory factory) : IClassFixture<PermissionsApiFactory>, IAsyncLifetime
 {
-    private static readonly Employee Supply = new(RoleCodes.Supply, "Sam Supply", "cccccccc-0000-0000-0000-000000000001");
+    private static readonly Employee Philanthropy = new(RoleCodes.Philanthropy, "Sam Philanthropy", "cccccccc-0000-0000-0000-000000000001");
     private static readonly Employee Director = new(RoleCodes.SupplyDirector, "Dana Director", "cccccccc-0000-0000-0000-000000000002");
     private static readonly Employee Finance = new(RoleCodes.Finance, "Fred Finance", "cccccccc-0000-0000-0000-000000000003");
+    private static readonly Employee Executive = new(RoleCodes.ExecutiveDirector, "Erin Executive", "cccccccc-0000-0000-0000-000000000005");
 
     private static readonly DateOnly November1 = new(2026, 11, 1);
     private static readonly DateOnly November3 = new(2026, 11, 3);
@@ -30,12 +31,12 @@ public class ReceiptDocumentEndpointTests(PermissionsApiFactory factory) : IClas
     public async Task InitializeAsync()
     {
         await using var context = factory.CreateDbContext();
-        if (await context.Users.AnyAsync(u => u.Email == Supply.Email))
+        if (await context.Users.AnyAsync(u => u.Email == Philanthropy.Email))
         {
             return;
         }
 
-        foreach (var employee in new[] { Supply, Director, Finance })
+        foreach (var employee in new[] { Philanthropy, Director, Finance, Executive })
         {
             context.Users.Add(new User
             {
@@ -57,21 +58,21 @@ public class ReceiptDocumentEndpointTests(PermissionsApiFactory factory) : IClas
         var receiptId = await CreateValuedReceiptAsync("Épicerie Côté & Fils");
 
         await ApproveAsync(receiptId);
-        var issue = await PostAsync(Supply, receiptId, "issue");
+        var issue = await PostAsync(Philanthropy, receiptId, "issue");
         var number = (await issue.Content.ReadFromJsonAsync<ReceiptStatusChangeDto>())?.ReceiptNumber;
-        var response = await GetPdfAsync(Supply, receiptId);
+        var response = await GetPdfAsync(Philanthropy, receiptId);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("application/pdf", response.Content.Headers.ContentType?.MediaType);
         Assert.Equal($"{number}.pdf", response.Content.Headers.ContentDisposition?.FileNameStar ?? response.Content.Headers.ContentDisposition?.FileName);
         var text = PdfText.Read(await response.Content.ReadAsByteArrayAsync());
-        // Bread: 12.50 kg × $4.00 × 50 % (class B default) = $25.00. Cheese: 3 kg × $10.00 × 100 % = $30.00. Total $55.00.
+        // The receipt shows the total only, never the calculation. Bread: 12.50 kg × $4.00 × 50 % (class B default) = $25.00. Cheese: 3 kg × $10.00 × 100 % = $30.00. Total $55.00.
         Assert.Contains(number!, text.All);
         Assert.Contains("Épicerie Côté & Fils", text.All);
-        Assert.Contains("Pain de blé", text.All);
-        Assert.Contains("Fromage cheddar", text.All);
-        Assert.Contains("25,00 $", text.All);
-        Assert.Contains("30,00 $", text.All);
+        Assert.Contains("Denrées alimentaires", text.All);
+        Assert.DoesNotContain("Pain de blé", text.All);
+        Assert.DoesNotContain("25,00 $", text.All);
+        Assert.DoesNotContain("30,00 $", text.All);
         Assert.Contains("55,00 $", text.All);
         Assert.Contains("2026-11-03 au / to 2026-11-10", text.All);
         Assert.Contains(TestReceiptIssuer.RegistrationNumber, text.All);
@@ -83,7 +84,7 @@ public class ReceiptDocumentEndpointTests(PermissionsApiFactory factory) : IClas
     {
         var receiptId = await CreateValuedReceiptAsync("Boulangerie Saint-Éloi");
         await ApproveAsync(receiptId);
-        await PostAsync(Supply, receiptId, "issue");
+        await PostAsync(Philanthropy, receiptId, "issue");
 
         await using (var context = factory.CreateDbContext())
         {
@@ -95,14 +96,15 @@ public class ReceiptDocumentEndpointTests(PermissionsApiFactory factory) : IClas
             await context.FoodItems.Where(f => f.DonorId == donorId).ExecuteUpdateAsync(f => f.SetProperty(x => x.Name, "Nom modifié"));
         }
 
-        var text = PdfText.Read(await (await GetPdfAsync(Supply, receiptId)).Content.ReadAsByteArrayAsync());
+        var text = PdfText.Read(await (await GetPdfAsync(Philanthropy, receiptId)).Content.ReadAsByteArrayAsync());
 
         Assert.Contains("Boulangerie Saint-Éloi", text.All);
         Assert.Contains("4500, boulevard Saint-Laurent", text.All);
         Assert.Contains("H2T 1R2", text.All);
-        Assert.Contains("Pain de blé", text.All);
         Assert.DoesNotContain("Nouveau nom", text.All);
-        Assert.DoesNotContain("Nom modifié", text.All);
+
+        await using var verification = factory.CreateDbContext();
+        Assert.DoesNotContain("Nom modifié", await verification.ReceiptItems.Where(i => i.ReceiptId == receiptId).Select(i => i.Description).ToListAsync());
     }
 
     [Fact]
@@ -111,7 +113,7 @@ public class ReceiptDocumentEndpointTests(PermissionsApiFactory factory) : IClas
         var receiptId = await CreateValuedReceiptAsync("Ferme sans adresse", donor => donor.PostalCode = null);
         await ApproveAsync(receiptId);
 
-        var response = await PostAsync(Supply, receiptId, "issue");
+        var response = await PostAsync(Philanthropy, receiptId, "issue");
 
         Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
         var problem = await response.Content.ReadFromJsonAsync<JsonElement>();
@@ -128,10 +130,10 @@ public class ReceiptDocumentEndpointTests(PermissionsApiFactory factory) : IClas
     {
         var receiptId = await CreateValuedReceiptAsync("Ferme signée");
         await ApproveAsync(receiptId);
-        Assert.Equal(0, PdfText.Read(await (await GetPdfAsync(Supply, receiptId)).Content.ReadAsByteArrayAsync()).ImageCount);
+        Assert.Equal(0, PdfText.Read(await (await GetPdfAsync(Philanthropy, receiptId)).Content.ReadAsByteArrayAsync()).ImageCount);
 
-        await PostAsync(Supply, receiptId, "issue");
-        Assert.Equal(1, PdfText.Read(await (await GetPdfAsync(Supply, receiptId)).Content.ReadAsByteArrayAsync()).ImageCount);
+        await PostAsync(Philanthropy, receiptId, "issue");
+        Assert.Equal(1, PdfText.Read(await (await GetPdfAsync(Philanthropy, receiptId)).Content.ReadAsByteArrayAsync()).ImageCount);
 
         await using var context = factory.CreateDbContext();
         context.ReceiptSignatures.Add(new ReceiptSignature { Image = TestReceiptIssuer.OtherSignature });
@@ -150,7 +152,7 @@ public class ReceiptDocumentEndpointTests(PermissionsApiFactory factory) : IClas
         await context.Database.ExecuteSqlRawAsync("TRUNCATE receipt_signatures");
         try
         {
-            var response = await PostAsync(Supply, receiptId, "issue");
+            var response = await PostAsync(Philanthropy, receiptId, "issue");
 
             Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
             Assert.Contains("signature of the receipts is not configured", await response.Content.ReadAsStringAsync());
@@ -161,7 +163,7 @@ public class ReceiptDocumentEndpointTests(PermissionsApiFactory factory) : IClas
             await context.SaveChangesAsync();
         }
 
-        Assert.Equal(HttpStatusCode.OK, (await PostAsync(Supply, receiptId, "issue")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await PostAsync(Philanthropy, receiptId, "issue")).StatusCode);
     }
 
     [Fact]
@@ -172,8 +174,8 @@ public class ReceiptDocumentEndpointTests(PermissionsApiFactory factory) : IClas
         await ApproveAsync(incomplete);
         await ApproveAsync(complete);
 
-        await PostAsync(Supply, incomplete, "issue");
-        var number = (await (await PostAsync(Supply, complete, "issue")).Content.ReadFromJsonAsync<ReceiptStatusChangeDto>())?.ReceiptNumber;
+        await PostAsync(Philanthropy, incomplete, "issue");
+        var number = (await (await PostAsync(Philanthropy, complete, "issue")).Content.ReadFromJsonAsync<ReceiptStatusChangeDto>())?.ReceiptNumber;
 
         await using var context = factory.CreateDbContext();
         var last = await context.ReceiptNumberCounters.Where(c => c.Series == ReceiptNumber.Series).Select(c => c.LastNumber).SingleAsync();
@@ -185,7 +187,7 @@ public class ReceiptDocumentEndpointTests(PermissionsApiFactory factory) : IClas
     {
         var receiptId = await CreateValuedReceiptAsync("Ferme sans adresse", donor => donor.Address = null);
 
-        var response = await GetPdfAsync(Supply, receiptId);
+        var response = await GetPdfAsync(Philanthropy, receiptId);
 
         Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
         var problem = await response.Content.ReadFromJsonAsync<JsonElement>();
@@ -197,7 +199,7 @@ public class ReceiptDocumentEndpointTests(PermissionsApiFactory factory) : IClas
     {
         var receiptId = await CreateValuedReceiptAsync("Marché Jean-Talon");
 
-        var response = await GetPdfAsync(Supply, receiptId);
+        var response = await GetPdfAsync(Philanthropy, receiptId);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var text = PdfText.Read(await response.Content.ReadAsByteArrayAsync());
@@ -211,9 +213,9 @@ public class ReceiptDocumentEndpointTests(PermissionsApiFactory factory) : IClas
     {
         var receiptId = await CreateValuedReceiptAsync("Boulangerie à remplacer");
         await ApproveAsync(receiptId);
-        var number = (await (await PostAsync(Supply, receiptId, "issue")).Content.ReadFromJsonAsync<ReceiptStatusChangeDto>())?.ReceiptNumber;
+        var number = (await (await PostAsync(Philanthropy, receiptId, "issue")).Content.ReadFromJsonAsync<ReceiptStatusChangeDto>())?.ReceiptNumber;
 
-        var response = await PostAsync(Supply, receiptId, "replace", new ReceiptReasonRequest("Mauvaise adresse du donateur"));
+        var response = await PostAsync(Philanthropy, receiptId, "replace", new ReceiptReasonRequest("Mauvaise adresse du donateur"));
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var replacement = await response.Content.ReadFromJsonAsync<ReceiptReplacementDto>();
@@ -236,16 +238,16 @@ public class ReceiptDocumentEndpointTests(PermissionsApiFactory factory) : IClas
     {
         var receiptId = await CreateValuedReceiptAsync("Boulangerie à remplacer");
         await ApproveAsync(receiptId);
-        var number = (await (await PostAsync(Supply, receiptId, "issue")).Content.ReadFromJsonAsync<ReceiptStatusChangeDto>())?.ReceiptNumber;
-        var replacement = await (await PostAsync(Supply, receiptId, "replace", new ReceiptReasonRequest("Mauvaise quantité")))
+        var number = (await (await PostAsync(Philanthropy, receiptId, "issue")).Content.ReadFromJsonAsync<ReceiptStatusChangeDto>())?.ReceiptNumber;
+        var replacement = await (await PostAsync(Philanthropy, receiptId, "replace", new ReceiptReasonRequest("Mauvaise quantité")))
             .Content.ReadFromJsonAsync<ReceiptReplacementDto>();
 
-        await PostAsync(Supply, replacement!.ReplacementReceiptId, "submit");
+        await PostAsync(Philanthropy, replacement!.ReplacementReceiptId, "submit");
         await ApproveAsync(replacement.ReplacementReceiptId, alreadySubmitted: true);
-        var newNumber = (await (await PostAsync(Supply, replacement.ReplacementReceiptId, "issue")).Content.ReadFromJsonAsync<ReceiptStatusChangeDto>())?.ReceiptNumber;
+        var newNumber = (await (await PostAsync(Philanthropy, replacement.ReplacementReceiptId, "issue")).Content.ReadFromJsonAsync<ReceiptStatusChangeDto>())?.ReceiptNumber;
 
-        var replacementText = PdfText.Read(await (await GetPdfAsync(Supply, replacement.ReplacementReceiptId)).Content.ReadAsByteArrayAsync());
-        var cancelledText = PdfText.Read(await (await GetPdfAsync(Supply, receiptId)).Content.ReadAsByteArrayAsync());
+        var replacementText = PdfText.Read(await (await GetPdfAsync(Philanthropy, replacement.ReplacementReceiptId)).Content.ReadAsByteArrayAsync());
+        var cancelledText = PdfText.Read(await (await GetPdfAsync(Philanthropy, receiptId)).Content.ReadAsByteArrayAsync());
         Assert.NotEqual(number, newNumber);
         Assert.Contains(newNumber!, replacementText.All);
         Assert.Contains($"Ce reçu annule et remplace le reçu n° {number}", replacementText.All);
@@ -258,7 +260,7 @@ public class ReceiptDocumentEndpointTests(PermissionsApiFactory factory) : IClas
     {
         var receiptId = await CreateValuedReceiptAsync("Boulangerie en brouillon");
 
-        var response = await PostAsync(Supply, receiptId, "replace", new ReceiptReasonRequest("Erreur"));
+        var response = await PostAsync(Philanthropy, receiptId, "replace", new ReceiptReasonRequest("Erreur"));
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
     }
@@ -268,9 +270,9 @@ public class ReceiptDocumentEndpointTests(PermissionsApiFactory factory) : IClas
     {
         var receiptId = await CreateValuedReceiptAsync("Boulangerie sans raison");
         await ApproveAsync(receiptId);
-        await PostAsync(Supply, receiptId, "issue");
+        await PostAsync(Philanthropy, receiptId, "issue");
 
-        var response = await PostAsync(Supply, receiptId, "replace", new ReceiptReasonRequest("  "));
+        var response = await PostAsync(Philanthropy, receiptId, "replace", new ReceiptReasonRequest("  "));
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
@@ -288,7 +290,7 @@ public class ReceiptDocumentEndpointTests(PermissionsApiFactory factory) : IClas
     [Fact]
     public async Task Pdf_Returns404_ForAnUnknownReceipt()
     {
-        Assert.Equal(HttpStatusCode.NotFound, (await GetPdfAsync(Supply, Guid.NewGuid())).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await GetPdfAsync(Philanthropy, Guid.NewGuid())).StatusCode);
     }
 
     [Theory]
@@ -303,7 +305,7 @@ public class ReceiptDocumentEndpointTests(PermissionsApiFactory factory) : IClas
     {
         var receiptId = await CreateValuedReceiptAsync("Boulangerie figée");
         await ApproveAsync(receiptId);
-        await PostAsync(Supply, receiptId, "issue");
+        await PostAsync(Philanthropy, receiptId, "issue");
 
         await using var context = factory.CreateDbContext();
         var e = await Assert.ThrowsAsync<PostgresException>(() =>
@@ -318,7 +320,7 @@ public class ReceiptDocumentEndpointTests(PermissionsApiFactory factory) : IClas
     {
         var receiptId = await CreateValuedReceiptAsync("Boulangerie figée");
         await ApproveAsync(receiptId);
-        await PostAsync(Supply, receiptId, "issue");
+        await PostAsync(Philanthropy, receiptId, "issue");
 
         await using var context = factory.CreateDbContext();
         var donorId = await context.Receipts.Where(r => r.Id == receiptId).Select(r => r.DonorId).SingleAsync();
@@ -344,9 +346,9 @@ public class ReceiptDocumentEndpointTests(PermissionsApiFactory factory) : IClas
     {
         var receiptId = await CreateValuedReceiptAsync("Boulangerie annulée");
         await ApproveAsync(receiptId);
-        await PostAsync(Supply, receiptId, "issue");
+        await PostAsync(Philanthropy, receiptId, "issue");
 
-        var response = await PostAsync(Supply, receiptId, "cancel", new ReceiptReasonRequest("Don en double"));
+        var response = await PostAsync(Philanthropy, receiptId, "cancel", new ReceiptReasonRequest("Don en double"));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
@@ -360,8 +362,8 @@ public class ReceiptDocumentEndpointTests(PermissionsApiFactory factory) : IClas
         await ApproveAsync(receiptId);
         var before = await LastNumberAsync();
 
-        var issue = await PostAsync(Supply, receiptId, "issue");
-        var preview = await GetPdfAsync(Supply, receiptId);
+        var issue = await PostAsync(Philanthropy, receiptId, "issue");
+        var preview = await GetPdfAsync(Philanthropy, receiptId);
 
         Assert.Equal(HttpStatusCode.UnprocessableEntity, issue.StatusCode);
         Assert.Contains("cannot print", (await issue.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("detail").GetString());
@@ -376,11 +378,11 @@ public class ReceiptDocumentEndpointTests(PermissionsApiFactory factory) : IClas
     {
         var receiptId = await CreateValuedReceiptAsync("Boulangerie pressée");
         await ApproveAsync(receiptId);
-        await PostAsync(Supply, receiptId, "issue");
+        await PostAsync(Philanthropy, receiptId, "issue");
 
         var responses = await Task.WhenAll(
-            PostAsync(Supply, receiptId, "replace", new ReceiptReasonRequest("Erreur 1")),
-            PostAsync(Supply, receiptId, "replace", new ReceiptReasonRequest("Erreur 2")));
+            PostAsync(Philanthropy, receiptId, "replace", new ReceiptReasonRequest("Erreur 1")),
+            PostAsync(Philanthropy, receiptId, "replace", new ReceiptReasonRequest("Erreur 2")));
 
         Assert.Single(responses, r => r.StatusCode == HttpStatusCode.Created);
         Assert.Single(responses, r => r.StatusCode == HttpStatusCode.Conflict);
@@ -393,10 +395,10 @@ public class ReceiptDocumentEndpointTests(PermissionsApiFactory factory) : IClas
     {
         var receiptId = await CreateValuedReceiptAsync("Boulangerie remplacée");
         await ApproveAsync(receiptId);
-        await PostAsync(Supply, receiptId, "issue");
-        await PostAsync(Supply, receiptId, "replace", new ReceiptReasonRequest("Erreur"));
+        await PostAsync(Philanthropy, receiptId, "issue");
+        await PostAsync(Philanthropy, receiptId, "replace", new ReceiptReasonRequest("Erreur"));
 
-        var again = await PostAsync(Supply, receiptId, "replace", new ReceiptReasonRequest("Encore"));
+        var again = await PostAsync(Philanthropy, receiptId, "replace", new ReceiptReasonRequest("Encore"));
 
         Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
     }
@@ -406,13 +408,13 @@ public class ReceiptDocumentEndpointTests(PermissionsApiFactory factory) : IClas
     {
         var receiptId = await CreateValuedReceiptAsync("Boulangerie à remplacer");
         await ApproveAsync(receiptId);
-        await PostAsync(Supply, receiptId, "issue");
-        var replacement = await (await PostAsync(Supply, receiptId, "replace", new ReceiptReasonRequest("Mauvaise quantité")))
+        await PostAsync(Philanthropy, receiptId, "issue");
+        var replacement = await (await PostAsync(Philanthropy, receiptId, "replace", new ReceiptReasonRequest("Mauvaise quantité")))
             .Content.ReadFromJsonAsync<ReceiptReplacementDto>();
 
-        var cancelDraft = await PostAsync(Supply, replacement!.ReplacementReceiptId, "cancel", new ReceiptReasonRequest("Annulé par erreur"));
-        var submit = await (await PostAsync(Supply, replacement.ReplacementReceiptId, "submit")).Content.ReadFromJsonAsync<ReceiptStatusChangeDto>();
-        var cancelPending = await PostAsync(Supply, replacement.ReplacementReceiptId, "cancel", new ReceiptReasonRequest("Annulé par erreur"));
+        var cancelDraft = await PostAsync(Philanthropy, replacement!.ReplacementReceiptId, "cancel", new ReceiptReasonRequest("Annulé par erreur"));
+        var submit = await (await PostAsync(Philanthropy, replacement.ReplacementReceiptId, "submit")).Content.ReadFromJsonAsync<ReceiptStatusChangeDto>();
+        var cancelPending = await PostAsync(Philanthropy, replacement.ReplacementReceiptId, "cancel", new ReceiptReasonRequest("Annulé par erreur"));
 
         Assert.Equal(HttpStatusCode.Conflict, cancelDraft.StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, cancelPending.StatusCode);
@@ -428,13 +430,13 @@ public class ReceiptDocumentEndpointTests(PermissionsApiFactory factory) : IClas
     {
         var receiptId = await CreateValuedReceiptAsync("Boulangerie à remplacer");
         await ApproveAsync(receiptId);
-        await PostAsync(Supply, receiptId, "issue");
-        var replacement = await (await PostAsync(Supply, receiptId, "replace", new ReceiptReasonRequest("Mauvaise quantité")))
+        await PostAsync(Philanthropy, receiptId, "issue");
+        var replacement = await (await PostAsync(Philanthropy, receiptId, "replace", new ReceiptReasonRequest("Mauvaise quantité")))
             .Content.ReadFromJsonAsync<ReceiptReplacementDto>();
         await ApproveAsync(replacement!.ReplacementReceiptId);
-        var issue = await (await PostAsync(Supply, replacement.ReplacementReceiptId, "issue")).Content.ReadFromJsonAsync<ReceiptStatusChangeDto>();
+        var issue = await (await PostAsync(Philanthropy, replacement.ReplacementReceiptId, "issue")).Content.ReadFromJsonAsync<ReceiptStatusChangeDto>();
 
-        var again = await PostAsync(Supply, replacement.ReplacementReceiptId, "replace", new ReceiptReasonRequest("Encore une erreur"));
+        var again = await PostAsync(Philanthropy, replacement.ReplacementReceiptId, "replace", new ReceiptReasonRequest("Encore une erreur"));
 
         Assert.Contains(ReceiptAction.Cancel, issue!.AllowedActions);
         Assert.Equal(HttpStatusCode.Created, again.StatusCode);
@@ -445,7 +447,7 @@ public class ReceiptDocumentEndpointTests(PermissionsApiFactory factory) : IClas
     {
         var issuedId = await CreateValuedReceiptAsync("Boulangerie figée");
         await ApproveAsync(issuedId);
-        await PostAsync(Supply, issuedId, "issue");
+        await PostAsync(Philanthropy, issuedId, "issue");
         await using var context = factory.CreateDbContext();
         var donorId = await context.Receipts.Where(r => r.Id == issuedId).Select(r => r.DonorId).SingleAsync();
         var extra = new FoodItem { DonorId = donorId, Name = "Ajout", Quantity = 1m, Unit = "kg", DonationDate = November3, Quality = "A" };
@@ -472,8 +474,8 @@ public class ReceiptDocumentEndpointTests(PermissionsApiFactory factory) : IClas
     {
         var receiptId = await CreateValuedReceiptAsync("Boulangerie annulée");
         await ApproveAsync(receiptId);
-        await PostAsync(Supply, receiptId, "issue");
-        await PostAsync(Supply, receiptId, "cancel", new ReceiptReasonRequest("Don en double"));
+        await PostAsync(Philanthropy, receiptId, "issue");
+        await PostAsync(Philanthropy, receiptId, "cancel", new ReceiptReasonRequest("Don en double"));
 
         await using var context = factory.CreateDbContext();
         var e = await Assert.ThrowsAsync<PostgresException>(() => context.Database.ExecuteSqlRawAsync(
@@ -488,8 +490,8 @@ public class ReceiptDocumentEndpointTests(PermissionsApiFactory factory) : IClas
     {
         var receiptId = await CreateValuedReceiptAsync("Boulangerie annulée");
         await ApproveAsync(receiptId);
-        await PostAsync(Supply, receiptId, "issue");
-        await PostAsync(Supply, receiptId, "cancel", new ReceiptReasonRequest("Don en double"));
+        await PostAsync(Philanthropy, receiptId, "issue");
+        await PostAsync(Philanthropy, receiptId, "cancel", new ReceiptReasonRequest("Don en double"));
 
         await using var context = factory.CreateDbContext();
         var e = await Assert.ThrowsAsync<PostgresException>(() => context.Database.ExecuteSqlRawAsync(
@@ -571,11 +573,12 @@ public class ReceiptDocumentEndpointTests(PermissionsApiFactory factory) : IClas
     {
         if (!alreadySubmitted)
         {
-            Assert.Equal(HttpStatusCode.OK, (await PostAsync(Supply, receiptId, "submit")).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await PostAsync(Philanthropy, receiptId, "submit")).StatusCode);
         }
 
         Assert.Equal(HttpStatusCode.OK, (await PostAsync(Director, receiptId, "approve-level-1")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await PostAsync(Finance, receiptId, "approve-level-2")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await PostAsync(Executive, receiptId, "approve-level-3")).StatusCode);
     }
 
     private async Task<HttpResponseMessage> PostAsync(Employee employee, Guid receiptId, string action, ReceiptReasonRequest? body = null)

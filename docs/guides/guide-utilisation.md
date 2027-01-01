@@ -14,15 +14,16 @@ L'application a besoin d'une connexion Internet.
 
 ## Qui fait quoi
 
-| Tâche | Approvisionnement | Direction de l'approvisionnement | Finances | Administration |
-| --- | :---: | :---: | :---: | :---: |
-| Ajouter un don et préparer le reçu | ✓ | ✓ | | ✓ |
-| Ajouter ou modifier un donateur | ✓ | ✓ | | ✓ |
-| Première approbation | | ✓ | | ✓ |
-| Deuxième approbation | | | ✓ | ✓ |
-| Émettre, annuler ou remplacer un reçu | ✓ | ✓ | | ✓ |
-| Consulter les dons et les reçus | ✓ | ✓ | ✓ | ✓ |
-| Exporter vers Excel | | | ✓ | ✓ |
+| Tâche | Philanthropie | Direction de l'approvisionnement | Finances | Direction générale | Administration |
+| --- | :---: | :---: | :---: | :---: | :---: |
+| Ajouter un don et préparer le reçu | ✓ | | | | ✓ |
+| Ajouter ou modifier un donateur | ✓ | | | | ✓ |
+| Première approbation | | ✓ | | | ✓ |
+| Deuxième approbation | | | ✓ | | ✓ |
+| Troisième approbation | | | | ✓ | ✓ |
+| Émettre, annuler ou remplacer un reçu | ✓ | | | | ✓ |
+| Consulter les dons et les reçus | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Exporter vers Excel | | | ✓ | | ✓ |
 
 La personne qui a saisi, corrigé ou soumis un don ne peut pas l'approuver.
 
@@ -33,11 +34,11 @@ La personne qui a saisi, corrigé ou soumis un don ne peut pas l'approuver.
 | Brouillon | Le don est saisi | Vérifier, puis soumettre |
 | À corriger | Des modifications ont été demandées | Corriger, puis soumettre de nouveau |
 | En révision | Une approbation est attendue | Approuver ou demander des modifications |
-| Approuvé | Les deux approbations sont faites | Émettre le reçu |
+| Approuvé | Les trois approbations sont faites | Émettre le reçu |
 | Terminé | Le reçu a son numéro officiel | Télécharger le PDF |
 | Annulé | Le reçu n'est plus valide | Aucune |
 
-## Approvisionnement
+## Philanthropie
 
 ### Ajouter un donateur
 
@@ -51,8 +52,11 @@ La personne qui a saisi, corrigé ou soumis un don ne peut pas l'approuver.
 1. Dans Business Central, exporter les lignes du bon de commande en format Excel (.xlsx).
 2. Dans l'application, cliquer sur **+ Nouveau don**, puis sur **Choisir le fichier**.
 3. Choisir le donateur, puis entrer le numéro du bon de commande et la date de réception.
-4. Cliquer sur **Importer** et lire le résultat.
-5. Cliquer sur **Préparer le reçu**.
+4. Si le fichier a des lignes sans qualité, choisir **Bon** ou **Moyen** dans **Lignes sans qualité dans le fichier**.
+5. Cliquer sur **Importer** et lire le résultat.
+6. Cliquer sur **Préparer le reçu**.
+
+Une ligne en caisses est calculée avec le poids de la colonne « Poids de la ligne ».
 
 | Message | Que faire |
 | --- | --- |
@@ -79,7 +83,9 @@ La page **Détail du calcul** montre chaque ligne : poids × prix au kilo × pou
 
 1. Ouvrir le don approuvé, puis cliquer sur **Aperçu du reçu** pour vérifier les renseignements.
 2. Cliquer sur **Émettre le reçu**, puis confirmer. Le numéro officiel est attribué.
-3. Cliquer sur **Télécharger le PDF** ou sur **Ouvrir le PDF pour imprimer**.
+3. Cliquer sur **Télécharger le PDF** ou sur **Ouvrir le PDF pour imprimer**, puis envoyer le reçu au donateur. L'application n'envoie pas de courriel.
+
+Le reçu montre seulement le montant. Le détail du calcul reste dans l'application.
 
 ### Corriger un reçu déjà émis
 
@@ -90,13 +96,13 @@ Un reçu émis ne change jamais. Ouvrir son aperçu, puis :
 
 Une raison est demandée et reste dans l'historique.
 
-## Direction de l'approvisionnement et finances
+## Direction de l'approvisionnement, finances et direction générale
 
 1. Ouvrir **Accueil**. La liste **À approuver** montre les dons en attente.
 2. Cliquer sur **Réviser** et vérifier les lignes, le total et l'historique.
 3. Cliquer sur **Approuver**, ou sur **Demander des modifications** en expliquant quoi corriger.
 
-Après une demande de modifications, le don repasse par les deux approbations.
+Après une demande de modifications, le don repasse par les trois approbations.
 
 ## Finances : retrouver et exporter les reçus
 

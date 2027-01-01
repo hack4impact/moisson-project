@@ -22,8 +22,8 @@ namespace MoissonMontreal.Tests.Api;
 public class DonationImportEndpointTests(PermissionsApiFactory factory) : IClassFixture<PermissionsApiFactory>, IAsyncLifetime
 {
     private const string Route = "/api/donation-imports";
-    private const string SupplyEmail = "supply.import@moissonmontreal.org";
-    private const string SupplyObjectId = "cccccccc-0000-0000-0000-000000000001";
+    private const string PhilanthropyEmail = "philanthropy.import@moissonmontreal.org";
+    private const string PhilanthropyObjectId = "cccccccc-0000-0000-0000-000000000001";
     private const string FinanceEmail = "finance.import@moissonmontreal.org";
     private const string FinanceObjectId = "cccccccc-0000-0000-0000-000000000002";
 
@@ -34,18 +34,18 @@ public class DonationImportEndpointTests(PermissionsApiFactory factory) : IClass
     public async Task InitializeAsync()
     {
         await using var context = factory.CreateDbContext();
-        var existing = await context.Users.SingleOrDefaultAsync(u => u.Email == SupplyEmail);
+        var existing = await context.Users.SingleOrDefaultAsync(u => u.Email == PhilanthropyEmail);
         if (existing is not null)
         {
             _supplyUserId = existing.Id;
             return;
         }
 
-        var supply = NewUser(SupplyEmail, "Sam Supply", SupplyObjectId, await RoleIdAsync(context, RoleCodes.Supply));
-        context.Users.Add(supply);
+        var philanthropy = NewUser(PhilanthropyEmail, "Sam Philanthropy", PhilanthropyObjectId, await RoleIdAsync(context, RoleCodes.Philanthropy));
+        context.Users.Add(philanthropy);
         context.Users.Add(NewUser(FinanceEmail, "Fred Finance", FinanceObjectId, await RoleIdAsync(context, RoleCodes.Finance)));
         await context.SaveChangesAsync();
-        _supplyUserId = supply.Id;
+        _supplyUserId = philanthropy.Id;
     }
 
     public Task DisposeAsync() => Task.CompletedTask;
@@ -180,6 +180,30 @@ public class DonationImportEndpointTests(PermissionsApiFactory factory) : IClass
     }
 
     [Fact]
+    public async Task Import_ValuesALineInCases_WithItsWeight_AndTheQualityChosenWhenTheFileHasNone()
+    {
+        var scenario = await SeedAsync(("Poivron", 2.00m));
+
+        var response = await ImportAsync(
+            Export(Line(scenario.Code(0), "Poivron", 100, "", unit: "CA", weight: 550)), scenario, defaultQuality: "Moyen");
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var import = (await response.Content.ReadFromJsonAsync<DonationImportReport>())!.Import;
+        // 550 kg × $2.00 × 50 % (Moyen) = $550.00.
+        Assert.Equal((DonationImportStatus.Imported, 1, 550.00m), (import.Status, import.RowsImported, import.TotalValue));
+    }
+
+    [Fact]
+    public async Task Import_IsRefused_WhenTheChosenQualityIsUnknown()
+    {
+        var scenario = await SeedAsync(("Poivron", 2.00m));
+
+        var response = await ImportAsync(Export(Line(scenario.Code(0), "Poivron", 10, "")), scenario, defaultQuality: "Excellent");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
     public async Task Import_RejectsEveryLine_WhenNoDonorHasTheCode()
     {
         var scenario = await SeedAsync(("Citron lime", 12.50m));
@@ -204,7 +228,7 @@ public class DonationImportEndpointTests(PermissionsApiFactory factory) : IClass
         Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
         using var problem = JsonDocument.Parse(await again.Content.ReadAsStringAsync());
         Assert.Equal(first.Import.Id, problem.RootElement.GetProperty("previousImportId").GetGuid());
-        Assert.Equal("Sam Supply", problem.RootElement.GetProperty("importedBy").GetString());
+        Assert.Equal("Sam Philanthropy", problem.RootElement.GetProperty("importedBy").GetString());
 
         var confirmed = await ImportReportAsync(new MemoryStream(bytes), scenario, confirmDuplicate: true);
 
@@ -274,7 +298,7 @@ public class DonationImportEndpointTests(PermissionsApiFactory factory) : IClass
         var history = await GetAsync<PagedResult<DonationImportDto>>($"{Route}?pageSize=100");
 
         var entry = Assert.Single(history.Items, i => i.Id == report.Import.Id);
-        Assert.Equal(("Sam Supply", "COMA-000295.xlsx", scenario.DocumentNumber, "Boulangerie Saint-Laurent"), (entry.ImportedBy, entry.FileName, entry.DocumentNumber, entry.DonorName));
+        Assert.Equal(("Sam Philanthropy", "COMA-000295.xlsx", scenario.DocumentNumber, "Boulangerie Saint-Laurent"), (entry.ImportedBy, entry.FileName, entry.DocumentNumber, entry.DonorName));
         Assert.InRange(entry.ImportedAt, before.AddMinutes(-1), DateTimeOffset.UtcNow.AddMinutes(1));
         Assert.True(history.TotalCount >= 1);
     }
@@ -332,7 +356,7 @@ public class DonationImportEndpointTests(PermissionsApiFactory factory) : IClass
     [Fact]
     public async Task Import_RequiresTheDonorTheDocumentAndTheDate()
     {
-        using var client = Client(SupplyEmail, SupplyObjectId);
+        using var client = Client(PhilanthropyEmail, PhilanthropyObjectId);
         using var form = new MultipartFormDataContent { { File(Export()), "file", "export.xlsx" } };
 
         var response = await client.PostAsync(Route, form);
@@ -368,7 +392,7 @@ public class DonationImportEndpointTests(PermissionsApiFactory factory) : IClass
     [Fact]
     public async Task Report_ReturnsNotFound_ForAnUnknownImport()
     {
-        using var client = Client(SupplyEmail, SupplyObjectId);
+        using var client = Client(PhilanthropyEmail, PhilanthropyObjectId);
 
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"{Route}/{Guid.NewGuid()}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"{Route}/{Guid.NewGuid()}/errors")).StatusCode);
@@ -450,10 +474,11 @@ public class DonationImportEndpointTests(PermissionsApiFactory factory) : IClass
     private Task<HttpResponseMessage> ImportAsync(
         Stream file,
         Scenario scenario,
-        string email = SupplyEmail,
-        string objectId = SupplyObjectId,
+        string email = PhilanthropyEmail,
+        string objectId = PhilanthropyObjectId,
         bool confirmDuplicate = false,
-        string fileName = "export.xlsx")
+        string fileName = "export.xlsx",
+        string? defaultQuality = null)
     {
         var client = Client(email, objectId);
         var form = new MultipartFormDataContent
@@ -464,12 +489,17 @@ public class DonationImportEndpointTests(PermissionsApiFactory factory) : IClass
             { new StringContent(DonationDate.ToString("yyyy-MM-dd")), "donationDate" },
             { new StringContent(confirmDuplicate ? "true" : "false"), "confirmDuplicate" },
         };
+        if (defaultQuality is not null)
+        {
+            form.Add(new StringContent(defaultQuality), "defaultQuality");
+        }
+
         return client.PostAsync(Route, form);
     }
 
     private async Task<T> GetAsync<T>(string url)
     {
-        using var client = Client(SupplyEmail, SupplyObjectId);
+        using var client = Client(PhilanthropyEmail, PhilanthropyObjectId);
         var response = await client.GetAsync(url);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         return (await response.Content.ReadFromJsonAsync<T>())!;

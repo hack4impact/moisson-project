@@ -12,8 +12,7 @@ namespace MoissonMontreal.Api.Receipts;
 /// Draws a tax receipt as a PDF on letter paper, in French with the English translation of each mention.
 /// The layout follows the receipt template of Moisson Montréal as far as it is known; it must be compared with the template
 /// provided by the client before it is used for real receipts. The font is Lato, embedded in the PDF, so accents print the
-/// same on every computer. Long names and descriptions wrap, and the table of food items continues on the next pages,
-/// with its header repeated.
+/// same on every computer. The detail of the calculation is never printed: it stays in the app.
 /// </summary>
 public static partial class ReceiptPdfRenderer
 {
@@ -66,11 +65,6 @@ public static partial class ReceiptPdfRenderer
     /// Formats an amount the way it is printed on the receipt, such as 1 234,56 $.
     /// </summary>
     public static string FormatMoney(decimal amount) => amount.ToString("#,##0.00", FrenchNumbers) + " $";
-
-    /// <summary>
-    /// Formats a unit price, with up to 4 decimals, such as 0,125 $.
-    /// </summary>
-    public static string FormatUnitPrice(decimal amount) => amount.ToString("#,##0.00##", FrenchNumbers) + " $";
 
     /// <summary>
     /// Formats a date the way it is printed on the receipt: 2026-11-30.
@@ -169,7 +163,7 @@ public static partial class ReceiptPdfRenderer
                 row.RelativeItem().Element(c => ComposeDates(c, receipt));
             });
 
-            column.Item().Element(c => ComposeLines(c, receipt));
+            column.Item().Element(ComposeDescription);
             column.Item().Element(c => ComposeTotals(c, receipt));
 
             if (!string.IsNullOrWhiteSpace(receipt.Issuer.AppraiserName))
@@ -226,66 +220,20 @@ public static partial class ReceiptPdfRenderer
             _ => string.Empty,
         };
 
-    private static void ComposeLines(IContainer container, ReceiptDocument receipt)
+    /// <summary>
+    /// Describes the gift in a few words. The weight, price and quality of each food item stay in the app: Moisson Montréal
+    /// does not want the detail of the calculation on the receipt.
+    /// </summary>
+    private static void ComposeDescription(IContainer container)
     {
         container.Column(column =>
         {
-            column.Item().PaddingBottom(4)
+            column.Item().PaddingBottom(2)
                 .Text($"{ReceiptMentions.DescriptionFr} / {ReceiptMentions.DescriptionEn}")
                 .Bold()
                 .FontColor(Primary);
-
-            column.Item().Table(table =>
-            {
-                table.ColumnsDefinition(columns =>
-                {
-                    columns.ConstantColumn(62);
-                    columns.RelativeColumn(4);
-                    columns.ConstantColumn(62);
-                    columns.ConstantColumn(62);
-                    columns.ConstantColumn(44);
-                    columns.ConstantColumn(72);
-                });
-
-                table.Header(header =>
-                {
-                    HeaderCell(header.Cell(), "Date", "Date");
-                    HeaderCell(header.Cell(), "Description", "Description");
-                    HeaderCell(header.Cell(), "Quantité", "Quantity", right: true);
-                    HeaderCell(header.Cell(), "Prix unitaire", "Unit price", right: true);
-                    HeaderCell(header.Cell(), "Qualité", "Quality", right: true);
-                    HeaderCell(header.Cell(), ReceiptMentions.LineValueFr, ReceiptMentions.LineValueEn, right: true);
-                });
-
-                foreach (var line in receipt.Lines)
-                {
-                    BodyCell(table.Cell()).Text(line.DonationDate is { } date ? FormatDate(date) : string.Empty);
-                    BodyCell(table.Cell()).Text(line.Description);
-                    BodyCell(table.Cell()).AlignRight().Text($"{line.Quantity.ToString("#,##0.##", FrenchNumbers)} {line.Unit}");
-                    BodyCell(table.Cell()).AlignRight().Text(FormatUnitPrice(line.UnitPrice));
-                    BodyCell(table.Cell()).AlignRight().Text($"{line.QualityPercent.ToString("0.##", FrenchNumbers)} %");
-                    BodyCell(table.Cell()).AlignRight().Text(FormatMoney(line.Value));
-                }
-            });
+            column.Item().Text($"{ReceiptMentions.FoodFr} / {ReceiptMentions.FoodEn}");
         });
-
-        static void HeaderCell(IContainer cell, string french, string english, bool right = false)
-        {
-            var box = cell.Background("#EAF1F8").BorderBottom(1).BorderColor(Primary).PaddingVertical(3).PaddingHorizontal(4);
-            if (right)
-            {
-                box = box.AlignRight();
-            }
-
-            box.Column(c =>
-            {
-                c.Item().Text(french).Bold().FontSize(8);
-                c.Item().Text(english).Italic().FontSize(7).FontColor(Muted);
-            });
-        }
-
-        static IContainer BodyCell(IContainer cell) =>
-            cell.BorderBottom(0.5f).BorderColor(Rule).PaddingVertical(3).PaddingHorizontal(4);
     }
 
     private static void ComposeTotals(IContainer container, ReceiptDocument receipt)
