@@ -15,7 +15,7 @@
             <DockPanel>
                 <Button DockPanel.Dock="Right" Content="+ Ajouter un donateur" Command="{Binding NewCommand}"
                         IsVisible="{Binding CanManage}" />
-                <Button Classes="back" Content="← Retour" Command="{Binding BackCommand}" HorizontalAlignment="Left" />
+                <Button Classes="back" Content="Retour" Command="{Binding BackCommand}" HorizontalAlignment="Left" />
             </DockPanel>
             <Border Classes="form-panel" MaxWidth="900">
                 <StackPanel Spacing="{StaticResource Space.L}">
