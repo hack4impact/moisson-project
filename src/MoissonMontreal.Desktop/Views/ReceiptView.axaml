@@ -36,7 +36,7 @@
     <Grid>
     <ScrollViewer>
         <StackPanel Margin="{StaticResource Padding.Page}" Spacing="{StaticResource Space.L}">
-            <Button Classes="back" Content="← Retour" Command="{Binding BackCommand}" HorizontalAlignment="Left" />
+            <Button Classes="back" Content="Retour" Command="{Binding BackCommand}" HorizontalAlignment="Left" />
             <DockPanel>
                 <views:DonationBadge DockPanel.Dock="Right" DataContext="{Binding Row}" />
                 <StackPanel Spacing="2">

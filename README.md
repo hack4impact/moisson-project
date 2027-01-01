@@ -53,4 +53,5 @@ Each class and method is described by XML comments in the code. `dotnet build` w
 | Set up the database and install the application | [docs/hosting/deployment.md](docs/hosting/deployment.md) |
 | Back up and restore the database | [docs/hosting/backup-restore.md](docs/hosting/backup-restore.md) |
 | Build and sign the Windows installer | [docs/deployment/installer.md](docs/deployment/installer.md) |
+| Product requirements (French) | [product-requirements.pdf](docs/product/product-requirements.pdf) |
 | Guides for the employees (French) | [Utilisation](docs/guides/guide-utilisation.md), [Administration](docs/guides/guide-administration.md) |

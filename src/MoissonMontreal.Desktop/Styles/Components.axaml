@@ -430,8 +430,8 @@
         <Setter Property="Foreground" Value="{DynamicResource Brush.OnPrimary}" />
     </Style>
 
-    <!-- Text actions: "Tout voir", "Historique", "Retour". -->
-    <Style Selector="Button.link, Button.back">
+    <!-- Text actions: "Tout voir", "Historique". -->
+    <Style Selector="Button.link">
         <Setter Property="Padding" Value="0" />
         <Setter Property="CornerRadius" Value="2" />
         <Setter Property="BorderThickness" Value="0" />
@@ -440,12 +440,35 @@
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
-    <Style Selector="Button.link:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.back:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.link:pressed /template/ ContentPresenter#PART_ContentPresenter, Button.back:pressed /template/ ContentPresenter#PART_ContentPresenter, Button.link:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Style Selector="Button.link:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.link:pressed /template/ ContentPresenter#PART_ContentPresenter, Button.link:disabled /template/ ContentPresenter#PART_ContentPresenter">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.PrimaryText}" />
     </Style>
     <Style Selector="Button.link :is(TextBlock)">
         <Setter Property="TextDecorations" Value="Underline" />
+    </Style>
+
+    <!-- Returns to the page before: a soft pill with an arrow drawn by the style, so the text stays plain. -->
+    <Style Selector="Button.back">
+        <Setter Property="Padding" Value="12,6,16,6" />
+        <Setter Property="CornerRadius" Value="{StaticResource Radius.Full}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Background" Value="{DynamicResource Brush.SurfaceAlt}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.PrimaryText}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="ContentTemplate">
+            <DataTemplate x:DataType="x:String">
+                <StackPanel Orientation="Horizontal" Spacing="9">
+                    <Path Data="M5 0 L0 5 L5 10" Stroke="{DynamicResource Brush.PrimaryText}" StrokeThickness="2"
+                          StrokeLineCap="Round" StrokeJoin="Round" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding}" VerticalAlignment="Center" />
+                </StackPanel>
+            </DataTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="Button.back:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.back:pressed /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource Brush.Tab}" />
+        <Setter Property="Foreground" Value="{DynamicResource Brush.PrimaryText}" />
     </Style>
     <Style Selector="Button.icon">
         <Setter Property="Padding" Value="9" />

@@ -14,7 +14,7 @@
     <Grid>
         <ScrollViewer>
             <StackPanel Margin="{StaticResource Padding.Page}" Spacing="{StaticResource Space.L}">
-                <Button Classes="back" Content="← Grilles de prix" Command="{Binding BackCommand}" HorizontalAlignment="Left" />
+                <Button Classes="back" Content="Grilles de prix" Command="{Binding BackCommand}" HorizontalAlignment="Left" />
                 <DockPanel>
                     <Button DockPanel.Dock="Right" Content="+ Ajouter un prix" Command="{Binding AddCommand}" IsVisible="{Binding CanAddPrice}" VerticalAlignment="Center" />
                     <StackPanel Spacing="2">

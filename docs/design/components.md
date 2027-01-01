@@ -245,7 +245,7 @@ A form puts the parts above together:
 ### Tab, link and chip
 
 - `<Button Classes="tab" Classes.active="..." />` is a tab of the main window.
-- `<Button Classes="link" />` is an underlined text action, such as "Tout voir". `<Button Classes="back" />` goes back to the page before.
+- `<Button Classes="link" />` is an underlined text action, such as "Tout voir". `<Button Classes="back" />` goes back to the page before: a soft pill whose arrow is drawn by the style, so its content is only the text.
 - `<Button Classes="chip" />` is a filter in use, which removes itself when pressed.
 
 ### Empty state
